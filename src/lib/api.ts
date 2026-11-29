@@ -3,7 +3,7 @@
 // usa web-backend.ts, que hace las mismas consultas de catálogo sobre catalog/catalog.json;
 // las funciones en vivo (releases, escáner, token) solo existen en la app.
 
-import type {
+import type { DiscordPresence,
   Approval, Automation, CandidateList, DownloadItem, DownloadProgress, InstallPlan, Installation, UserFileCheck, ProjectReleases, UpdatePlan, DiscoverFilter, DiscoverResult, GameDetail, Home, JobFinished, JobProgress,
   Platform, Project, RefreshResult, ReleasesStatus, Summary, UpdateEvent,
 } from './types'
@@ -83,6 +83,9 @@ export const api = {
   installations: () => call<Installation[]>('installations_list'),
   setExecutable: (id: number, path: string) => call<Installation>('installation_set_exe', { id, path }),
   launch: (id: number) => call<void>('installation_launch', { id }),
+  gamesRunning: () => call<number[]>('games_running'),
+  discord: () => call<DiscordPresence>('discord_get'),
+  setDiscord: (enabled: boolean, appId: string | null) => call<DiscordPresence>('discord_set', { enabled, appId }),
   openInstallFolder: (id: number) => call<void>('installation_open_folder', { id }),
   runInstaller: (id: number) => call<void>('installation_run_installer', { id }),
   uninstall: (id: number, deleteFiles: boolean) => call<void>('installation_uninstall', { id, deleteFiles }),
@@ -111,6 +114,13 @@ export async function onJobs(progress: (p: JobProgress) => void, finished: (f: J
   const a = await listen<JobProgress>('job-progress', (e) => progress(e.payload))
   const b = await listen<JobFinished>('job-finished', (e) => finished(e.payload))
   return () => { a(); b() }
+}
+
+/** Fires with the installations whose game is running, each time that list changes. */
+export async function onGamesRunning(fn: (ids: number[]) => void): Promise<() => void> {
+  if (!isTauri) return () => {}
+  const { listen } = await import('@tauri-apps/api/event')
+  return listen<number[]>('games-running', (e) => fn(e.payload))
 }
 
 /** Fires when a newer catalog downloaded from GitHub has been imported. */

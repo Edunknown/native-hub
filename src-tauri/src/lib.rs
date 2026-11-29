@@ -5,6 +5,7 @@
 // Fase 3: comprobación de releases en vivo, escáner de repositorios con cola de revisión y
 // token de GitHub opcional guardado en el Administrador de credenciales de Windows.
 
+mod presence;
 mod token;
 
 use std::collections::HashMap;
@@ -48,6 +49,8 @@ struct AppState {
     images: Arc<UreqImages>,
     /// Folder of the log file (`native-hub.log`, plus up to two rotated files).
     log_dir: PathBuf,
+    /// Discord Rich Presence for the games launched from here.
+    presence: presence::Presence,
 }
 
 impl AppState {
@@ -710,11 +713,84 @@ fn installation_set_exe(s: State<AppState>, id: i64, path: String) -> Result<Val
 fn installation_launch(s: State<AppState>, id: i64) -> Result<()> {
     let (exe, wd) = s.with(|c| install::launch_target(c, id))?;
     log::info!("launch installation {id}: {}", exe.display());
-    std::process::Command::new(&exe)
+    let child = std::process::Command::new(&exe)
         .current_dir(&wd)
         .spawn()
         .map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
+    match s.with(|c| launch_info(c, id, &exe)) {
+        Ok((title, subtitle, cover, dir)) => s.presence.launched(presence::Launch { installation: id, title, subtitle, cover, pid: child.id(), dir }),
+        Err(e) => log::warn!("discord presence: no data for installation {id}: {e}"),
+    }
     Ok(())
+}
+
+/// Title, subtitle, cover and folder of a launched game, for Discord.
+fn launch_info(c: &Connection, id: i64, exe: &std::path::Path) -> Result<(String, Option<String>, Option<String>, PathBuf)> {
+    let (project, dir, name, title, cover, platform): (String, String, Option<String>, Option<String>, Option<String>, Option<String>) = c.query_row(
+        "SELECT i.project, i.install_dir, p.name, g.title, g.cover, COALESCE(pl.short, pl.name)
+         FROM installations i
+         LEFT JOIN projects p ON p.slug = i.project
+         LEFT JOIN games g ON g.slug = p.game
+         LEFT JOIN platforms pl ON pl.slug = g.platform
+         WHERE i.id = ?1",
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+    )?;
+    let subtitle = match (name, platform) {
+        (Some(n), Some(p)) => Some(format!("{n} · {p}")),
+        (Some(n), None) => Some(n),
+        (None, p) => p,
+    };
+    // Games installed with their own installer may live outside their NATIVE HUB folder:
+    // then the executable's folder is what identifies the game's processes.
+    let dir = PathBuf::from(dir);
+    let dir = if exe.starts_with(&dir) { dir } else { exe.parent().map(|p| p.to_path_buf()).unwrap_or(dir) };
+    Ok((title.unwrap_or(project), subtitle, cover, dir))
+}
+
+/// Installations whose game is running now.
+#[tauri::command]
+fn games_running(s: State<AppState>) -> Vec<i64> {
+    s.presence.status().running
+}
+
+fn discord_config(c: &Connection) -> (bool, String) {
+    let enabled = setting(c, "discord_presence").as_deref() == Some("on");
+    let id = setting(c, "discord_app_id").filter(|v| !v.is_empty()).unwrap_or_else(|| presence::BUILT_IN_APP_ID.to_owned());
+    (enabled, id)
+}
+
+#[tauri::command]
+fn discord_get(s: State<AppState>) -> Result<Value> {
+    let (enabled, app_id) = s.with(|c| Ok(discord_config(c)))?;
+    let custom = s.with(|c| Ok(setting(c, "discord_app_id")))?;
+    Ok(json!({
+        "enabled": enabled,
+        "builtIn": !presence::BUILT_IN_APP_ID.is_empty(),
+        "appId": custom,
+        "ready": !app_id.is_empty(),
+        "status": s.presence.status(),
+    }))
+}
+
+#[tauri::command]
+fn discord_set(s: State<AppState>, enabled: bool, app_id: Option<String>) -> Result<Value> {
+    let app_id = app_id.map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
+    if let Some(id) = &app_id
+        && !presence::valid_app_id(id)
+    {
+        return Err(Error::Invalid(native_hub_core::i18n::tr("la Application ID de Discord son entre 17 y 20 cifras", "a Discord Application ID is 17 to 20 digits").into()));
+    }
+    let (enabled, id) = s.with(|c| {
+        c.execute("INSERT INTO settings (key, value) VALUES ('discord_presence', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [if enabled { "on" } else { "off" }])?;
+        match &app_id {
+            Some(id) => c.execute("INSERT INTO settings (key, value) VALUES ('discord_app_id', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [id])?,
+            None => c.execute("DELETE FROM settings WHERE key = 'discord_app_id'", [])?,
+        };
+        Ok(discord_config(c))
+    })?;
+    s.presence.configure(enabled, id);
+    discord_get(s)
 }
 
 #[tauri::command]
@@ -1030,7 +1106,13 @@ pub fn run() {
                 covers_dir,
                 images: Arc::new(UreqImages::default()),
                 log_dir,
+                presence: presence::Presence::start(app.handle().clone()),
             });
+            {
+                let s = app.state::<AppState>();
+                let (enabled, id) = s.with(|c| Ok(discord_config(c)))?;
+                s.presence.configure(enabled, id);
+            }
             // Comprobación ligera en segundo plano de los proyectos menos recientes.
             let _ = refresh_stale(app.handle().clone(), Some(24), Some(STARTUP_REFRESH));
             start_scheduler(app.handle().clone());
@@ -1097,6 +1179,9 @@ pub fn run() {
             installations_list,
             installation_set_exe,
             installation_launch,
+            games_running,
+            discord_get,
+            discord_set,
             installation_open_folder,
             installation_run_installer,
             installation_uninstall,
