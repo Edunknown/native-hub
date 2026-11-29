@@ -50,6 +50,8 @@
   ],
   "gameOverrides": {
     "$comment": "Correcciones de juegos importados, por slug: { \"igdb\": 1234 } si falta o es erróneo el ID de IGDB, { \"cover\": \"co1abc\" } para fijar la portada (image_id de IGDB) o { \"cover\": null } para quitarla."
+,
+    "dragon-quest-viii-journey-of-the-cursed-king": { "platforms": ["ps2", "3ds"] }
   },
   "repoMoves": {
     "$comment": "Repositorios que cambiaron de dueño. Clave: como figura en la fuente; valor: dónde está ahora (comprobado en github.com el 26/11/2026).",
@@ -72,6 +74,15 @@
       "forkOf": "Goldoire/fefw-recomp (repositorio original, ya no disponible)",
       "windowsAssetPattern": "-win64\\.zip$",
       "summary": "Recompilación estática de Fire Emblem: Fortune’s Weave (Switch 2) a un programa nativo de Windows. Continuación del proyecto original de Goldoire, cuyo repositorio ya no está disponible. Necesitas tu propio volcado del juego.", "summaryEn": "Static recompilation of Fire Emblem: Fortune’s Weave (Switch 2) into a native Windows program. A continuation of Goldoire's original project, whose repository is no longer available. You need your own dump of the game." },
+
+    { "repo": "kirakazeshin/DragonQuest8Recomp-3DS", "game": "dragon-quest-viii-journey-of-the-cursed-king", "platform": "3ds", "name": "DragonQuest8Recomp-3DS", "developers": "kirakazeshin", "kind": "static_recomp", "devStatus": "experimental", "toolchain": "3dsrecomp",
+      "windowsAssetPattern": "PC\\.Port\\.Setup\\.exe$",
+      "stars": 4, "createdAt": "2026-10-31T21:43:23Z", "pushedAt": "2026-11-11T16:34:19Z", "license": null,
+      "requirements": { "originalFiles": "Archivo .cci de la versión europea de 3DS", "extractedFiles": false, "keys": null, "manualBuild": false },
+      "summary": "Recompilación estática de la versión europea de 3DS de Dragon Quest VIII a un ejecutable nativo de Windows, hecha con 3dsrecomp y con Zakuro como entorno de ejecución (gráficos Vulkan y mando). Junta las dos pantallas de la 3DS en una sola pantalla 16:9, con la inferior como superposición, un mapa de exploración que se activa con F10 y un HUD de combate rehecho. Su autor la presenta como una versión temprana y experimental: arranca, se juega y llega a los combates, pero avisa de fallos, caídas de rendimiento y cuelgues. Se instala con un instalador (Setup.exe) que incluye un launcher con actualizador. La 0.2.1 (10 de noviembre de 2026) es la última de 7 versiones.",
+      "summaryEn": "A static recompilation of the European 3DS release of Dragon Quest VIII into a native Windows executable, built with 3dsrecomp, with Zakuro as the runtime (Vulkan graphics and controller). It merges the two 3DS screens into a single 16:9 screen, with the bottom one as an overlay, an exploration map toggled with F10 and a reworked battle HUD. Its author presents it as an early, experimental release: it boots, plays and reaches battles, but warns of bugs, performance drops and crashes. It installs with an installer (Setup.exe) that includes a launcher with an updater. 0.2.1 (November 10, 2026) is the latest of 7 releases.",
+      "requirementsText": "Un archivo .cci de tu propia copia europea de Dragon Quest VIII para 3DS. No se incluye ningún archivo del juego.",
+      "requirementsTextEn": "A .cci file from your own European copy of Dragon Quest VIII for 3DS. No game files are included." },
 
     { "repo": "Unkn0wnAli4n/TOoT-R", "game": "the-legend-of-zelda-ocarina-of-time-2026", "platform": "switch2", "name": "TOoT:R", "developers": "Unkn0wnAli4n", "kind": "static_recomp", "devStatus": "experimental",
       "summary": "Port nativo para PC del Ocarina of Time de Switch 2 mediante recompilación estática, construido a partir de tu propia copia del juego.", "summaryEn": "Native PC port of the Switch 2 Ocarina of Time through static recompilation, built from your own copy of the game." },
