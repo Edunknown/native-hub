@@ -42,6 +42,21 @@
         "by": "CI",
         "os": "windows-server"
       }
+    ],
+    "saves": [
+      {
+        "os": "any",
+        "path": "{game}/saves",
+        "when": "portable.txt"
+      },
+      {
+        "os": "windows",
+        "path": "{localappdata}/Zelda64Recompiled/saves"
+      },
+      {
+        "os": "linux",
+        "path": "{home}/.config/Zelda64Recompiled/saves"
+      }
     ]
   }
 }

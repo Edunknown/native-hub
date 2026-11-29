@@ -286,11 +286,11 @@ button.row:hover .game { color: var(--accent-ink); }
 .cand-actions { display: flex; align-items: center; gap: 16px; }
 .approve { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; max-width: 560px; padding: 8px 0 4px; }
 .approve label { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: 16px; font-size: 13px; color: var(--muted); }
-.approve input, .approve select, .token input {
+.approve input, .approve select, .token input, .pair-inputs input {
   height: 34px; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
   border-radius: 3px; padding: 0 10px; font: inherit; font-size: 13px; min-width: 0;
 }
-.approve input:focus, .approve select:focus, .token input:focus { outline: 1.5px solid var(--accent-ink); outline-offset: 0; }
+.approve input:focus, .approve select:focus, .token input:focus, .pair-inputs input:focus { outline: 1.5px solid var(--accent-ink); outline-offset: 0; }
 .approve .chosen { color: var(--fg); }
 .suggest { list-style: none; margin: -4px 0 0 176px; padding: 0; border-left: 1px solid var(--line); }
 .suggest button { padding: 4px 12px; font-size: 13px; color: var(--muted); text-align: left; }
@@ -499,3 +499,17 @@ button.row:hover .game { color: var(--accent-ink); }
 }
 /* Game mode: the keyboard hint means nothing there. */
 :root[data-game-mode] .kbd { display: none; }
+
+/* «Send to Steam Deck» */
+.pair-code { margin: 14px 0 10px; }
+.pair-code .code { font-size: 44px; letter-spacing: .12em; line-height: 1.1; margin: 6px 0; color: var(--fg); font-variant-numeric: tabular-nums; }
+.linked { list-style: none; margin: 8px 0; padding: 0; }
+.linked li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.pair-form { margin: 8px 0 4px; }
+.pair-inputs { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pair-form input { width: 190px; }
+.pair-form .code-input { width: 110px; letter-spacing: .14em; }
+.send-deck .bar { display: block; height: 2px; background: var(--line); margin-top: 6px; max-width: 360px; }
+.send-deck .bar span { display: block; height: 2px; background: var(--accent); }
+.saves { margin-top: 6px; }
+.saves .cand-actions { flex-wrap: wrap; }

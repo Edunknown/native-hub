@@ -21,6 +21,21 @@
         "by": "CI",
         "os": "windows-server"
       }
+    ],
+    "saves": [
+      {
+        "os": "any",
+        "path": "{game}/save",
+        "when": "portable.txt"
+      },
+      {
+        "os": "windows",
+        "path": "{appdata}/UnleashedRecomp/save"
+      },
+      {
+        "os": "linux",
+        "path": "{home}/.config/UnleashedRecomp/save"
+      }
     ]
   }
 }
