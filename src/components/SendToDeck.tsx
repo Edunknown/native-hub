@@ -73,7 +73,7 @@ export function DeckReceiverSetting() {
         {tr(
           'Recibe los juegos que instalas o recompilas en tu PC, sin cables. Solo acepta juegos de los PC vinculados con un código, y todo va cifrado por tu red local. Al llegar, el juego se añade a Steam con sus imágenes; los de Windows se abren con Proton. NATIVE HUB tiene que estar abierto en la Deck mientras llega.',
           'Receives the games you install or recompile on your PC, without cables. It only accepts games from PCs linked with a code, and everything travels encrypted over your local network. When a game arrives it is added to Steam with its artwork; Windows games open with Proton. NATIVE HUB has to be open on the Deck while it arrives.',
-        )}
+        )}{' '}{tr('Las partidas se sincronizan solas con el PC vinculado mientras los dos estén encendidos en la misma red (lo coordina el PC).', 'Saves sync on their own with the linked PC while both are on in the same network (the PC coordinates it).')}
       </p>
     </>
   )

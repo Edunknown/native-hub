@@ -286,6 +286,23 @@ pub trait Receiver {
     /// The game is complete in `dir`. Returns what to tell the PC (e.g. whether it was added
     /// to Steam).
     fn received(&self, from: &Linked, manifest: &Manifest, dir: &Path) -> Result<Value>;
+
+    /// Save state of every installed game with a known save folder.
+    fn saves_list(&self) -> Result<Vec<SaveState>> {
+        Ok(vec![])
+    }
+    /// Save folder of a game and whether the game is open now.
+    fn saves_dir(&self, _project: &str) -> Result<(PathBuf, bool)> {
+        Err(err("saves not supported"))
+    }
+    /// Temporary folder for incoming saves (on the same disk as the saves, ideally).
+    fn saves_incoming(&self, _project: &str) -> Result<PathBuf> {
+        Err(err("saves not supported"))
+    }
+    /// Puts the complete incoming saves in place (keeping a backup). Returns the new fingerprint.
+    fn saves_store(&self, _project: &str, _incoming: &Path) -> Result<String> {
+        Err(err("saves not supported"))
+    }
 }
 
 /// Receiver side: handles one connection (pairing or a game).
@@ -324,7 +341,7 @@ pub fn serve(mut stream: TcpStream, r: &dyn Receiver) -> Result<()> {
             });
             Ok(())
         }
-        Some("send") => {
+        Some(kind @ ("send" | "saves")) => {
             let pc_id = hello["id"].as_str().unwrap_or_default();
             let Some(pc) = r.linked(pc_id) else {
                 write_json(&mut stream, &json!({"error": crate::i18n::tr("este PC no está vinculado con la Steam Deck: vincúlalo otra vez", "this PC is not linked with the Steam Deck: link it again")}))?;
@@ -335,7 +352,7 @@ pub fn serve(mut stream: TcpStream, r: &dyn Receiver) -> Result<()> {
             let nonce_c = B64.decode(hello["nonce"].as_str().unwrap_or_default()).map_err(|_| err("bad message"))?;
             let salt = [nonce_c.as_slice(), &nonce_s].concat();
             let mut ch = Channel::new(stream, &pc.key_bytes()?, &salt, false);
-            receive_game(&mut ch, &pc, r)
+            if kind == "send" { receive_game(&mut ch, &pc, r) } else { serve_saves(&mut ch, r) }
         }
         _ => Err(err("unknown request")),
     }
@@ -412,43 +429,14 @@ pub fn list_files(dir: &Path) -> Result<Vec<FileEntry>> {
 
 /// PC side: sends the game in `dir` to the linked receiver. `progress(done, total)`.
 /// Returns the receiver's final answer.
-pub fn send_game(mut stream: TcpStream, me: &Device, to: &Linked, dir: &Path, manifest: &Manifest, progress: &dyn Fn(u64, u64)) -> Result<Value> {
-    let nonce_c = random::<16>();
-    write_json(&mut stream, &json!({"v": 1, "kind": "send", "id": me.id, "nonce": B64.encode(nonce_c)}))?;
-    let reply = read_json(&mut stream)?;
-    if let Some(e) = reply["error"].as_str() {
-        return Err(err(e.to_owned()));
-    }
-    let nonce_s = B64.decode(reply["nonce"].as_str().unwrap_or_default()).map_err(|_| err("bad message"))?;
-    let salt = [nonce_c.as_slice(), nonce_s.as_slice()].concat();
-    let mut ch = Channel::new(stream, &to.key_bytes()?, &salt, true);
+pub fn send_game(stream: TcpStream, me: &Device, to: &Linked, dir: &Path, manifest: &Manifest, progress: &dyn Fn(u64, u64)) -> Result<Value> {
+    let mut ch = open(stream, me, to, "send")?;
     ch.send_json(&serde_json::to_value(manifest)?)?;
     let answer = ch.recv_json()?;
     if answer["accept"] != true {
         return Err(err(answer["reason"].as_str().unwrap_or("refused").to_owned()));
     }
-    let total = manifest.total();
-    let mut done = 0u64;
-    let mut buf = vec![0u8; CHUNK];
-    for f in &manifest.files {
-        let path = dir.join(rel_path(&f.path).ok_or_else(|| err("path"))?);
-        let mut file = File::open(&path).map_err(|e| err(crate::t!("no se puede leer {}: {e}", "cannot read {}: {e}", path.display())))?;
-        let mut hash = Sha256::new();
-        let mut left = f.size;
-        while left > 0 {
-            let n = file.read(&mut buf[..(left.min(CHUNK as u64) as usize)]).map_err(|e| err(e.to_string()))?;
-            if n == 0 {
-                return Err(err(crate::t!("{} ha cambiado mientras se enviaba", "{} changed while sending", f.path)));
-            }
-            hash.update(&buf[..n]);
-            ch.send(&buf[..n])?;
-            left -= n as u64;
-            done += n as u64;
-            progress(done, total);
-        }
-        let digest: Vec<u8> = hash.finalize().to_vec();
-        ch.send(&digest)?;
-    }
+    send_files(&mut ch, dir, &manifest.files, progress)?;
     let fin = ch.recv_json()?;
     if let Some(e) = fin["error"].as_str() {
         return Err(err(e.to_owned()));
@@ -470,40 +458,7 @@ fn receive_game(ch: &mut Channel, pc: &Linked, r: &dyn Receiver) -> Result<()> {
         }
     };
     ch.send_json(&json!({"accept": true}))?;
-    let total = manifest.total();
-    let mut done = 0u64;
-    let result = (|| -> Result<()> {
-        for f in &manifest.files {
-            let out = dir.join(rel_path(&f.path).expect("checked"));
-            if let Some(p) = out.parent() {
-                fs::create_dir_all(p).map_err(|e| err(e.to_string()))?;
-            }
-            let mut w = File::create(&out).map_err(|e| err(crate::t!("no se puede escribir {}: {e}", "cannot write {}: {e}", out.display())))?;
-            let mut hash = Sha256::new();
-            let mut left = f.size;
-            while left > 0 {
-                let chunk = ch.recv()?;
-                if chunk.len() as u64 > left {
-                    return Err(err("too much data"));
-                }
-                hash.update(&chunk);
-                w.write_all(&chunk).map_err(|e| err(crate::t!("no se puede escribir (¿disco lleno?): {e}", "cannot write (disk full?): {e}")))?;
-                left -= chunk.len() as u64;
-                done += chunk.len() as u64;
-                r.progress(done, total);
-            }
-            let expected = ch.recv()?;
-            if hash.finalize().as_slice() != expected.as_slice() {
-                return Err(err(crate::t!("{} ha llegado dañado", "{} arrived damaged", f.path)));
-            }
-            #[cfg(unix)]
-            if f.mode != 0 {
-                use std::os::unix::fs::PermissionsExt;
-                let _ = fs::set_permissions(&out, fs::Permissions::from_mode((f.mode & 0o777) | 0o600));
-            }
-        }
-        Ok(())
-    })();
+    let result = recv_files(ch, &dir, &manifest.files, &|d, t| r.progress(d, t));
     match result.and_then(|_| r.received(pc, &manifest, &dir)) {
         Ok(v) => ch.send_json(&json!({"ok": true, "result": v})),
         Err(e) => {
@@ -511,4 +466,208 @@ fn receive_game(ch: &mut Channel, pc: &Linked, r: &dyn Receiver) -> Result<()> {
             Err(e)
         }
     }
+}
+
+/// Opens an authenticated, encrypted session with a linked receiver.
+fn open(mut stream: TcpStream, me: &Device, to: &Linked, kind: &str) -> Result<Channel> {
+    let nonce_c = random::<16>();
+    write_json(&mut stream, &json!({"v": 1, "kind": kind, "id": me.id, "nonce": B64.encode(nonce_c)}))?;
+    let reply = read_json(&mut stream)?;
+    if let Some(e) = reply["error"].as_str() {
+        return Err(err(e.to_owned()));
+    }
+    let nonce_s = B64.decode(reply["nonce"].as_str().unwrap_or_default()).map_err(|_| err("bad message"))?;
+    let salt = [nonce_c.as_slice(), nonce_s.as_slice()].concat();
+    Ok(Channel::new(stream, &to.key_bytes()?, &salt, true))
+}
+
+// ---------- Save games ----------
+
+/// One game's saves on the receiver.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveState {
+    pub project: String,
+    /// Fingerprint (`saves::snapshot`), None when there are no saves.
+    pub hash: Option<String>,
+    /// The game is open: its saves are not touched.
+    pub running: bool,
+    #[serde(default)]
+    pub modified: i64,
+    /// Why there is no state (no known save folder...), for the interface.
+    #[serde(default)]
+    pub error: Option<String>,
+}
+
+/// PC side of a save sync session with the Deck (the PC drives it).
+pub struct SavesSession {
+    ch: Channel,
+}
+
+impl SavesSession {
+    pub fn open(stream: TcpStream, me: &Device, to: &Linked) -> Result<SavesSession> {
+        Ok(SavesSession { ch: open(stream, me, to, "saves")? })
+    }
+
+    fn ask(&mut self, v: Value) -> Result<Value> {
+        self.ch.send_json(&v)?;
+        let a = self.ch.recv_json()?;
+        match a["error"].as_str() {
+            Some(e) => Err(err(e.to_owned())),
+            None => Ok(a),
+        }
+    }
+
+    /// Save state of every game installed on the receiver.
+    pub fn list(&mut self) -> Result<Vec<SaveState>> {
+        let a = self.ask(json!({"op": "list"}))?;
+        serde_json::from_value(a["games"].clone()).map_err(|_| err("bad message"))
+    }
+
+    /// Brings the receiver's saves of `project` into `into` (a new folder). Returns their
+    /// fingerprint.
+    pub fn get(&mut self, project: &str, into: &Path) -> Result<String> {
+        let a = self.ask(json!({"op": "get", "project": project}))?;
+        let files: Vec<FileEntry> = serde_json::from_value(a["files"].clone()).map_err(|_| err("bad message"))?;
+        recv_files(&mut self.ch, into, &files, &|_, _| {})?;
+        Ok(a["hash"].as_str().unwrap_or_default().to_owned())
+    }
+
+    /// Replaces the receiver's saves of `project` with `dir`, only if they still are `expect`
+    /// (they did not change in between). The receiver keeps a backup of what it had.
+    pub fn put(&mut self, project: &str, expect: Option<&str>, dir: &Path, files: &[FileEntry]) -> Result<String> {
+        self.ask(json!({"op": "put", "project": project, "expect": expect, "files": files}))?;
+        send_files(&mut self.ch, dir, files, &|_, _| {})?;
+        let a = self.ch.recv_json()?;
+        match a["error"].as_str() {
+            Some(e) => Err(err(e.to_owned())),
+            None => Ok(a["hash"].as_str().unwrap_or_default().to_owned()),
+        }
+    }
+
+    pub fn close(mut self) {
+        let _ = self.ch.send_json(&json!({"op": "bye"}));
+    }
+}
+
+fn serve_saves(ch: &mut Channel, r: &dyn Receiver) -> Result<()> {
+    loop {
+        let req = ch.recv_json()?;
+        let project = req["project"].as_str().unwrap_or_default().to_owned();
+        match req["op"].as_str() {
+            Some("list") => match r.saves_list() {
+                Ok(games) => ch.send_json(&json!({"games": games}))?,
+                Err(e) => ch.send_json(&json!({"error": e.to_string()}))?,
+            },
+            Some("get") => match r.saves_dir(&project).and_then(|(dir, _)| Ok((crate::saves::snapshot(&dir)?, dir))) {
+                Ok((snap, dir)) => {
+                    let (hash, files) = snap.map(|s| (Some(s.hash), s.files)).unwrap_or((None, vec![]));
+                    ch.send_json(&json!({"hash": hash, "files": files}))?;
+                    send_files(ch, &dir, &files, &|_, _| {})?;
+                }
+                Err(e) => ch.send_json(&json!({"error": e.to_string()}))?,
+            },
+            Some("put") => {
+                let files: Vec<FileEntry> = serde_json::from_value(req["files"].clone()).map_err(|_| err("bad message"))?;
+                let expect = req["expect"].as_str();
+                let check = r.saves_dir(&project).and_then(|(dir, running)| {
+                    if running {
+                        return Err(err(crate::i18n::tr("el juego está abierto en la Steam Deck", "the game is open on the Steam Deck")));
+                    }
+                    let now = crate::saves::snapshot(&dir)?.map(|s| s.hash);
+                    if now.as_deref() != expect {
+                        return Err(err(crate::i18n::tr("las partidas de la Steam Deck han cambiado mientras tanto", "the saves on the Steam Deck changed in the meantime")));
+                    }
+                    if files.iter().any(|f| rel_path(&f.path).is_none()) || files.iter().map(|f| f.size).sum::<u64>() > crate::saves::MAX_SAVES_BYTES {
+                        return Err(err("invalid saves"));
+                    }
+                    Ok(dir)
+                });
+                match check {
+                    Err(e) => ch.send_json(&json!({"error": e.to_string()}))?,
+                    Ok(_) => {
+                        ch.send_json(&json!({"ok": true}))?;
+                        let tmp = r.saves_incoming(&project)?;
+                        let _ = fs::remove_dir_all(&tmp);
+                        let res = recv_files(ch, &tmp, &files, &|_, _| {}).and_then(|_| r.saves_store(&project, &tmp));
+                        match res {
+                            Ok(hash) => ch.send_json(&json!({"ok": true, "hash": hash}))?,
+                            Err(e) => {
+                                let _ = fs::remove_dir_all(&tmp);
+                                ch.send_json(&json!({"error": e.to_string()}))?
+                            }
+                        }
+                    }
+                }
+            }
+            _ => return Ok(()),
+        }
+    }
+}
+
+/// Sends the contents of `files` (relative to `dir`), each followed by its SHA-256.
+pub fn send_files(ch: &mut Channel, dir: &Path, files: &[FileEntry], progress: &dyn Fn(u64, u64)) -> Result<()> {
+    let total: u64 = files.iter().map(|f| f.size).sum();
+    let mut done = 0u64;
+    let mut buf = vec![0u8; CHUNK];
+    for f in files {
+        let path = dir.join(rel_path(&f.path).ok_or_else(|| err("path"))?);
+        let mut file = File::open(&path).map_err(|e| err(crate::t!("no se puede leer {}: {e}", "cannot read {}: {e}", path.display())))?;
+        let mut hash = Sha256::new();
+        let mut left = f.size;
+        while left > 0 {
+            let n = file.read(&mut buf[..(left.min(CHUNK as u64) as usize)]).map_err(|e| err(e.to_string()))?;
+            if n == 0 {
+                return Err(err(crate::t!("{} ha cambiado mientras se enviaba", "{} changed while sending", f.path)));
+            }
+            hash.update(&buf[..n]);
+            ch.send(&buf[..n])?;
+            left -= n as u64;
+            done += n as u64;
+            progress(done, total);
+        }
+        let digest: Vec<u8> = hash.finalize().to_vec();
+        ch.send(&digest)?;
+    }
+    Ok(())
+}
+
+/// Receives `files` into `dir` (which must be a fresh folder), checking each SHA-256.
+pub fn recv_files(ch: &mut Channel, dir: &Path, files: &[FileEntry], progress: &dyn Fn(u64, u64)) -> Result<()> {
+    if files.iter().any(|f| rel_path(&f.path).is_none()) {
+        return Err(err("invalid paths"));
+    }
+    let total: u64 = files.iter().map(|f| f.size).sum();
+    let mut done = 0u64;
+    fs::create_dir_all(dir).map_err(|e| err(e.to_string()))?;
+    for f in files {
+        let out = dir.join(rel_path(&f.path).expect("checked"));
+        if let Some(p) = out.parent() {
+            fs::create_dir_all(p).map_err(|e| err(e.to_string()))?;
+        }
+        let mut w = File::create(&out).map_err(|e| err(crate::t!("no se puede escribir {}: {e}", "cannot write {}: {e}", out.display())))?;
+        let mut hash = Sha256::new();
+        let mut left = f.size;
+        while left > 0 {
+            let chunk = ch.recv()?;
+            if chunk.len() as u64 > left {
+                return Err(err("too much data"));
+            }
+            hash.update(&chunk);
+            w.write_all(&chunk).map_err(|e| err(crate::t!("no se puede escribir (¿disco lleno?): {e}", "cannot write (disk full?): {e}")))?;
+            left -= chunk.len() as u64;
+            done += chunk.len() as u64;
+            progress(done, total);
+        }
+        let expected = ch.recv()?;
+        if hash.finalize().as_slice() != expected.as_slice() {
+            return Err(err(crate::t!("{} ha llegado dañado", "{} arrived damaged", f.path)));
+        }
+        #[cfg(unix)]
+        if f.mode != 0 {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&out, fs::Permissions::from_mode((f.mode & 0o777) | 0o600));
+        }
+    }
+    Ok(())
 }

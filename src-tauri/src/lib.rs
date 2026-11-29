@@ -6,6 +6,7 @@
 // token de GitHub opcional guardado en el Administrador de credenciales de Windows.
 
 mod deck;
+mod savesync;
 #[cfg(target_os = "linux")]
 mod gamepad;
 mod token;
@@ -709,18 +710,36 @@ fn installation_set_exe(s: State<AppState>, id: i64, path: String) -> Result<Val
     s.with(|c| install::set_executable(c, id, std::path::Path::new(&path)))
 }
 
+/// Opens a game. With a linked Steam Deck, newer saves are brought from it first and the
+/// game's saves are sent to it when the game closes.
 #[tauri::command]
-fn installation_launch(s: State<AppState>, id: i64) -> Result<()> {
-    let (exe, wd) = s.with(|c| install::launch_target(c, id))?;
-    log::info!("launch installation {id}: {}", exe.display());
-    let mut cmd = if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&exe) {
-        proton_command(&s, id, &exe, &wd)?
-    } else {
-        native_hub_core::launch::native_command(&exe, &wd)
-    };
-    cmd.spawn()
-        .map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
-    Ok(())
+async fn installation_launch(app: AppHandle, id: i64) -> Result<()> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let s = app.state::<AppState>();
+        let slug: String = s.with(|c| Ok(c.query_row("SELECT project FROM installations WHERE id = ?1", [id], |r| r.get(0))?))?;
+        savesync::before_launch(&app, &slug)?;
+        let (exe, wd) = s.with(|c| install::launch_target(c, id))?;
+        log::info!("launch installation {id}: {}", exe.display());
+        let mut cmd = if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&exe) {
+            proton_command(&s, id, &exe, &wd)?
+        } else {
+            native_hub_core::launch::native_command(&exe, &wd)
+        };
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
+        let data = savesync::data_dir(&s.db_path);
+        native_hub_core::saves::mark_running(&data, &slug, child.id());
+        let app2 = app.clone();
+        std::thread::spawn(move || {
+            let _ = child.wait();
+            native_hub_core::saves::mark_closed(&data, &slug);
+            savesync::after_close(&app2, &slug);
+        });
+        Ok(())
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))?
 }
 
 // ---------- «Add to Steam» (Linux / Steam Deck) ----------
@@ -758,7 +777,12 @@ fn headless_launch(project: &str) -> i32 {
             native_hub_core::launch::native_command(&exe, &wd)
         };
         drop(conn);
-        let status = cmd.status().map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
+        let mut child = cmd.spawn().map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
+        // Its saves are not synced while it runs.
+        native_hub_core::saves::mark_running(&dir, project, child.id());
+        let status = child.wait();
+        native_hub_core::saves::mark_closed(&dir, project);
+        let status = status.map_err(|e| Error::Invalid(e.to_string()))?;
         Ok(status.code().unwrap_or(0))
     };
     match run() {
@@ -1289,6 +1313,8 @@ pub fn run() {
                 None => app.path().document_dir()?.join("NATIVE HUB"),
             };
             app.manage(deck::LinkState::default());
+            app.manage(savesync::SyncState::default());
+            native_hub_core::saves::clear_stale(&savesync::data_dir(&db_path));
             app.manage(AppState {
                 db: Mutex::new(conn),
                 db_path,
@@ -1307,6 +1333,7 @@ pub fn run() {
             let _ = refresh_stale(app.handle().clone(), Some(24), Some(STARTUP_REFRESH));
             start_scheduler(app.handle().clone());
             deck::init(app.handle());
+            savesync::start(app.handle().clone());
             // The window is created here (not from tauri.conf.json) so that, in portable mode,
             // the WebView profile (theme, language, sound) also lives next to the executable.
             if let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main") {
@@ -1390,6 +1417,12 @@ pub fn run() {
             deck::receiver_pair_start,
             deck::receiver_pair_stop,
             deck::receiver_forget,
+            savesync::saves_info,
+            savesync::saves_settings,
+            savesync::saves_set_enabled,
+            savesync::saves_sync_now,
+            savesync::installation_set_saves_path,
+            savesync::saves_open_folder,
             proton_status,
             proton_set,
             installation_set_proton,

@@ -113,6 +113,12 @@ export const api = {
   receiverPairStart: () => call<import('./types').ReceiverStatus>('receiver_pair_start'),
   receiverPairStop: () => call<import('./types').ReceiverStatus>('receiver_pair_stop'),
   receiverForget: (id: string) => call<import('./types').ReceiverStatus>('receiver_forget', { id }),
+  savesInfo: (installation: number) => call<import('./types').SavesInfo>('saves_info', { installation }),
+  savesSettings: () => call<import('./types').SavesSettings>('saves_settings'),
+  savesSetEnabled: (enabled: boolean) => call<import('./types').SavesSettings>('saves_set_enabled', { enabled }),
+  savesSyncNow: (project: string | null, keep: 'pc' | 'deck' | null) => call<import('./types').SavesReport>('saves_sync_now', { project, keep }),
+  setSavesPath: (id: number, path: string | null) => call<import('./types').SavesInfo>('installation_set_saves_path', { id, path }),
+  openSavesFolder: (installation: number, backups: boolean) => call<void>('saves_open_folder', { installation, backups }),
   platformInfo: () => call<import('./platform').PlatformInfo>('platform_info'),
 
   logReport: (error?: string) => call<string>('log_report', { error }),
@@ -180,6 +186,15 @@ export async function onDeckSend(installation: number, fn: (done: number, total:
   if (!isTauri) return () => {}
   const { listen } = await import('@tauri-apps/api/event')
   return listen<{ installation: number; done: number; total: number }>('deck-send-progress', (e) => { if (e.payload.installation === installation) fn(e.payload.done, e.payload.total) })
+}
+
+/** Saves were synced with the Steam Deck (PC) or received from the PC (Deck). */
+export async function onSavesSynced(fn: () => void): Promise<() => void> {
+  if (!isTauri) return () => {}
+  const { listen } = await import('@tauri-apps/api/event')
+  const a = await listen('saves-synced', () => fn())
+  const b = await listen('saves-received', () => fn())
+  return () => { a(); b() }
 }
 
 /** Selector de archivos o carpetas del sistema (solo en la app de escritorio). */

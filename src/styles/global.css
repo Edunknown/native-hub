@@ -511,3 +511,5 @@ button.row:hover .game { color: var(--accent-ink); }
 .pair-form .code-input { width: 110px; letter-spacing: .14em; }
 .send-deck .bar { display: block; height: 2px; background: var(--line); margin-top: 6px; max-width: 360px; }
 .send-deck .bar span { display: block; height: 2px; background: var(--accent); }
+.saves { margin-top: 6px; }
+.saves .cand-actions { flex-wrap: wrap; }
