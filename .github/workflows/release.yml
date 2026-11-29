@@ -14,8 +14,18 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to build (for example v1.0.0)
+        description: Tag to build (for example v1.0.0)
         required: true
+      ref:
+        description: >-
+          Branch or commit to build when the tag does not exist yet (for example release/1.2.0).
+          The draft points at that commit and GitHub creates the tag when the draft is published.
+        required: false
+        default: ''
+      prerelease:
+        description: Mark the draft as a pre-release (the app's updater ignores pre-releases)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,7 +45,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ github.event.inputs.ref || env.TAG }}
+      - name: Commit to release
+        shell: bash
+        run: echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Tag matches the app version
         shell: pwsh
@@ -84,7 +97,8 @@ jobs:
           releaseName: NATIVE HUB ${{ env.VERSION }}
           releaseBody: ${{ env.SUMMARY }}
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+          releaseCommitish: ${{ env.COMMIT }}
           includeUpdaterJson: true
 
       - name: Portable ZIP
@@ -140,7 +154,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ github.event.inputs.ref || env.TAG }}
+      - name: Commit to release
+        shell: bash
+        run: echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Version
         run: echo "VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_ENV"
       - name: Linux build dependencies
@@ -166,7 +183,8 @@ jobs:
           tagName: ${{ env.TAG }}
           releaseName: NATIVE HUB ${{ env.VERSION }}
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+          releaseCommitish: ${{ env.COMMIT }}
           includeUpdaterJson: true
           args: --bundles appimage
       - name: Add the AppImage to the release notes
