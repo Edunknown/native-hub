@@ -13,6 +13,7 @@ import { fmtDateTime, fmtSize } from '../lib/format'
 import { lang, setLang, tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
 import { isLinux } from '../lib/platform'
+import { ProtonSetting } from '../components/ProtonPicker'
 
 function CoverCacheSetting() {
   const [size, setSize] = useState<number | null>(null)
@@ -216,6 +217,12 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <dt>{tr('Carpeta de juegos', 'Games folder')}</dt>
           <dd><InstallRootSetting /></dd>
         </div>
+        {isLinux() && isTauri && (
+          <div>
+            <dt>{tr('Juegos de Windows', 'Windows games')}</dt>
+            <dd><ProtonSetting /></dd>
+          </div>
+        )}
         <div>
           <dt>{tr('Caché de portadas', 'Cover cache')}</dt>
           <dd><CoverCacheSetting /></dd>

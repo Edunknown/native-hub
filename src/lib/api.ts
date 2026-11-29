@@ -96,6 +96,10 @@ export const api = {
   onboardingDone: () => call<boolean>('onboarding_done'),
   setOnboarding: (done: boolean) => call<void>('onboarding_set', { done }),
   isPortable: () => call<boolean>('is_portable'),
+  protonStatus: () => call<import('./types').ProtonStatus>('proton_status'),
+  protonSet: (choice: string | null) => call<import('./types').ProtonStatus>('proton_set', { choice }),
+  setInstallationProton: (id: number, choice: string | null) => call<Installation>('installation_set_proton', { id, choice }),
+  openPrefix: (id: number) => call<void>('installation_open_prefix', { id }),
   platformInfo: () => call<import('./platform').PlatformInfo>('platform_info'),
 
   logReport: (error?: string) => call<string>('log_report', { error }),

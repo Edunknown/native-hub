@@ -95,6 +95,8 @@ Object.assign(handlers, {
   onboarding_done: () => { try { return localStorage.getItem('nh-onboarding') === '1' } catch { return true } },
   onboarding_set: ({ done }: Record<string, unknown>) => { try { if (done) localStorage.setItem('nh-onboarding', '1'); else localStorage.removeItem('nh-onboarding') } catch { /* no storage */ } return null },
   is_portable: () => false,
+  proton_status: () => ({ supported: false, protons: [], recommended: null, selected: null, umu: null, wine: null, steamFound: false, runner: null, prefixes: null }),
+  proton_set: desktopOnly, installation_set_proton: desktopOnly, installation_open_prefix: desktopOnly,
   platform_info: () => ({ os: /linux/i.test(navigator.userAgent) ? 'linux' : 'windows', steamDeck: false, gameMode: false }),
   install_plan: desktopOnly, install_project: desktopOnly, install_root_set: desktopOnly, installation_set_exe: desktopOnly, installation_launch: desktopOnly,
   installation_open_folder: desktopOnly, installation_run_installer: desktopOnly, installation_uninstall: desktopOnly, user_file_check: desktopOnly, user_files_list: () => [],

@@ -70,6 +70,21 @@ function WindowsTested({ project }: { project: Project }) {
   return <dd className="yes">{tr('Probado en', 'Tested on')} {oses}</dd>
 }
 
+/** Steam Deck row: the most relevant test made on a Steam Deck (os "steam-deck"). */
+function SteamDeckTested({ project }: { project: Project }) {
+  const tests = (project.adapter?.tested ?? []).filter((t) => t.os === 'steam-deck').sort((a, b) => b.date.localeCompare(a.date))
+  const t = tests[0]?.status === 'issues' ? tests[0] : (tests.find((x) => x.status === 'played') ?? tests[0])
+  if (!t) return <dd className="tbd">{tr('Sin probar', 'Not tested')}</dd>
+  const how = t.runner === 'proton' ? `${tr('con Proton', 'with Proton')}${t.proton ? ` (${t.proton})` : ''}` : tr('versión Linux nativa', 'native Linux build')
+  const notes = lang === 'en' ? (t.notesEn ?? t.notes) : t.notes
+  const label = t.status === 'issues' ? tr('Probado, con problemas', 'Tested, with problems') : t.status === 'played' ? tr('Probado y jugado', 'Tested and played') : tr('Se instala y arranca', 'Installs and starts')
+  return (
+    <dd className={t.status === 'issues' ? 'err' : t.status === 'played' ? 'yes' : undefined} title={notes ?? undefined}>
+      {label} · {how} <span className="mono">{t.version}</span> <span className="muted num">· {fmtDate(t.date)}</span>
+    </dd>
+  )
+}
+
 export function CompatSheet({ project }: { project: Project }) {
   const r = project.release
   const req = project.requirements
@@ -86,6 +101,7 @@ export function CompatSheet({ project }: { project: Project }) {
       <div><dt>{tr('Claves', 'Keys')}</dt><Bool v={req?.keys} /></div>
       <div><dt>{tr('Compilación manual', 'Manual build')}</dt><Bool v={req?.manualBuild} /></div>
       <div><dt>Windows 10 / 11</dt><WindowsTested project={project} /></div>
+      <div className="wide"><dt>Steam Deck</dt><SteamDeckTested project={project} /></div>
       <div className="wide"><dt>{tr('Prueba de NATIVE HUB', 'NATIVE HUB test')}</dt><TestStatus project={project} /></div>
       <div><dt>{tr('Estado', 'Status')}</dt><dd>{statusLabel[project.devStatus] ?? '—'}{project.abandoned ? tr(' · abandonado', ' · abandoned') : ''}</dd></div>
       <div><dt>{tr('Archivo Windows', 'Windows file')}</dt>{a ? <dd className="mono" title={a.name}>{a.name}</dd> : <dd className="tbd">{tr('ninguno', 'none')}</dd>}</div>

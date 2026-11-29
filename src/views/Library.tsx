@@ -12,6 +12,29 @@ import { CoverImage } from '../components/CoverImage'
 import { UpdatePanel } from '../components/UpdatePanel'
 import { tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
+import { isLinux } from '../lib/platform'
+import { ProtonSelect, useProtonStatus } from '../components/ProtonPicker'
+
+/** File filter of the executable picker: .exe on Windows; anything on Linux (AppImage, binary, script or .exe). */
+const exeExtensions = () => (isLinux() ? undefined : ['exe'])
+
+/** On Linux, a Windows game opens with Proton: its build and its prefix. */
+function ProtonRow({ inst, onChange }: { inst: Installation; onChange: () => void }) {
+  const [status] = useProtonStatus()
+  const [err, setErr] = useState<string | null>(null)
+  if (!status) return null
+  return (
+    <div className="note-line">
+      {tr('Se abre con', 'Opens with')}{' '}
+      {status.protons.length || status.wine
+        ? <ProtonSelect status={status} value={inst.config.proton ?? null} inheritLabel={`${tr('lo elegido en Ajustes', 'the Settings choice')}${status.runner ? ` (${status.runner.label})` : ''}`}
+            onChange={(v) => { setErr(null); api.setInstallationProton(inst.id, v).then(onChange, (e) => setErr(String(e))) }} />
+        : <span className="err">{tr('Proton no está instalado', 'Proton is not installed')}</span>}
+      {' · '}<button type="button" className="link" onClick={() => api.openPrefix(inst.id).catch((e) => setErr(String(e)))}>{tr('Abrir el prefijo (unidad C:)', 'Open the prefix (C: drive)')}</button>
+      {err && <ErrorNote error={err} />}
+    </div>
+  )
+}
 
 function Pending({ inst, onChange }: { inst: Installation; onChange: () => void }) {
   const task = useTask()
@@ -19,7 +42,7 @@ function Pending({ inst, onChange }: { inst: Installation; onChange: () => void 
   const [err, setErr] = useState<string | null>(null)
   const choose = async (path?: string) => {
     setErr(null)
-    const p = path ?? await pickPath({ title: tr('Elige el ejecutable del juego', 'Choose the game executable'), extensions: ['exe'], defaultPath: inst.installDir })
+    const p = path ?? await pickPath({ title: tr('Elige el ejecutable del juego', 'Choose the game executable'), extensions: exeExtensions(), defaultPath: inst.installDir })
     if (!p) return
     try {
       await task({ title: tr('Guardando el ejecutable', 'Saving the executable'), steps: [tr('Comprobando el ejecutable', 'Checking the executable'), tr('Guardándolo en la instalación', 'Saving it to the install')], minMs: 1000 }, () => api.setExecutable(inst.id, p))
@@ -39,11 +62,11 @@ function Pending({ inst, onChange }: { inst: Installation; onChange: () => void 
           </ul>
         </>
       )}
-      {pending === 'no_exe' && <p>{tr('No he encontrado ningún .exe dentro del archivo. Ábrelo en la carpeta y elige el ejecutable a mano.', 'No .exe was found inside the file. Open it in the folder and choose the executable by hand.')}</p>}
+      {pending === 'no_exe' && <p>{isLinux() ? tr('No he encontrado ningún ejecutable dentro del archivo. Ábrelo en la carpeta y elige el ejecutable a mano.', 'No executable was found inside the file. Open it in the folder and choose the executable by hand.') : tr('No he encontrado ningún .exe dentro del archivo. Ábrelo en la carpeta y elige el ejecutable a mano.', 'No .exe was found inside the file. Open it in the folder and choose the executable by hand.')}</p>}
       {pending === 'manual_extract' && <p>{tr('Este formato no se extrae automáticamente. Descomprímelo en la carpeta del juego y después elige el ejecutable.', 'This format is not extracted automatically. Unpack it into the game folder and then choose the executable.')}</p>}
       {pending === 'run_installer' && (
         <>
-          <p>{tr('Es un instalador. Cuando lo abras, se ejecutará el programa de instalación del propio proyecto. Al terminar, elige el ejecutable que haya instalado.', 'It is an installer. Opening it runs the project\'s own setup program. When it finishes, choose the executable it installed.')}</p>
+          <p>{tr('Es un instalador. Cuando lo abras, se ejecutará el programa de instalación del propio proyecto. Al terminar, elige el ejecutable que haya instalado.', 'It is an installer. Opening it runs the project\'s own setup program. When it finishes, choose the executable it installed.')}{isLinux() && ` ${tr('En Linux se abre con Proton, en el prefijo del juego: el programa quedará dentro de su unidad C: (pfx/drive_c).', 'On Linux it opens with Proton, in the game prefix: the program ends up inside its C: drive (pfx/drive_c).')}`}</p>
           {!confirmInstaller ? (
             <button type="button" className="btn-line" onClick={() => setConfirmInstaller(true)}>{tr('Abrir el instalador…', 'Run the installer…')}</button>
           ) : (
@@ -63,6 +86,8 @@ function Pending({ inst, onChange }: { inst: Installation; onChange: () => void 
     </div>
   )
 }
+
+const isWindowsGame = (inst: Installation) => inst.config.assetOs === 'windows' || (!inst.config.assetOs && (inst.executablePath ?? '').toLowerCase().endsWith('.exe'))
 
 function InstallationRow({ inst }: { inst: Installation }) {
   const lib = useLibrary()
@@ -96,6 +121,7 @@ function InstallationRow({ inst }: { inst: Installation }) {
         {open && (
           <div className="inst-more">
             {inst.executablePath && <p className="note-line">{tr('Ejecutable', 'Executable')}: <span className="mono">{inst.executablePath}</span></p>}
+            {isLinux() && isWindowsGame(inst) && <ProtonRow inst={inst} onChange={lib.reload} />}
             {rules.map((r) => <UserFileChecker key={r.key} slug={inst.project} rule={r} installation={inst.id} />)}
             {inst.config.updateBackup && (
               <p className="note-line">
@@ -108,7 +134,7 @@ function InstallationRow({ inst }: { inst: Installation }) {
         {updating && <UpdatePanel inst={inst} onClose={() => { setUpdating(false); lib.reload() }} />}
         {confirm && (
           <div className="pending">
-            <p>{tr('¿Desinstalar', 'Uninstall')} {p?.name}? {tr('Se borrará la carpeta', 'This deletes the folder')} <span className="mono">{inst.installDir}</span>, <strong>{tr('incluidas las partidas guardadas y la configuración que el juego tenga dentro', 'including any saves and settings the game keeps inside it')}</strong>. {tr('No se puede deshacer.', 'This cannot be undone.')}</p>
+            <p>{tr('¿Desinstalar', 'Uninstall')} {p?.name}? {tr('Se borrará la carpeta', 'This deletes the folder')} <span className="mono">{inst.installDir}</span>, <strong>{tr('incluidas las partidas guardadas y la configuración que el juego tenga dentro', 'including any saves and settings the game keeps inside it')}</strong>.{isLinux() && isWindowsGame(inst) ? ` ${tr('Su prefijo de Proton se conserva.', 'Its Proton prefix is kept.')}` : ''} {tr('No se puede deshacer.', 'This cannot be undone.')}</p>
             <span className="cand-actions">
               <button type="button" className="btn-line err" onClick={act(() => task({ title: `${tr('Desinstalando', 'Uninstalling')} ${p?.name ?? ''}`, steps: [tr('Cerrando la instalación', 'Closing the install'), tr('Borrando los archivos del juego', 'Deleting the game files'), tr('Actualizando la biblioteca', 'Updating the library')], minMs: 2400, done: tr('Desinstalado', 'Uninstalled') }, () => api.uninstall(inst.id, true)))}>{tr('Sí, borrar la carpeta', 'Yes, delete the folder')}</button>
               <button type="button" className="link" onClick={act(() => task({ title: `${tr('Quitando', 'Removing')} ${p?.name ?? ''} ${tr('de la biblioteca', 'from the library')}`, steps: [tr('Quitando la instalación de la biblioteca', 'Removing the install from the library')], minMs: 1000 }, () => api.uninstall(inst.id, false)))}>{tr('Quitar de la biblioteca sin borrar archivos', 'Remove from library without deleting files')}</button>
@@ -129,7 +155,7 @@ function InstallationRow({ inst }: { inst: Installation }) {
           <button type="button" className="link" onClick={() => api.openInstallFolder(inst.id)}>{tr('Carpeta', 'Folder')}</button>
           {inst.state === 'ready' && (
             <button type="button" className="link" onClick={act(async () => {
-              const path = await pickPath({ title: tr('Cambiar ejecutable', 'Change executable'), extensions: ['exe'], defaultPath: inst.installDir })
+              const path = await pickPath({ title: tr('Cambiar ejecutable', 'Change executable'), extensions: exeExtensions(), defaultPath: inst.installDir })
               if (path) await task({ title: tr('Cambiando el ejecutable', 'Changing the executable'), steps: [tr('Comprobando el ejecutable', 'Checking the executable'), tr('Guardándolo en la instalación', 'Saving it to the install')], minMs: 1000 }, () => api.setExecutable(inst.id, path))
             })}>{tr('Cambiar ejecutable', 'Change executable')}</button>
           )}

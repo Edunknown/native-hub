@@ -130,8 +130,12 @@ export interface AdapterTest {
   version: string
   date: string
   by: string
-  /** win10 | win11 | windows-server (CI) */
+  /** win10 | win11 | windows-server (CI) | steam-deck */
   os?: string
+  /** On the Steam Deck: the native Linux build, or the Windows build with Proton. */
+  runner?: 'native' | 'proton'
+  /** Proton build used, e.g. "GE-Proton10-4" (runner "proton"). */
+  proton?: string
   notes?: string
   notesEn?: string
 }
@@ -326,6 +330,26 @@ export interface UserFileRule {
   helpEn?: string | null
 }
 
+export interface ProtonBuild {
+  path: string
+  name: string
+  kind: 'valve' | 'custom'
+}
+
+/** Tools found to open Windows games on Linux (Settings › Proton). */
+export interface ProtonStatus {
+  supported: boolean
+  protons: ProtonBuild[]
+  recommended: string | null
+  /** Build path, "wine", or null (recommended). */
+  selected: string | null
+  umu: string | null
+  wine: string | null
+  steamFound: boolean
+  runner: { kind: 'umu' | 'proton' | 'wine'; label: string } | null
+  prefixes: string | null
+}
+
 export interface InstallPlan {
   project: string
   name: string
@@ -358,6 +382,8 @@ export interface Installation {
   config: {
     method?: InstallPlan['method']
     assetOs?: 'linux' | 'windows'
+    /** Proton build for this game (null: the one chosen in Settings). */
+    proton?: string | null
     pending?: 'choose_exe' | 'no_exe' | 'run_installer' | 'manual_extract' | null
     candidates?: string[]
     updateBackup?: { fromTag: string; toTag: string; at: string } | null

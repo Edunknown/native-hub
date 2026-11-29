@@ -21,6 +21,7 @@ pub mod i18n;
 pub mod install;
 pub mod launch;
 pub mod platform;
+pub mod proton;
 pub mod query;
 pub mod releases;
 pub mod remote;

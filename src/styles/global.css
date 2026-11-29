@@ -478,3 +478,6 @@ button.row:hover .game { color: var(--accent-ink); }
 .welcome-list p { margin: 4px 0 0; font-size: 13.5px; }
 .welcome-setting { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 4px; }
 @media (max-width: 640px) { .welcome-prefs { grid-template-columns: 1fr; } }
+
+/* Proton choice (Linux): same underlined select as the catalog filters */
+.refine.proton-select { display: inline-flex; margin: 4px 0 6px; }

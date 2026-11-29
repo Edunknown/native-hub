@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use native_hub_core::http::UreqFetcher;
 use native_hub_core::cover::{self, UreqImages};
-use native_hub_core::{Error, Result, catalog, db, download, install, query, releases, remote, scanner, sync, update};
+use native_hub_core::{Error, Result, catalog, db, download, install, proton, query, releases, remote, scanner, sync, update};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -710,16 +710,102 @@ fn installation_set_exe(s: State<AppState>, id: i64, path: String) -> Result<Val
 fn installation_launch(s: State<AppState>, id: i64) -> Result<()> {
     let (exe, wd) = s.with(|c| install::launch_target(c, id))?;
     log::info!("launch installation {id}: {}", exe.display());
-    if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&exe) {
-        return Err(Error::Invalid(native_hub_core::i18n::tr(
-            "es un juego de Windows: en Linux necesita Proton, que todavía no está disponible en esta versión",
-            "it is a Windows game: on Linux it needs Proton, which is not available in this version yet",
-        ).into()));
-    }
-    native_hub_core::launch::native_command(&exe, &wd)
-        .spawn()
+    let mut cmd = if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&exe) {
+        proton_command(&s, id, &exe, &wd)?
+    } else {
+        native_hub_core::launch::native_command(&exe, &wd)
+    };
+    cmd.spawn()
         .map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
     Ok(())
+}
+
+// ---------- Proton (Windows games on Linux / Steam Deck) ----------
+
+fn home() -> PathBuf {
+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
+}
+
+/// Folder of the per-game Proton prefixes: next to the database.
+fn prefixes_root(s: &AppState) -> PathBuf {
+    s.db_path.parent().map(std::path::Path::to_path_buf).unwrap_or_default()
+}
+
+/// Proton build chosen for an installation: its own choice, or the general one from Settings.
+fn proton_choice(c: &Connection, id: i64) -> Result<(String, Option<String>)> {
+    let (slug, config): (String, Option<String>) = c.query_row("SELECT project, config FROM installations WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    let own = config.and_then(|c| serde_json::from_str::<Value>(&c).ok()).and_then(|v| v["proton"].as_str().map(str::to_owned));
+    Ok((slug, own.or_else(|| setting(c, "proton_build"))))
+}
+
+/// Command that opens a Windows program of an installation with Proton (or Wine), in the
+/// game's own prefix.
+fn proton_command(s: &AppState, id: i64, exe: &std::path::Path, wd: &std::path::Path) -> Result<std::process::Command> {
+    let (slug, wanted) = s.with(|c| proton_choice(c, id))?;
+    let tools = proton::Tools::detect(&home());
+    let runner = tools.runner(wanted.as_deref()).ok_or_else(|| {
+        Error::Invalid(native_hub_core::i18n::tr(
+            "es un juego de Windows y no hay Proton instalado: instala Proton desde Steam (por ejemplo, Proton Experimental en la Biblioteca > Herramientas) o GE-Proton, y vuelve a probar",
+            "it is a Windows game and Proton is not installed: install Proton from Steam (for example Proton Experimental in Library > Tools) or GE-Proton, and try again",
+        ).into())
+    })?;
+    let prefix = proton::prefix_dir(&prefixes_root(s), &slug);
+    log::info!("launch installation {id} with {} (prefix {})", runner.label(), prefix.display());
+    proton::command(&runner, exe, wd, &prefix).map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo preparar Proton: {e}", "could not prepare Proton: {e}")))
+}
+
+/// What is installed to open Windows games, and what Settings has chosen.
+#[tauri::command]
+fn proton_status(s: State<AppState>) -> Result<Value> {
+    let tools = proton::Tools::detect(&home());
+    let selected = s.with(|c| Ok(setting(c, "proton_build")))?;
+    let runner = tools.runner(selected.as_deref());
+    Ok(json!({
+        "supported": native_hub_core::platform::is_linux(),
+        "protons": tools.protons,
+        "recommended": tools.protons.first().map(|p| p.path.to_string_lossy().to_string()),
+        "selected": selected,
+        "umu": tools.umu.as_ref().map(|p| p.to_string_lossy().to_string()),
+        "wine": tools.wine.as_ref().map(|p| p.to_string_lossy().to_string()),
+        "steamFound": tools.steam_root.is_some(),
+        "runner": runner.as_ref().map(|r| json!({"kind": r.kind(), "label": r.label()})),
+        "prefixes": proton::prefix_dir(&prefixes_root(&s), "x").parent().map(|p| p.to_string_lossy().to_string()),
+    }))
+}
+
+/// General Proton choice: a build path, "wine", or None for the recommended one.
+#[tauri::command]
+fn proton_set(s: State<AppState>, choice: Option<String>) -> Result<Value> {
+    s.with(|c| {
+        match choice.as_deref().filter(|v| !v.is_empty() && *v != "auto") {
+            Some(v) => c.execute("INSERT INTO settings (key, value) VALUES ('proton_build', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [v])?,
+            None => c.execute("DELETE FROM settings WHERE key = 'proton_build'", [])?,
+        };
+        Ok(())
+    })?;
+    proton_status(s)
+}
+
+/// Proton choice of one game (None: follow Settings).
+#[tauri::command]
+fn installation_set_proton(s: State<AppState>, id: i64, choice: Option<String>) -> Result<Value> {
+    s.with(|c| {
+        let config: Option<String> = c.query_row("SELECT config FROM installations WHERE id = ?1", [id], |r| r.get(0))?;
+        let mut v = config.and_then(|c| serde_json::from_str::<Value>(&c).ok()).unwrap_or(json!({}));
+        v["proton"] = choice.filter(|v| !v.is_empty() && v != "auto").map(Value::from).unwrap_or(Value::Null);
+        c.execute("UPDATE installations SET config = ?2 WHERE id = ?1", rusqlite::params![id, v.to_string()])?;
+        install::get(c, id)
+    })
+}
+
+/// Opens the game's prefix folder (its "C:" drive is in pfx/drive_c).
+#[tauri::command]
+fn installation_open_prefix(s: State<AppState>, id: i64) -> Result<()> {
+    let slug: String = s.with(|c| Ok(c.query_row("SELECT project FROM installations WHERE id = ?1", [id], |r| r.get(0))?))?;
+    let dir = proton::prefix_dir(&prefixes_root(&s), &slug);
+    let dir = if dir.join("pfx/drive_c").is_dir() { dir.join("pfx/drive_c") } else { dir };
+    std::fs::create_dir_all(&dir).map_err(|e| Error::Invalid(e.to_string()))?;
+    tauri_plugin_opener::open_path(&dir, None::<&str>).map_err(|e| Error::Invalid(e.to_string()))
 }
 
 #[tauri::command]
@@ -736,6 +822,13 @@ fn installation_run_installer(s: State<AppState>, id: i64) -> Result<()> {
         c.execute("INSERT INTO audit_log (action, subject, detail) VALUES ('run_installer', ?1, ?2)", rusqlite::params![id.to_string(), path.to_string_lossy()])?;
         Ok(())
     })?;
+    if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&path) {
+        // On Linux a Windows installer runs with Proton, in the game's prefix; what it installs
+        // ends up in that prefix (pfx/drive_c), where the executable is then chosen.
+        let wd = path.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+        proton_command(&s, id, &path, &wd)?.spawn().map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir el instalador: {e}", "could not open the installer: {e}")))?;
+        return Ok(());
+    }
     tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|e| Error::Invalid(e.to_string()))
 }
 
@@ -1120,6 +1213,10 @@ pub fn run() {
             installation_set_exe,
             installation_launch,
             platform_info,
+            proton_status,
+            proton_set,
+            installation_set_proton,
+            installation_open_prefix,
             installation_open_folder,
             installation_run_installer,
             installation_uninstall,

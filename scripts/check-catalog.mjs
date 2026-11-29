@@ -117,6 +117,8 @@ for (const file of readdirSync(adapterDir).filter((f) => f.endsWith('.json'))) {
     if (!t.version) fail(`${w}: version (release tag) is required`)
     if (!t.by) fail(`${w}: by (who tested it: CI or a name) is required`)
     if (t.notes && !t.notesEn) fail(`${w}: notes without notesEn`)
+    if (t.os === 'steam-deck' && !['native', 'proton'].includes(t.runner)) fail(`${w}: a Steam Deck test needs runner "native" or "proton"`)
+    if (t.runner && t.os !== 'steam-deck') fail(`${w}: runner is only for Steam Deck tests (os "steam-deck")`)
   }
 }
 
