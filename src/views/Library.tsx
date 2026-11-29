@@ -119,7 +119,9 @@ function InstallationRow({ inst }: { inst: Installation }) {
         {err && <ErrorNote error={err} />}
       </div>
       <div className="inst-end">
-        {inst.state === 'ready'
+        {inst.state === 'ready' && lib.isRunning(inst.id)
+          ? <span className="yes">{tr('En marcha', 'Running')}</span>
+          : inst.state === 'ready'
           ? <button type="button" className="btn-primary" onClick={act(() => api.launch(inst.id))}>{tr('Ejecutar', 'Launch')}</button>
           : <span className="muted">{tr('Falta un paso', 'One step left')}</span>}
         {inst.updateAvailable && !updating && (
