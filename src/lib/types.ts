@@ -267,6 +267,17 @@ export interface Automation {
   lastAutoRefresh: string | null
 }
 
+export interface DiscordPresence {
+  enabled: boolean
+  /** An Application ID ships with the app. */
+  builtIn: boolean
+  /** Application ID pasted in Settings, if any. */
+  appId: string | null
+  /** There is an Application ID to use (built in or pasted). */
+  ready: boolean
+  status: { connected: boolean; playing: string | null; problem: string | null; running: number[] }
+}
+
 export interface JobProgress {
   job: JobName
   done: number
