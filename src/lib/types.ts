@@ -130,8 +130,12 @@ export interface AdapterTest {
   version: string
   date: string
   by: string
-  /** win10 | win11 | windows-server (CI) */
+  /** win10 | win11 | windows-server (CI) | steam-deck */
   os?: string
+  /** On the Steam Deck: the native Linux build, or the Windows build with Proton. */
+  runner?: 'native' | 'proton'
+  /** Proton build used, e.g. "GE-Proton10-4" (runner "proton"). */
+  proton?: string
   notes?: string
   notesEn?: string
 }
@@ -326,12 +330,32 @@ export interface UserFileRule {
   helpEn?: string | null
 }
 
+export interface ProtonBuild {
+  path: string
+  name: string
+  kind: 'valve' | 'custom'
+}
+
+/** Tools found to open Windows games on Linux (Settings › Proton). */
+export interface ProtonStatus {
+  supported: boolean
+  protons: ProtonBuild[]
+  recommended: string | null
+  /** Build path, "wine", or null (recommended). */
+  selected: string | null
+  umu: string | null
+  wine: string | null
+  steamFound: boolean
+  runner: { kind: 'umu' | 'proton' | 'wine'; label: string } | null
+  prefixes: string | null
+}
+
 export interface InstallPlan {
   project: string
   name: string
   gameTitle: string
   assetName: string
-  method: 'extract_zip' | 'extract_tar' | 'copy_exe' | 'copy_app_image' | 'installer' | 'manual'
+  method: 'extract_zip' | 'extract_tar' | 'copy_exe' | 'copy_app_image' | 'installer' | 'manual' | 'received'
   /** Build being installed: native Linux, or Windows (opened with Proton on Linux). */
   assetOs?: 'linux' | 'windows'
   installDir: string
@@ -358,6 +382,8 @@ export interface Installation {
   config: {
     method?: InstallPlan['method']
     assetOs?: 'linux' | 'windows'
+    /** Proton build for this game (null: the one chosen in Settings). */
+    proton?: string | null
     pending?: 'choose_exe' | 'no_exe' | 'run_installer' | 'manual_extract' | null
     candidates?: string[]
     updateBackup?: { fromTag: string; toTag: string; at: string } | null
@@ -414,3 +440,32 @@ export interface UpdatePlan {
   sampleAdded?: string[]
   hasPreviousBackup?: boolean
 }
+
+/** A Steam Deck found on the local network («Send to Steam Deck»). */
+export interface DeckFound { id: string; name: string; host: string; port: number }
+/** A linked device (a Deck on the PC, a PC on the Deck). The key never reaches the interface. */
+export interface LinkedDevice { id: string; name: string; host: string | null; linkedAt: string | null }
+export interface ReceiverStatus {
+  enabled: boolean
+  running: boolean
+  error: string | null
+  name: string
+  addresses: string[]
+  pairing: { code: string; secondsLeft: number } | null
+  linked: LinkedDevice[]
+}
+
+/** Save games of one installation (synced with the Steam Deck). */
+export interface SavesInfo {
+  project: string
+  path: string | null
+  source: 'adapter' | 'custom' | null
+  hasSaves: boolean
+  modified: number | null
+  error: string | null
+  lastSync: string | null
+  conflict: { pcModified: number | null; deckModified: number | null; at: string } | null
+  backups: string
+}
+export interface SavesReport { deck: string; at: string; games: { project: string; result: string; detail: string | null }[] }
+export interface SavesSettings { enabled: boolean; last: SavesReport | null; conflicts: Record<string, unknown> }
