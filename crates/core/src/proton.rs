@@ -80,8 +80,11 @@ pub fn find_protons(home: &Path) -> Vec<ProtonBuild> {
     let mut out = Vec::new();
     for root in steam_roots(home) {
         proton_in(&root.join("compatibilitytools.d"), "custom", &mut out);
+        // Compared once canonical: libraryfolders.vdf lists the main library too, spelled
+        // differently (a symlink on Linux, a `\\?\` prefix on Windows).
         let mut libs = vec![root.clone()];
         for l in library_folders(&root) {
+            let l = l.canonicalize().unwrap_or(l);
             if !libs.contains(&l) {
                 libs.push(l);
             }
@@ -93,7 +96,11 @@ pub fn find_protons(home: &Path) -> Vec<ProtonBuild> {
             if rd.flatten().any(|e| e.file_name().to_string_lossy().starts_with("Proton")) {
                 let mut found = Vec::new();
                 proton_in(&common, "valve", &mut found);
-                out.extend(found.into_iter().filter(|b| b.name.starts_with("Proton")));
+                for b in found.into_iter().filter(|b| b.name.starts_with("Proton")) {
+                    if !out.iter().any(|o| o.path == b.path) {
+                        out.push(b);
+                    }
+                }
             }
         }
     }
