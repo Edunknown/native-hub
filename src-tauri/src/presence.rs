@@ -19,10 +19,10 @@ use serde_json::json;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 use tauri::{AppHandle, Emitter};
 
-/// Application ID of the "NATIVE HUB" app in the Discord Developer Portal. Discord shows
-/// that app's name and icon around the activity. Empty until the app is created; meanwhile
-/// an ID can be pasted in Settings.
-pub const BUILT_IN_APP_ID: &str = "";
+/// Application ID of the "NATIVE HUB" app in the Discord Developer Portal (public, not a
+/// secret). Discord shows that app's name and icon around the activity. An ID pasted in
+/// Settings (`discord_app_id`) takes its place.
+pub const BUILT_IN_APP_ID: &str = "1576635043181367366";
 
 /// How often running games are checked.
 const TICK: Duration = Duration::from_secs(5);
