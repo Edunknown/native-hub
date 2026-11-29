@@ -8,6 +8,7 @@
 //! Fase 6: Update Manager (actualizar sin perder partidas, con copia y deshacer).
 //! Fase 7: sincronización con Recompendium y escáner de GitLab (siempre vía cola de revisión).
 //! Catálogo servido desde GitHub (remote): se descarga, se valida y se importa si es más nuevo.
+//! Linux / Steam Deck: build nativa de Linux si existe (platform); si no, la de Windows con Proton.
 //! Portadas: image_id de IGDB en el catálogo, imagen descargada de images.igdb.com y cacheada.
 
 pub mod catalog;
@@ -18,10 +19,16 @@ pub mod error;
 pub mod http;
 pub mod i18n;
 pub mod install;
+pub mod launch;
+pub mod link;
+pub mod saves;
+pub mod platform;
+pub mod proton;
 pub mod query;
 pub mod releases;
 pub mod remote;
 pub mod scanner;
+pub mod steam;
 pub mod sync;
 pub mod text;
 pub mod time;

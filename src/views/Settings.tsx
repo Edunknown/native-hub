@@ -12,6 +12,11 @@ import type { Automation, CatalogStatus } from '../lib/types'
 import { fmtDateTime, fmtSize } from '../lib/format'
 import { lang, setLang, tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
+import { isLinux, platform } from '../lib/platform'
+import { ProtonSetting } from '../components/ProtonPicker'
+import { AddToSteam } from '../components/AddToSteam'
+import { DeckLinkSetting, DeckReceiverSetting } from '../components/SendToDeck'
+import { SavesSetting } from '../components/Saves'
 
 function CoverCacheSetting() {
   const [size, setSize] = useState<number | null>(null)
@@ -145,7 +150,7 @@ function TokenSetting() {
   if (live.status?.unsupported) return <span className="tbd">{tr('Solo en la app de escritorio', 'Desktop app only')}</span>
   const save = async () => {
     setBusy(true); setMsg(null)
-    try { await task({ title: tr('Guardando el token de GitHub', 'Saving the GitHub token'), steps: [tr('Comprobando el token con GitHub', 'Checking the token with GitHub'), tr('Guardándolo en el Administrador de credenciales', 'Saving it to Credential Manager')], minMs: 1800, done: tr('Token guardado', 'Token saved') }, () => api.setGithubToken(value)); setValue(''); setMsg(tr('Token guardado en el Administrador de credenciales de Windows.', 'Token saved to Windows Credential Manager.')); live.reload() }
+    try { await task({ title: tr('Guardando el token de GitHub', 'Saving the GitHub token'), steps: [tr('Comprobando el token con GitHub', 'Checking the token with GitHub'), isLinux() ? tr('Guardándolo en el llavero del sistema', 'Saving it to the system keyring') : tr('Guardándolo en el Administrador de credenciales', 'Saving it to Credential Manager')], minMs: 1800, done: tr('Token guardado', 'Token saved') }, () => api.setGithubToken(value)); setValue(''); setMsg(isLinux() ? tr('Token guardado en el llavero del sistema.', 'Token saved to the system keyring.') : tr('Token guardado en el Administrador de credenciales de Windows.', 'Token saved to Windows Credential Manager.')); live.reload() }
     catch (e) { setMsg(String(e)) } finally { setBusy(false) }
   }
   const clear = async () => { await api.clearGithubToken(); setMsg(tr('Token eliminado.', 'Token removed.')); live.reload() }
@@ -159,7 +164,7 @@ function TokenSetting() {
           <button type="button" className="btn-line" disabled={busy || !value.trim()} onClick={save}>{busy ? tr('Comprobando…', 'Checking…') : tr('Guardar', 'Save')}</button>
         </div>
       )}
-      <p className="note-line">{tr('Opcional. Sin token, GitHub permite 60 consultas por hora; con uno, 5.000. Basta un token sin permisos (solo lectura de repositorios públicos). Se guarda en el Administrador de credenciales de Windows, nunca en archivos.', 'Optional. Without a token GitHub allows 60 requests per hour; with one, 5,000. A token with no scopes is enough (read-only access to public repositories). It is stored in Windows Credential Manager, never in files.')}</p>
+      <p className="note-line">{isLinux() ? tr('Opcional. Sin token, GitHub permite 60 consultas por hora; con uno, 5.000. Basta un token sin permisos (solo lectura de repositorios públicos). Se guarda en el llavero del sistema (KWallet en la Steam Deck), nunca en archivos; en el modo Juego puede no haber llavero, y entonces no se recuerda.', 'Optional. Without a token GitHub allows 60 requests per hour; with one, 5,000. A token with no scopes is enough (read-only access to public repositories). It is stored in the system keyring (KWallet on the Steam Deck), never in files; game mode may have no keyring, and then it is not remembered.') : tr('Opcional. Sin token, GitHub permite 60 consultas por hora; con uno, 5.000. Basta un token sin permisos (solo lectura de repositorios públicos). Se guarda en el Administrador de credenciales de Windows, nunca en archivos.', 'Optional. Without a token GitHub allows 60 requests per hour; with one, 5,000. A token with no scopes is enough (read-only access to public repositories). It is stored in Windows Credential Manager, never in files.')}</p>
       {msg && <p className="note-line">{msg}</p>}
     </>
   )
@@ -215,6 +220,39 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <dt>{tr('Carpeta de juegos', 'Games folder')}</dt>
           <dd><InstallRootSetting /></dd>
         </div>
+        {isLinux() && isTauri && (
+          <div>
+            <dt>Steam</dt>
+            <dd>
+              <AddToSteam label={tr('Añadir NATIVE HUB a Steam', 'Add NATIVE HUB to Steam')} />
+              <p className="note-line">{tr('Para abrir NATIVE HUB desde el modo Juego de la Steam Deck. Cada juego se puede añadir también desde la Biblioteca, en «Más». Si mueves el archivo .AppImage, vuelve a añadirlos.', 'To open NATIVE HUB from the Steam Deck game mode. Each game can also be added from the Library, under "More". If you move the .AppImage file, add them again.')}</p>
+            </dd>
+          </div>
+        )}
+        {isLinux() && (
+          <div>
+            <dt>{tr('Recibir juegos', 'Receive games')}</dt>
+            <dd><DeckReceiverSetting /></dd>
+          </div>
+        )}
+        {!platform.steamDeck && (
+          <div>
+            <dt>Steam Deck</dt>
+            <dd><DeckLinkSetting /></dd>
+          </div>
+        )}
+        {!platform.steamDeck && (
+          <div>
+            <dt>{tr('Partidas', 'Saves')}</dt>
+            <dd><SavesSetting /></dd>
+          </div>
+        )}
+        {isLinux() && isTauri && (
+          <div>
+            <dt>{tr('Juegos de Windows', 'Windows games')}</dt>
+            <dd><ProtonSetting /></dd>
+          </div>
+        )}
         <div>
           <dt>{tr('Caché de portadas', 'Cover cache')}</dt>
           <dd><CoverCacheSetting /></dd>

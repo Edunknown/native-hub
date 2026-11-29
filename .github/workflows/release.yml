@@ -1,7 +1,7 @@
 name: Release
 
-# Builds the signed installer, the portable ZIP and latest.json for a tag
-# (v1.2.3) and uploads them to a DRAFT release. Nothing reaches users until
+# Builds the signed installer, the portable ZIP, the Linux AppImage (Steam Deck) and
+# latest.json for a tag (v1.2.3) and uploads them to a DRAFT release. Nothing reaches users until
 # the draft is reviewed and published by hand on GitHub.
 #
 # Required repository secrets:
@@ -128,3 +128,64 @@ jobs:
           $body | Set-Content -NoNewline notes.md
           gh release edit $env:TAG --notes-file notes.md
           "Draft ready: review it at https://github.com/${{ github.repository }}/releases" >> $env:GITHUB_STEP_SUMMARY
+
+  # Linux AppImage (Steam Deck and Linux PCs). Runs after the Windows job so that both
+  # write latest.json one after the other (tauri-action adds the linux-x86_64 entry).
+  # Built on Ubuntu 22.04 so the AppImage also runs on systems with an older glibc.
+  linux:
+    needs: windows
+    runs-on: ubuntu-22.04
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Version
+        run: echo "VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_ENV"
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev libudev-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-linux
+      - run: npm ci
+      - name: Build the AppImage and add it to latest.json
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ env.TAG }}
+          releaseName: NATIVE HUB ${{ env.VERSION }}
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: true
+          args: --bundles appimage
+      - name: Add the AppImage to the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          app=$(ls src-tauri/target/release/bundle/appimage/*.AppImage target/release/bundle/appimage/*.AppImage 2>/dev/null | head -n1)
+          name=$(basename "$app" | tr ' ' '.')
+          hash=$(sha256sum "$app" | cut -d' ' -f1)
+          gh release view "$TAG" --json body -q .body > notes.md
+          # Before the legal line at the end, in the "Downloads" list.
+          python3 - "$name" "$hash" <<'PY'
+          import sys
+          name, h = sys.argv[1], sys.argv[2]
+          body = open('notes.md').read()
+          line = f"- `{name}`: Linux and Steam Deck. Make it executable (Properties › Permissions, or `chmod +x`) and open it; on the Steam Deck, from desktop mode, and add it to Steam to use it in game mode.\n"
+          body = body.replace("- `latest.json`", line + "- `latest.json`", 1)
+          body = body.replace("SHA-256 checksums:\n", f"SHA-256 checksums:\n- `{name}`: `{h}`\n", 1)
+          open('notes.md', 'w').write(body)
+          PY
+          gh release edit "$TAG" --notes-file notes.md
+

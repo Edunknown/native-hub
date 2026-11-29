@@ -18,6 +18,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { pickLinuxAsset } from './linux-asset.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const args = new Set(process.argv.slice(2))
@@ -207,6 +208,7 @@ for (const p of projects.values()) {
   const c = p.repo ? cache[p.repo] : null
   const release = c?.release ?? null
   const windowsAsset = pickWindowsAsset(p, release?.assets)
+  const linuxAsset = pickLinuxAsset(p, release?.assets)
   const installable = Boolean(windowsAsset) && !p.takedown
   // Si la release tiene archivos genéricos (.zip/.7z sin sistema en el nombre) no se puede
   // saber si son para Windows: queda «por verificar» hasta revisarlo a mano en manual.json.
@@ -234,6 +236,7 @@ for (const p of projects.values()) {
     repoExists: c ? c.repoExists : null,
     release,
     windowsAsset,
+    linuxAsset: linuxAsset ? { name: linuxAsset.name, url: linuxAsset.url, size: linuxAsset.size ?? null, sizeApprox: linuxAsset.sizeApprox ?? false, sha256: linuxAsset.sha256 ?? null } : null,
     hasWindowsExecutable: !c || ambiguous ? null : Boolean(windowsAsset),
     listing: installable ? 'library' : 'in_development',
     summary: p.summary ?? null,
