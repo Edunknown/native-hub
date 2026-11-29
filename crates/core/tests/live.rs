@@ -167,17 +167,22 @@ fn escaner_cola_y_aprobacion() {
     let mut conn = setup();
     let fake = Fake::default();
     let q = vec![("topic:static-recompilation".to_string(), "prueba")];
-    let url = "https://api.github.com/search/repositories?q=topic%3Astatic-recompilation&sort=updated&order=desc&per_page=50";
-    fake.route(url, 200, r#"{"items": [
+    // 29 nov 2026: la primera pasada de un tema lo lee entero (desde 2008) hasta hoy.
+    let now = 1_795_953_600;
+    let url = scanner::search_url("topic:static-recompilation", scanner::GITHUB_EPOCH_DAY, now / 86_400, 1);
+    fake.route(&url, 200, r#"{"total_count": 3, "items": [
         {"full_name": "metrist38/fefw-recomp", "html_url": "https://github.com/metrist38/fefw-recomp", "stargazers_count": 5},
         {"full_name": "someone/new-recomp", "html_url": "https://github.com/someone/new-recomp", "stargazers_count": 50,
          "description": "Static recompilation of X", "pushed_at": "2026-11-20T00:00:00Z", "fork": false, "topics": ["recomp"]},
         {"full_name": "other/thing", "html_url": "https://github.com/other/thing", "stargazers_count": 1}
     ]}"#);
-    let sum = scanner::scan(&conn, &fake, &q);
+    let sum = scanner::scan_at(&conn, &fake, &q, now);
     assert_eq!((sum.seen, sum.already_known, sum.new_candidates), (3, 1, 2));
-    // Repetir la búsqueda no duplica.
-    assert_eq!(scanner::scan(&conn, &fake, &q).new_candidates, 0);
+    // Repetir la búsqueda (el mismo día, con la ventana desde la pasada anterior) no duplica.
+    let again = scanner::search_url("topic:static-recompilation", now / 86_400 - 3, now / 86_400, 1);
+    fake.route(&again, 200, r#"{"total_count": 1, "items": [{"full_name": "someone/new-recomp", "html_url": "https://github.com/someone/new-recomp"}]}"#);
+    let sum = scanner::scan_at(&conn, &fake, &q, now);
+    assert_eq!((sum.new_candidates, sum.already_known, sum.errors.len()), (0, 1, 0));
 
     let new = scanner::list_candidates(&conn, "new", 50).unwrap();
     assert_eq!(new.len(), 2);

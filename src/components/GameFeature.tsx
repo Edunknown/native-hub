@@ -175,7 +175,12 @@ function DownloadButton({ project, onInstall, onChoose }: { project: Project; on
   )
 }
 
-export function ProjectPicker({ projects, selected, onSelect }: { projects: Project[]; selected: number; onSelect: (i: number) => void }) {
+export function ProjectPicker({ projects, selected, onSelect, gamePlatform }: {
+  projects: Project[]; selected: number; onSelect: (i: number) => void
+  /** Consola del juego: un proyecto que parte de otra versión (p. ej. la de 3DS) la muestra. */
+  gamePlatform?: string
+}) {
+  const { platformOf } = useCatalog()
   return (
     <div className="picker" role="radiogroup" aria-label={tr('Implementación', 'Implementation')}>
       {projects.map((p, i) => (
@@ -184,6 +189,10 @@ export function ProjectPicker({ projects, selected, onSelect }: { projects: Proj
           <span className="pick-main">
             <span className="name">{p.name}</span>
             {p.developers && <span className="by">{p.developers}</span>}
+            {gamePlatform && p.platform !== gamePlatform && (() => {
+              const short = platformOf(p.platform)?.short ?? p.platform
+              return <span className="by">{tr(`· versión de ${short}`, `· ${short} version`)}</span>
+            })()}
             {p.forkOf && <span className="by">· fork</span>}
           </span>
           <span className="kind">
@@ -253,7 +262,7 @@ export function GameFeature({ detail, eyebrow, initialProject, linkTitle, onRefr
             <p className="f-desc">{tr('Hay', 'There are')} {projects.length} {tr('proyectos para este juego.', 'projects for this game.')} <strong>{tr('Elige cuál quieres usar', 'Choose which one to use')}</strong>{tr(': cada uno tiene sus propios requisitos, su forma de instalarse y de actualizarse.', ': each has its own requirements and its own way to install and update.')}</p>
           )}
 
-          {projects.length > 0 && <ProjectPicker projects={projects} selected={sel} onSelect={(i) => setSelSlug(projects[i].slug)} />}
+          {projects.length > 0 && <ProjectPicker projects={projects} selected={sel} gamePlatform={game.platform} onSelect={(i) => setSelSlug(projects[i].slug)} />}
 
           {project && (
             <>
