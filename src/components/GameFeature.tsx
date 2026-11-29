@@ -13,6 +13,7 @@ import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, originalFilesLabel, p
 import type { AdapterTest, Game, GameDetail, Project } from '../lib/types'
 import { lang, tr } from '../lib/i18n'
 import { ErrorNote } from './ErrorNote'
+import { installableHere, isLinux, preferredAsset } from '../lib/platform'
 
 function initials(title: string) {
   const words = title.replace(/^The Legend of Zelda:\s*/i, '').split(/[\s:]+/).filter((w) => /^[\p{Lu}0-9]/u.test(w))
@@ -76,6 +77,7 @@ export function CompatSheet({ project }: { project: Project }) {
   return (
     <dl className="compat" aria-label={tr('Ficha de compatibilidad', 'Compatibility sheet')}>
       <div><dt>{tr('Ejecutable Windows', 'Windows executable')}</dt><Bool v={project.hasWindowsExecutable} /></div>
+      <div><dt>{tr('Versión para Linux', 'Linux build')}</dt>{project.release ? <Bool v={Boolean(project.linuxAsset)} /> : tbd}</div>
       <div><dt>{tr('Release oficial', 'Official release')}</dt>{project.checkedAt == null ? tbd : r ? <dd className="yes">GitHub Releases</dd> : <dd>{tr('No publicada', 'Not published')}</dd>}</div>
       <div><dt>{tr('Última versión', 'Latest version')}</dt>{r ? <dd className="mono">{r.tag}</dd> : <dd className="tbd">—</dd>}</div>
       <div><dt>{tr('Publicada', 'Published')}</dt>{r?.publishedAt ? <dd className="num">{fmtDate(r.publishedAt)}</dd> : <dd className="tbd">—</dd>}</div>
@@ -87,6 +89,7 @@ export function CompatSheet({ project }: { project: Project }) {
       <div className="wide"><dt>{tr('Prueba de NATIVE HUB', 'NATIVE HUB test')}</dt><TestStatus project={project} /></div>
       <div><dt>{tr('Estado', 'Status')}</dt><dd>{statusLabel[project.devStatus] ?? '—'}{project.abandoned ? tr(' · abandonado', ' · abandoned') : ''}</dd></div>
       <div><dt>{tr('Archivo Windows', 'Windows file')}</dt>{a ? <dd className="mono" title={a.name}>{a.name}</dd> : <dd className="tbd">{tr('ninguno', 'none')}</dd>}</div>
+      {isLinux() && <div><dt>{tr('Archivo Linux', 'Linux file')}</dt>{project.linuxAsset ? <dd className="mono" title={project.linuxAsset.name}>{project.linuxAsset.name}</dd> : <dd className="tbd">{tr('ninguno: se usará la de Windows con Proton', 'none: the Windows build opens with Proton')}</dd>}</div>}
       <div><dt>{tr('Tamaño', 'Size')}</dt>{a?.size ? <dd className="num">{fmtSize(a.size, a.sizeApprox)}</dd> : <dd className="tbd">—</dd>}</div>
       <div><dt>{tr('SHA-256 publicado', 'SHA-256 published')}</dt>{a ? <Bool v={Boolean(a.sha256)} /> : <dd className="tbd">—</dd>}</div>
       <div><dt>{tr('Licencia', 'License')}</dt>{project.license ? <dd className="mono">{project.license}</dd> : tbd}</div>
@@ -121,11 +124,12 @@ function DownloadButton({ project, onInstall, onChoose }: { project: Project; on
     )
   }
   const mine = items.filter((d) => d.project === project.slug && d.state !== 'cancelled')
-  const dl = mine.find((d) => d.state === 'running' || d.state === 'queued') ?? mine.find((d) => d.state === 'done') ?? mine.find((d) => d.url === project.windowsAsset?.url)
+  const preferred = preferredAsset(project)
+  const dl = mine.find((d) => d.state === 'running' || d.state === 'queued') ?? mine.find((d) => d.state === 'done') ?? mine.find((d) => d.url === preferred?.asset.url)
   const choose = available && project.repoUrl && !project.takedown
     ? <button type="button" className="link" onClick={onChoose}>{tr('Elegir versión y archivo…', 'Choose version and file…')}</button>
     : null
-  if (project.listing !== 'library' && !(dl && dl.state === 'done')) {
+  if (!installableHere(project) && !(dl && dl.state === 'done')) {
     return (
       <>
         <button type="button" className="btn-primary" disabled><IconDownload width={15} height={15} strokeWidth={2.2} />{tr('Sin ejecutable recomendado', 'No recommended executable')}</button>
@@ -164,7 +168,7 @@ function DownloadButton({ project, onInstall, onChoose }: { project: Project; on
       <button type="button" className="btn-primary" onClick={() => start(project.slug)}>
         <IconDownload width={15} height={15} strokeWidth={2.2} />
         {dl?.state === 'paused' ? tr('Reanudar descarga', 'Resume download') : `${tr('Descargar', 'Download')} ${project.name}`}
-        {project.windowsAsset?.size ? <span className="btn-sub">{fmtSize(project.windowsAsset.size, project.windowsAsset.sizeApprox)}</span> : null}
+        {preferred?.asset.size ? <span className="btn-sub">{fmtSize(preferred.asset.size, preferred.asset.sizeApprox)}</span> : null}
       </button>
       {choose}
       {dl?.state === 'failed' && <span className="note-line err">{dl.error?.startsWith('ANTIVIRUS: ') ? tr('La última descarga la bloqueó el antivirus. Mira Descargas para más detalles.', 'Your antivirus blocked the last download. See Downloads for details.') : `${tr('La última descarga falló', 'The last download failed')}: ${dl.error ?? ''}`}</span>}
@@ -185,7 +189,7 @@ export function ProjectPicker({ projects, selected, onSelect }: { projects: Proj
             {p.forkOf && <span className="by">· fork</span>}
           </span>
           <span className="kind">
-            {p.hasWindowsExecutable ? <span className="yes">Windows</span> : p.takedown ? tr('Retirado', 'Taken down') : kindLabel[p.kind]}
+            {isLinux() && p.linuxAsset && !p.takedown ? <span className="yes">Linux</span> : p.hasWindowsExecutable ? <span className="yes">Windows</span> : p.takedown ? tr('Retirado', 'Taken down') : kindLabel[p.kind]}
           </span>
         </button>
       ))}

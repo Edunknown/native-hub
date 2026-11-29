@@ -44,6 +44,11 @@ for (const p of catalog.projects) {
     if (!p.release) fail(`${where}: in the library without a release`)
     if (p.takedown) fail(`${where}: in the library after a takedown`)
   }
+  if (p.linuxAsset) {
+    const asset = p.release?.assets?.find((a) => a.name === p.linuxAsset.name || a.url === p.linuxAsset.url)
+    if (!asset) fail(`${where}: linuxAsset is not one of the release assets`)
+    if (p.linuxAsset.url && !/^https:\/\//.test(p.linuxAsset.url)) fail(`${where}: linuxAsset URL is not HTTPS`)
+  }
   if (p.windowsAsset) {
     const asset = p.release?.assets?.find((a) => a.name === p.windowsAsset.name || a.url === p.windowsAsset.url)
     if (!asset) fail(`${where}: windowsAsset is not one of the release assets`)

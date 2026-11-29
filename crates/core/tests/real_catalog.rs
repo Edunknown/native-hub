@@ -22,6 +22,22 @@ fn importa_el_catalogo_real() {
         }
     }
 
+    // scripts/linux-asset.mjs and releases::pick_linux_asset pick the same Linux build.
+    for p in &cat.projects {
+        let assets: Vec<native_hub_core::releases::AssetInfo> = p
+            .pointer("/release/assets")
+            .and_then(|a| a.as_array())
+            .map(|a| {
+                a.iter()
+                    .map(|v| native_hub_core::releases::AssetInfo { name: v["name"].as_str().unwrap_or_default().into(), url: v["url"].as_str().unwrap_or_default().into(), size: None, sha256: None })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let rust = native_hub_core::releases::pick_linux_asset(&assets, p["linuxAssetPattern"].as_str()).map(|a| a.name.clone());
+        let js = p.pointer("/linuxAsset/name").and_then(|v| v.as_str()).map(str::to_owned);
+        assert_eq!(rust, js, "{}: Linux build differs between Rust and scripts/linux-asset.mjs", p["slug"]);
+    }
+
     assert!(!query::search(&conn, "pokopia", 50).unwrap().is_empty());
     let switch2 = query::platform_projects(&conn, "switch2").unwrap();
     assert!(switch2.iter().any(|p| p["gameTitle"] == "Fire Emblem: Fortune’s Weave"));

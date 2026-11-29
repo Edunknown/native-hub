@@ -96,6 +96,7 @@ export const api = {
   onboardingDone: () => call<boolean>('onboarding_done'),
   setOnboarding: (done: boolean) => call<void>('onboarding_set', { done }),
   isPortable: () => call<boolean>('is_portable'),
+  platformInfo: () => call<import('./platform').PlatformInfo>('platform_info'),
 
   logReport: (error?: string) => call<string>('log_report', { error }),
   openLogFolder: () => call<void>('log_open_folder'),

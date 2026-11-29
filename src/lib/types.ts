@@ -71,6 +71,8 @@ export interface Project {
   repoExists: boolean | null
   release: Release | null
   windowsAsset: Asset | null
+  /** Native Linux x86_64 build of the latest release (Steam Deck included), if any. */
+  linuxAsset?: Asset | null
   hasWindowsExecutable: boolean | null
   listing: Listing
   summary: string | null
@@ -329,7 +331,9 @@ export interface InstallPlan {
   name: string
   gameTitle: string
   assetName: string
-  method: 'extract_zip' | 'copy_exe' | 'installer' | 'manual'
+  method: 'extract_zip' | 'extract_tar' | 'copy_exe' | 'copy_app_image' | 'installer' | 'manual'
+  /** Build being installed: native Linux, or Windows (opened with Proton on Linux). */
+  assetOs?: 'linux' | 'windows'
   installDir: string
   dirExists: boolean
   downloaded: boolean
@@ -353,6 +357,7 @@ export interface Installation {
   lastPlayedAt: string | null
   config: {
     method?: InstallPlan['method']
+    assetOs?: 'linux' | 'windows'
     pending?: 'choose_exe' | 'no_exe' | 'run_installer' | 'manual_extract' | null
     candidates?: string[]
     updateBackup?: { fromTag: string; toTag: string; at: string } | null

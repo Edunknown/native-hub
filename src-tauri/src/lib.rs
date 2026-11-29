@@ -710,8 +710,13 @@ fn installation_set_exe(s: State<AppState>, id: i64, path: String) -> Result<Val
 fn installation_launch(s: State<AppState>, id: i64) -> Result<()> {
     let (exe, wd) = s.with(|c| install::launch_target(c, id))?;
     log::info!("launch installation {id}: {}", exe.display());
-    std::process::Command::new(&exe)
-        .current_dir(&wd)
+    if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&exe) {
+        return Err(Error::Invalid(native_hub_core::i18n::tr(
+            "es un juego de Windows: en Linux necesita Proton, que todavía no está disponible en esta versión",
+            "it is a Windows game: on Linux it needs Proton, which is not available in this version yet",
+        ).into()));
+    }
+    native_hub_core::launch::native_command(&exe, &wd)
         .spawn()
         .map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
     Ok(())
@@ -910,6 +915,18 @@ fn onboarding_set(s: State<AppState>, done: bool) -> Result<()> {
     })
 }
 
+/// System this copy runs on, for the interface: "windows" or "linux", and whether it is a
+/// Steam Deck.
+#[tauri::command]
+fn platform_info() -> Value {
+    json!({
+        "os": native_hub_core::platform::native_os(),
+        "steamDeck": native_hub_core::platform::is_steam_deck(),
+        // Game mode on the Steam Deck (gamescope session): no mouse, the controller drives.
+        "gameMode": std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|v| v.eq_ignore_ascii_case("gamescope")) || std::env::var_os("SteamGamepadUI").is_some(),
+    })
+}
+
 /// Whether this copy runs in portable mode (it then only announces updates).
 #[tauri::command]
 fn is_portable() -> bool {
@@ -931,8 +948,10 @@ fn clear_github_token(s: State<AppState>) -> Result<()> {
 
 /// Portable mode: if a file named `portable` (or `portable.txt`) sits next to the executable,
 /// everything is stored beside it: `data\` (database and downloads) and `Games\`.
+/// On Linux, for the AppImage, "next to the executable" is next to the .AppImage file.
 fn portable_root() -> Option<PathBuf> {
-    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let exe = std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok())?;
+    let dir = exe.parent()?.to_path_buf();
     (dir.join("portable").exists() || dir.join("portable.txt").exists()).then_some(dir)
 }
 
@@ -1015,6 +1034,9 @@ pub fn run() {
             };
             let default_install_root = match &portable {
                 Some(root) => root.join("Games"),
+                // Linux / Steam Deck: ~/Games/NATIVE HUB (the usual place for games there; a
+                // microSD card can be chosen in Settings). Windows: Documents\NATIVE HUB.
+                None if native_hub_core::platform::is_linux() => app.path().home_dir()?.join("Games").join("NATIVE HUB"),
                 None => app.path().document_dir()?.join("NATIVE HUB"),
             };
             app.manage(AppState {
@@ -1097,6 +1119,7 @@ pub fn run() {
             installations_list,
             installation_set_exe,
             installation_launch,
+            platform_info,
             installation_open_folder,
             installation_run_installer,
             installation_uninstall,

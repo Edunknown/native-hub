@@ -11,7 +11,9 @@ import { ErrorNote } from './ErrorNote'
 
 const METHOD: Record<InstallPlan['method'], string> = {
   extract_zip: tr('ZIP portable', 'Portable ZIP'),
+  extract_tar: tr('Archivo comprimido de Linux', 'Linux archive'),
   copy_exe: tr('Ejecutable portable', 'Portable executable'),
+  copy_app_image: 'AppImage',
   installer: tr('Instalador externo', 'External installer'),
   manual: tr('Extracción manual', 'Manual extraction'),
 }
@@ -70,9 +72,9 @@ export function InstallPanel({ slug, onClose, onInstalled }: { slug: string; onC
     setBusy(true)
     setErr(null)
     try {
-      const steps = plan?.method === 'extract_zip'
+      const steps = plan?.method === 'extract_zip' || plan?.method === 'extract_tar'
         ? [tr('Preparando la carpeta del juego', 'Preparing the game folder'), tr('Extrayendo archivos', 'Extracting files'), tr('Comprobando el contenido', 'Checking the contents'), tr('Buscando el ejecutable', 'Looking for the executable'), tr('Registrando en la biblioteca', 'Adding to the library')]
-        : plan?.method === 'copy_exe'
+        : plan?.method === 'copy_exe' || plan?.method === 'copy_app_image'
           ? [tr('Preparando la carpeta del juego', 'Preparing the game folder'), tr('Copiando el ejecutable', 'Copying the executable'), tr('Registrando en la biblioteca', 'Adding to the library')]
           : [tr('Preparando la carpeta del juego', 'Preparing the game folder'), tr('Guardando el archivo descargado', 'Saving the downloaded file'), tr('Registrando en la biblioteca', 'Adding to the library')]
       const i = await task({ title: `${tr('Instalando', 'Installing')} ${plan?.name ?? ''}`, steps, minMs: 3200, done: tr('Instalado', 'Installed') }, () => api.install(slug))
