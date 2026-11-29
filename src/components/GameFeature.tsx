@@ -1,16 +1,12 @@
-import { useState } from 'react'
 import { useDownloads } from '../app/downloads'
 import { useLibrary } from '../app/library'
-import { InstallPanel } from './Install'
-import { ReleasePicker } from './ReleasePicker'
 import { CoverImage } from './CoverImage'
 import { api as liveApi } from '../lib/api'
 import { useCatalog } from '../app/catalog'
 import { useNav } from '../app/nav'
-import { IconDownload, IconOut } from '../app/icons'
-import { openExternal } from '../lib/api'
-import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, originalFilesLabel, plural, requirementsOf, statusLabel, summaryOf } from '../lib/format'
-import type { AdapterTest, Game, GameDetail, Project } from '../lib/types'
+import { IconDownload } from '../app/icons'
+import { fmtDate, fmtSize, originalFilesLabel, statusLabel } from '../lib/format'
+import type { AdapterTest, Game, Project } from '../lib/types'
 import { lang, tr } from '../lib/i18n'
 import { ErrorNote } from './ErrorNote'
 import { installableHere, isLinux, preferredAsset } from '../lib/platform'
@@ -114,7 +110,7 @@ export function CompatSheet({ project }: { project: Project }) {
 }
 
 /** Descargar el ejecutable Windows de la release oficial (fase 4). */
-function DownloadButton({ project, onInstall, onChoose }: { project: Project; onInstall: () => void; onChoose: () => void }) {
+export function DownloadButton({ project, onInstall, onChoose }: { project: Project; onInstall: () => void; onChoose: () => void }) {
   const { items, progress, start, error, available, autoInstall, fallback } = useDownloads()
   const { go } = useNav()
   const lib = useLibrary()
@@ -150,13 +146,13 @@ function DownloadButton({ project, onInstall, onChoose }: { project: Project; on
   if (!installableHere(project) && !(dl && dl.state === 'done')) {
     return (
       <>
-        <button type="button" className="btn-primary" disabled><IconDownload width={15} height={15} strokeWidth={2.2} />{tr('Sin ejecutable recomendado', 'No recommended executable')}</button>
+        <button type="button" className="btn-primary" disabled><IconDownload width={16} height={16} strokeWidth={2.2} />{tr('Todavía no se puede descargar', 'Not downloadable yet')}</button>
         {choose}
       </>
     )
   }
   if (!available) {
-    return <button type="button" className="btn-primary" disabled title={tr('Solo en la app de escritorio', 'Desktop app only')}><IconDownload width={15} height={15} strokeWidth={2.2} />{tr('Descargar', 'Download')} {project.name}</button>
+    return <button type="button" className="btn-primary" disabled title={tr('Solo en la app de escritorio', 'Desktop app only')}><IconDownload width={16} height={16} strokeWidth={2.2} />{tr('Descargar', 'Download')}</button>
   }
   if (dl && (dl.state === 'running' || dl.state === 'queued')) {
     const p = progress[dl.id]
@@ -184,8 +180,8 @@ function DownloadButton({ project, onInstall, onChoose }: { project: Project; on
   return (
     <>
       <button type="button" className="btn-primary" onClick={() => start(project.slug)}>
-        <IconDownload width={15} height={15} strokeWidth={2.2} />
-        {dl?.state === 'paused' ? tr('Reanudar descarga', 'Resume download') : `${tr('Descargar', 'Download')} ${project.name}`}
+        <IconDownload width={16} height={16} strokeWidth={2.2} />
+        {dl?.state === 'paused' ? tr('Reanudar descarga', 'Resume download') : tr('Descargar', 'Download')}
         {preferred?.asset.size ? <span className="btn-sub">{fmtSize(preferred.asset.size, preferred.asset.sizeApprox)}</span> : null}
       </button>
       {choose}
@@ -216,7 +212,7 @@ export function ProjectPicker({ projects, selected, onSelect, gamePlatform }: {
             {p.forkOf && <span className="by">· fork</span>}
           </span>
           <span className="kind">
-            {isLinux() && p.linuxAsset && !p.takedown ? <span className="yes">Linux</span> : p.hasWindowsExecutable ? <span className="yes">Windows</span> : p.takedown ? tr('Retirado', 'Taken down') : kindLabel[p.kind]}
+            <Playable project={p} />
           </span>
         </button>
       ))}
@@ -224,7 +220,7 @@ export function ProjectPicker({ projects, selected, onSelect, gamePlatform }: {
   )
 }
 
-function Notes({ project, platform }: { project: Project; platform: string }) {
+export function Notes({ project, platform }: { project: Project; platform: string }) {
   const notes: string[] = []
   if (project.takedown) notes.push(tr('Retirado por una reclamación de derechos (DMCA). Se muestra como referencia, no se puede instalar.', 'Taken down after a copyright claim (DMCA). Shown for reference; it cannot be installed.'))
   if (project.repoExists === false) notes.push(tr('El repositorio ya no está disponible en GitHub.', 'The repository is no longer available on GitHub.'))
@@ -237,90 +233,9 @@ function Notes({ project, platform }: { project: Project; platform: string }) {
   return <ul className="notes">{notes.map((n) => <li key={n}>{n}</li>)}</ul>
 }
 
-/** Bloque de juego con selector de recompilador. Se usa en el destacado de Inicio y en la ficha. */
-export function GameFeature({ detail, eyebrow, initialProject, linkTitle, onRefresh }: {
-  detail: GameDetail; eyebrow: string; initialProject?: string; linkTitle?: boolean
-  /** Comprueba en vivo la release del proyecto elegido (solo en la ficha). */
-  onRefresh?: (slug: string) => Promise<string>
-}) {
-  const { go } = useNav()
-  const { platformOf } = useCatalog()
-  const { game, projects } = detail
-  // Se guarda el slug y no la posición: el orden puede cambiar tras comprobar una release.
-  const [selSlug, setSelSlug] = useState(initialProject)
-  const sel = Math.max(0, projects.findIndex((p) => p.slug === selSlug))
-  const project = projects[sel]
-  const installable = projects.filter((p) => p.listing === 'library').length
-  const [installing, setInstalling] = useState<string | null>(null)
-  const [picking, setPicking] = useState<string | null>(null)
-  const [checking, setChecking] = useState(false)
-  const [checkMsg, setCheckMsg] = useState<string | null>(null)
-  const check = async () => {
-    if (!onRefresh || !project) return
-    setChecking(true)
-    setCheckMsg(null)
-    try { setCheckMsg(await onRefresh(project.slug)) } catch (e) { setCheckMsg(String(e)) } finally { setChecking(false) }
-  }
-
-  return (
-    <section aria-labelledby={`t-${game.slug}`}>
-      <div className="feature">
-        <Cover game={game} />
-        <div className="f-body">
-          <div>
-            <div className="eyebrow">{eyebrow}</div>
-            <h1 id={`t-${game.slug}`} className={`f-title${linkTitle ? ' clickable' : ''}`}
-              onClick={linkTitle ? () => go({ name: 'game', slug: game.slug, project: project?.slug }) : undefined}>
-              {game.title}
-            </h1>
-          </div>
-          <div className="f-meta">
-            <span>{platformOf(game.platform)?.name}</span>
-            <span>{plural(projects.length, tr('implementación', 'implementation'), tr('implementaciones', 'implementations'))} · {installable} {tr('con ejecutable Windows', 'with a Windows executable')}</span>
-          </div>
-          {projects.length > 1 && (
-            <p className="f-desc">{tr('Hay', 'There are')} {projects.length} {tr('proyectos para este juego.', 'projects for this game.')} <strong>{tr('Elige cuál quieres usar', 'Choose which one to use')}</strong>{tr(': cada uno tiene sus propios requisitos, su forma de instalarse y de actualizarse.', ': each has its own requirements and its own way to install and update.')}</p>
-          )}
-
-          {projects.length > 0 && <ProjectPicker projects={projects} selected={sel} gamePlatform={game.platform} onSelect={(i) => setSelSlug(projects[i].slug)} />}
-
-          {project && (
-            <>
-              {summaryOf(project) && <p className="f-desc">{summaryOf(project)}</p>}
-              <Notes project={project} platform={project.platform} />
-              <CompatSheet project={project} />
-              {project.requirementsText && (
-                <div className="req"><div className="eyebrow">{tr('Requisitos según el proyecto', 'Requirements according to the project')}</div><p>{requirementsOf(project)}</p></div>
-              )}
-              <div className="actions">
-                <DownloadButton project={project} onInstall={() => { setPicking(null); setInstalling(project.slug) }} onChoose={() => { setInstalling(null); setPicking(project.slug) }} />
-                <a className="link" onClick={() => openExternal(project.repoUrl)}>
-                  <span className="mono">{project.repoUrl.replace(/^https?:\/\//, '')}</span>
-                  <IconOut />
-                </a>
-                {project.release && (
-                  <a className="link" onClick={() => openExternal(project.release!.url)}>{tr('Ver release', 'View release')} {project.release.tag}<IconOut /></a>
-                )}
-                {onRefresh && project.repoUrl && (
-                  <button type="button" className="link" disabled={checking} onClick={check}>{checking ? tr('Comprobando…', 'Checking…') : tr('Comprobar release ahora', 'Check release now')}</button>
-                )}
-                {project.stars != null && <span className="note-line num">★ {fmtNum(project.stars)}</span>}
-              </div>
-              {installing === project.slug && <InstallPanel slug={project.slug} onClose={() => setInstalling(null)} />}
-              {picking === project.slug && <ReleasePicker slug={project.slug} onClose={() => setPicking(null)} />}
-              {checkMsg && <div className="note-line">{checkMsg}</div>}
-              <div className="note-line">
-                {project.checkedAt && <>{tr('Comprobado el', 'Checked on')} {fmtDateTime(project.checkedAt)}. </>}
-                {project.listing === 'library'
-                  ? tr('La descarga sale de la release oficial y se comprueba su SHA-256 cuando el proyecto lo publica. Si es un ZIP, se descomprime solo en tu carpeta de juegos y se borra; nada se ejecuta hasta que pulses «Ejecutar».', 'The download comes from the official release and its SHA-256 is checked when the project publishes one. A ZIP is unpacked into your games folder on its own and then deleted; nothing runs until you press "Launch".')
-                  : project.checkedAt == null
-                    ? tr('Release todavía sin comprobar. Hasta entonces no se puede instalar.', 'Release not checked yet. It cannot be installed until then.')
-                    : tr('Su última release oficial no publica un ejecutable para Windows. Se puede consultar, pero no instalar.', 'Its latest official release does not publish a Windows executable. You can browse it, but not install it.')}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </section>
-  )
+/** Whether a project can be played here, in plain words. */
+export function Playable({ project: p }: { project: Project }) {
+  if (p.takedown) return <span className="muted">{tr('Retirado', 'Taken down')}</span>
+  if (installableHere(p)) return <span className="yes-plain">{tr('Se puede jugar', 'Playable')}</span>
+  return <span className="muted">{tr('En desarrollo', 'In development')}</span>
 }

@@ -45,7 +45,7 @@ export function Welcome({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme
   }, [])
 
   if (!open) return null
-  const finish = (to?: 'discover' | 'home') => {
+  const finish = (to?: 'discover' | 'library') => {
     api.setOnboarding(true).catch(() => {})
     setOpen(false)
     if (to) go({ name: to })
@@ -120,7 +120,7 @@ export function Welcome({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme
           {last ? (
             <>
               <button type="button" className="btn-primary" onClick={() => finish('discover')}>{tr('Ver los instalables', 'Browse installable games')}</button>
-              <button type="button" className="link" onClick={() => finish('home')}>{tr('Ir al inicio', 'Go to Home')}</button>
+              <button type="button" className="link" onClick={() => finish('library')}>{tr('Ir al inicio', 'Go to Home')}</button>
             </>
           ) : (
             <button type="button" className="btn-primary" onClick={() => setStep(step + 1)}>{tr('Continuar', 'Continue')}</button>

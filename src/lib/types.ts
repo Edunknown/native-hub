@@ -164,7 +164,8 @@ export interface DiscoverResult {
 export type View =
   | { name: 'home' }
   | { name: 'library' }
-  | { name: 'discover' }
+  | { name: 'discover'; platform?: string }
+  | { name: 'review' }
   | { name: 'consoles'; platform?: string }
   | { name: 'updates' }
   | { name: 'downloads' }

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useCatalog } from '../app/catalog'
 import { useLive } from '../app/live'
 import { useTask } from '../app/task'
+import { useNav } from '../app/nav'
+import { JobBar, QuotaLine } from './Updates'
 import { AppUpdateSetting } from '../app/appUpdate'
 import { showWelcome } from '../app/Welcome'
 import { playStartupChime, setStartupSound, startupSoundEnabled } from '../app/sound'
@@ -220,14 +222,39 @@ function TokenSetting() {
   )
 }
 
+/** Check for new versions now: the least recently checked projects, as many as the GitHub quota allows. */
+function CheckNow() {
+  const live = useLive()
+  const { go } = useNav()
+  const { status } = live
+  if (status?.unsupported) return <span className="tbd">{tr('Solo en la app de escritorio', 'Desktop app only')}</span>
+  return (
+    <>
+      <div className="actions">
+        <button type="button" className="btn-line" disabled={status?.busy} onClick={live.startRefresh}>
+          {status?.busy ? tr('Buscando…', 'Checking…') : tr('Buscar ahora', 'Check now')}
+        </button>
+        <button type="button" className="link" onClick={() => go({ name: 'updates' })}>{tr('Ver el historial de cambios', 'See the change history')} ›</button>
+      </div>
+      <p className="note-line">
+        {tr('Última búsqueda', 'Last check')}: {fmtDateTime(status?.lastLiveCheck) ?? tr('ninguna todavía', 'none yet')} · <QuotaLine />
+      </p>
+      <JobBar />
+      {live.error && <ErrorNote error={live.error} />}
+    </>
+  )
+}
+
 export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
   const { summary } = useCatalog()
+  const { go } = useNav()
   return (
-    <main className="content tight">
-      <div>
-        <div className="eyebrow">{tr('Ajustes', 'Settings')}</div>
+    <main className="content settings-page">
+      <div className="page-head">
         <h1 className="page-title">{tr('Ajustes', 'Settings')}</h1>
       </div>
+      <section className="set-group">
+        <h2>{tr('General', 'General')}</h2>
       <dl className="settings">
         <div>
           <dt>{tr('Tema', 'Theme')}</dt>
@@ -237,14 +264,6 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
               <button type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>{tr('Claro', 'Light')}</button>
             </span>
           </dd>
-        </div>
-        <div>
-          <dt>{tr('Automatización', 'Automation')}</dt>
-          <dd><AutomationSetting /></dd>
-        </div>
-        <div>
-          <dt>{tr('Versión de NATIVE HUB', 'NATIVE HUB version')}</dt>
-          <dd><AppUpdateSetting /></dd>
         </div>
         <div>
           <dt>{tr('Idioma', 'Language')}</dt>
@@ -257,10 +276,8 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           </dd>
         </div>
         <div>
-          <dt>{tr('Guía de bienvenida', 'Welcome guide')}</dt>
-          <dd>
-            <button type="button" className="link" onClick={showWelcome}>{tr('Ver otra vez la guía de bienvenida', 'Show the welcome guide again')}</button>
-          </dd>
+          <dt>{tr('Versión de NATIVE HUB', 'NATIVE HUB version')}</dt>
+          <dd><AppUpdateSetting /></dd>
         </div>
         <div>
           <dt>{tr('Música de inicio', 'Startup music')}</dt>
@@ -271,6 +288,17 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <dd><DiscordSetting /></dd>
         </div>
         <div>
+          <dt>{tr('Guía de bienvenida', 'Welcome guide')}</dt>
+          <dd>
+            <button type="button" className="link" onClick={showWelcome}>{tr('Ver otra vez la guía de bienvenida', 'Show the welcome guide again')}</button>
+          </dd>
+        </div>
+      </dl>
+      </section>
+      <section className="set-group">
+        <h2>{tr('Juegos', 'Games')}</h2>
+      <dl className="settings">
+        <div>
           <dt>{tr('Carpeta de juegos', 'Games folder')}</dt>
           <dd><InstallRootSetting /></dd>
         </div>
@@ -279,7 +307,7 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
             <dt>Steam</dt>
             <dd>
               <AddToSteam label={tr('Añadir NATIVE HUB a Steam', 'Add NATIVE HUB to Steam')} />
-              <p className="note-line">{tr('Para abrir NATIVE HUB desde el modo Juego de la Steam Deck. Cada juego se puede añadir también desde la Biblioteca, en «Más». Si mueves el archivo .AppImage, vuelve a añadirlos.', 'To open NATIVE HUB from the Steam Deck game mode. Each game can also be added from the Library, under "More". If you move the .AppImage file, add them again.')}</p>
+              <p className="note-line">{tr('Para abrir NATIVE HUB desde el modo Juego de la Steam Deck. Cada juego se añade también desde su ficha. Si mueves el archivo .AppImage, vuelve a añadirlos.', 'To open NATIVE HUB from the Steam Deck game mode. Each game can also be added from its page. If you move the .AppImage file, add them again.')}</p>
             </dd>
           </div>
         )}
@@ -307,17 +335,41 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
             <dd><ProtonSetting /></dd>
           </div>
         )}
+      </dl>
+      </section>
+      <section className="set-group">
+        <h2>{tr('Catálogo y versiones nuevas', 'Catalog and new versions')}</h2>
+      <dl className="settings">
         <div>
-          <dt>{tr('Caché de portadas', 'Cover cache')}</dt>
-          <dd><CoverCacheSetting /></dd>
+          <dt>{tr('Versiones nuevas', 'New versions')}</dt>
+          <dd><CheckNow /></dd>
         </div>
+        <div>
+          <dt>{tr('Proyectos encontrados', 'Found projects')}</dt>
+          <dd>
+            <button type="button" className="link" onClick={() => go({ name: 'review' })}>{tr('Revisar los proyectos nuevos que ha encontrado el escáner', 'Review the new projects the scanner found')} ›</button>
+          </dd>
+        </div>
+        <div>
+          <dt>{tr('Automatización', 'Automation')}</dt>
+          <dd><AutomationSetting /></dd>
+        </div>
+        <div>
+          <dt>{tr('Catálogo', 'Catalog')}</dt>
+          <dd><CatalogSetting /></dd>
+        </div>
+      </dl>
+      </section>
+      <section className="set-group">
+        <h2>{tr('Avanzado', 'Advanced')}</h2>
+      <dl className="settings">
         <div>
           <dt>{tr('Token de GitHub', 'GitHub token')}</dt>
           <dd><TokenSetting /></dd>
         </div>
         <div>
-          <dt>{tr('Catálogo', 'Catalog')}</dt>
-          <dd><CatalogSetting /></dd>
+          <dt>{tr('Caché de portadas', 'Cover cache')}</dt>
+          <dd><CoverCacheSetting /></dd>
         </div>
         <div>
           <dt>{tr('Fuentes', 'Sources')}</dt>
@@ -342,6 +394,7 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <dd className="mono">{isTauri ? tr('Aplicación de escritorio (Tauri + SQLite)', 'Desktop app (Tauri + SQLite)') : tr('Navegador (vista de desarrollo)', 'Browser (development view)')}</dd>
         </div>
       </dl>
+      </section>
     </main>
   )
 }

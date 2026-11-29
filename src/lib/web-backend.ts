@@ -77,6 +77,26 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
 
 let demoDecks: { id: string; name: string; host: string | null; linkedAt: string | null }[] = []
 let demoReceiver = { enabled: false, running: false, error: null as string | null, name: 'Steam Deck (steamdeck)', addresses: ['192.168.1.40'], pairing: null as { code: string; secondsLeft: number } | null, linked: [] as { id: string; name: string; host: string | null; linkedAt: string | null }[] }
+/** `npm run dev` with ?demo in the URL: a few installed games, to preview the library. */
+function demoInstallations() {
+  if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('demo')) return []
+  const pick = ['zelda64recomp', 'recompia', 'smo', 'starfox', 'astro', 'tomodachi', 'diablo', 'digimon']
+  const want = ['the-legend-of-zelda-majoras-mask', 'pokemon-pokopia', 'super-mario-odyssey', 'star-fox-2026', 'astro-bot', 'tomodachi-life-living-the-dream', 'diablo', 'digimon-world']
+  const day = 86400000
+  return want.flatMap((g, i) => {
+    const p = cat.projects.filter((x) => x.game === g).sort(byLibThenStars)[0]
+    if (!p) return []
+    return [{
+      id: i + 1, project: p.slug, releaseTag: i < 2 ? 'v1.0.0' : (p.release?.tag ?? null), latestTag: p.release?.tag ?? null,
+      updateAvailable: i < 2, versionUnknown: false, installDir: `C:\\Games\\${p.slug}`, executablePath: `C:\\Games\\${p.slug}\\${pick[i]}.exe`,
+      state: i === 7 ? 'downloaded' : 'ready', installedAt: new Date(Date.now() - 20 * day).toISOString(),
+      lastPlayedAt: i === 5 ? null : new Date(Date.now() - [0, 1, 0, 1, 3, 0, 14, 2][i] * day).toISOString(),
+      config: i === 7 ? { pending: 'choose_exe', candidates: ['C:\\Games\\x\\game.exe', 'C:\\Games\\x\\setup.exe'] } : {},
+      projectData: p,
+    }]
+  })
+}
+
 const desktopOnly = () => { throw new Error(tr('Disponible solo en la app de escritorio (npm run tauri dev).', 'Only available in the desktop app (npm run tauri dev).')) }
 Object.assign(handlers, {
   catalog_games_lookup: ({ q }: Record<string, unknown>) => {
@@ -89,7 +109,7 @@ Object.assign(handlers, {
   candidates: () => ({ items: [], counts: { new: 0, approved: 0, rejected: 0 } }),
   refresh_project: desktopOnly, refresh_stale: desktopOnly, cancel_job: desktopOnly, scan_repositories: desktopOnly,
   downloads_list: () => [],
-  installations_list: () => [],
+  installations_list: () => demoInstallations(),
   installation_import_preview: desktopOnly, installation_import_target: desktopOnly, installation_import: desktopOnly,
   update_plan: desktopOnly, update_apply: desktopOnly, update_rollback: desktopOnly, update_discard: desktopOnly,
   install_root_get: () => ({ path: tr('Documentos', 'Documents') + '\\NATIVE HUB', default: true }),
