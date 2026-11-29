@@ -6,6 +6,7 @@
 // token de GitHub opcional guardado en el Administrador de credenciales de Windows.
 
 #[cfg(target_os = "linux")]
+mod deck;
 mod gamepad;
 mod token;
 
@@ -808,7 +809,12 @@ fn wait_steam_closed(secs: u64) -> bool {
 /// mode only). Errors starting with "STEAM_RUNNING:" mean Steam is open.
 #[tauri::command]
 async fn steam_add(app: AppHandle, installation: Option<i64>, restart: bool) -> Result<Value> {
-    tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || add_to_steam(&app, installation, restart)).await.map_err(|e| Error::Invalid(e.to_string()))?
+}
+
+/// Blocking body of [`steam_add`] (also used when a game arrives from the PC).
+fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Result<Value> {
+    {
         let s = app.state::<AppState>();
         let root = proton::steam_roots(&home()).into_iter().next().ok_or_else(|| Error::Invalid(native_hub_core::i18n::tr("no se ha encontrado Steam en este equipo", "Steam was not found on this computer").into()))?;
         let users = native_hub_core::steam::user_dirs(&root);
@@ -857,9 +863,7 @@ async fn steam_add(app: AppHandle, installation: Option<i64>, restart: bool) -> 
             let _ = std::process::Command::new("steam").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
         }
         Ok(json!({ "id": id, "name": shortcut.name, "users": users.len(), "restarted": was_running, "appImage": std::env::var_os("APPIMAGE").is_some() }))
-    })
-    .await
-    .map_err(|e| Error::Invalid(e.to_string()))?
+    }
 }
 
 // ---------- Proton (Windows games on Linux / Steam Deck) ----------
@@ -1284,6 +1288,7 @@ pub fn run() {
                 None if native_hub_core::platform::is_linux() => app.path().home_dir()?.join("Games").join("NATIVE HUB"),
                 None => app.path().document_dir()?.join("NATIVE HUB"),
             };
+            app.manage(deck::LinkState::default());
             app.manage(AppState {
                 db: Mutex::new(conn),
                 db_path,
@@ -1301,6 +1306,7 @@ pub fn run() {
             // Comprobación ligera en segundo plano de los proyectos menos recientes.
             let _ = refresh_stale(app.handle().clone(), Some(24), Some(STARTUP_REFRESH));
             start_scheduler(app.handle().clone());
+            deck::init(app.handle());
             // The window is created here (not from tauri.conf.json) so that, in portable mode,
             // the WebView profile (theme, language, sound) also lives next to the executable.
             if let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main") {
@@ -1373,6 +1379,17 @@ pub fn run() {
             platform_info,
             steam_status,
             steam_add,
+            deck::deck_discover,
+            deck::deck_pair,
+            deck::decks_list,
+            deck::deck_forget,
+            deck::deck_send_plan,
+            deck::deck_send,
+            deck::receiver_status,
+            deck::receiver_set,
+            deck::receiver_pair_start,
+            deck::receiver_pair_stop,
+            deck::receiver_forget,
             proton_status,
             proton_set,
             installation_set_proton,

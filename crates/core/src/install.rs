@@ -709,6 +709,42 @@ pub fn install(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
     get(conn, id)
 }
 
+/// Registers a game that arrived from another computer («Send to Steam Deck»): it is already
+/// complete in `dir` (inside the games folder). Replaces an earlier installation of the same
+/// project. `asset_os` "windows" makes it open with Proton on Linux.
+pub fn register_received(conn: &Connection, slug: &str, tag: Option<&str>, dir: &Path, exe: &Path, asset_os: &str, from: &str) -> Result<Value> {
+    if !is_inside(exe, dir) || !exe.is_file() {
+        return Err(Error::Invalid(crate::i18n::tr("el ejecutable no ha llegado", "the executable did not arrive").into()));
+    }
+    let config = json!({
+        "method": "received",
+        "assetOs": if asset_os == "linux" { "linux" } else { "windows" },
+        "pending": null,
+        "candidates": [exe.to_string_lossy()],
+        "receivedFrom": from,
+        "userFiles": {},
+    });
+    let existing: Option<i64> = conn.query_row("SELECT id FROM installations WHERE project = ?1", params![slug], |r| r.get(0)).optional()?;
+    let id = match existing {
+        Some(id) => {
+            conn.execute(
+                "UPDATE installations SET release_tag = ?2, install_dir = ?3, executable_path = ?4, state = 'ready', updated_at = ?5, config = ?6 WHERE id = ?1",
+                params![id, tag, dir.to_string_lossy(), exe.to_string_lossy(), time::now_iso(), config.to_string()],
+            )?;
+            id
+        }
+        None => {
+            conn.execute(
+                "INSERT INTO installations (project, release_tag, install_dir, executable_path, state, installed_at, config) VALUES (?1, ?2, ?3, ?4, 'ready', ?5, ?6)",
+                params![slug, tag, dir.to_string_lossy(), exe.to_string_lossy(), time::now_iso(), config.to_string()],
+            )?;
+            conn.last_insert_rowid()
+        }
+    };
+    conn.execute("INSERT INTO audit_log (action, subject, detail) VALUES ('receive', ?1, ?2)", params![slug, from])?;
+    get(conn, id)
+}
+
 /// Installs and, when the file was a ZIP that extracted fine, deletes the ZIP and its entry in
 /// Downloads: the game folder now holds everything. Other formats (portable .exe, installer,
 /// 7z) keep their file. Returns the installation, with `zipRemoved` set when it was deleted.

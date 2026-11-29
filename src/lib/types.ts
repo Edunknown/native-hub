@@ -355,7 +355,7 @@ export interface InstallPlan {
   name: string
   gameTitle: string
   assetName: string
-  method: 'extract_zip' | 'extract_tar' | 'copy_exe' | 'copy_app_image' | 'installer' | 'manual'
+  method: 'extract_zip' | 'extract_tar' | 'copy_exe' | 'copy_app_image' | 'installer' | 'manual' | 'received'
   /** Build being installed: native Linux, or Windows (opened with Proton on Linux). */
   assetOs?: 'linux' | 'windows'
   installDir: string
@@ -439,4 +439,18 @@ export interface UpdatePlan {
   sampleReplaced?: string[]
   sampleAdded?: string[]
   hasPreviousBackup?: boolean
+}
+
+/** A Steam Deck found on the local network («Send to Steam Deck»). */
+export interface DeckFound { id: string; name: string; host: string; port: number }
+/** A linked device (a Deck on the PC, a PC on the Deck). The key never reaches the interface. */
+export interface LinkedDevice { id: string; name: string; host: string | null; linkedAt: string | null }
+export interface ReceiverStatus {
+  enabled: boolean
+  running: boolean
+  error: string | null
+  name: string
+  addresses: string[]
+  pairing: { code: string; secondsLeft: number } | null
+  linked: LinkedDevice[]
 }

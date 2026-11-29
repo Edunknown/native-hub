@@ -75,6 +75,8 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
   },
 }
 
+let demoDecks: { id: string; name: string; host: string | null; linkedAt: string | null }[] = []
+let demoReceiver = { enabled: false, running: false, error: null as string | null, name: 'Steam Deck (steamdeck)', addresses: ['192.168.1.40'], pairing: null as { code: string; secondsLeft: number } | null, linked: [] as { id: string; name: string; host: string | null; linkedAt: string | null }[] }
 const desktopOnly = () => { throw new Error(tr('Disponible solo en la app de escritorio (npm run tauri dev).', 'Only available in the desktop app (npm run tauri dev).')) }
 Object.assign(handlers, {
   catalog_games_lookup: ({ q }: Record<string, unknown>) => {
@@ -99,7 +101,24 @@ Object.assign(handlers, {
   proton_set: desktopOnly, installation_set_proton: desktopOnly, installation_open_prefix: desktopOnly,
   steam_status: () => ({ supported: false, steamFound: false, users: 0, running: false, gameMode: false, appImage: false }),
   steam_add: desktopOnly,
-  platform_info: () => ({ os: /linux/i.test(navigator.userAgent) ? 'linux' : 'windows', steamDeck: false, gameMode: false }),
+  // «Send to Steam Deck» in the browser preview: a simulated Deck, nothing is sent.
+  deck_discover: async () => { await new Promise((r) => setTimeout(r, 600)); return [{ id: 'demo', name: 'Steam Deck (steamdeck)', host: '192.168.1.40', port: 47631 }] },
+  deck_pair: async ({ host, code }: Record<string, unknown>) => {
+    await new Promise((r) => setTimeout(r, 500))
+    if (String(code).replace(/\D/g, '') !== '482913') throw new Error(tr('el código no es correcto o ha caducado', 'the code is wrong or has expired'))
+    demoDecks = [{ id: 'demo', name: 'Steam Deck (steamdeck)', host: String(host), linkedAt: new Date().toISOString() }]
+    return demoDecks[0]
+  },
+  decks_list: () => demoDecks,
+  deck_forget: () => { demoDecks = []; return demoDecks },
+  deck_send_plan: desktopOnly, deck_send: desktopOnly,
+  receiver_status: () => demoReceiver,
+  receiver_set: ({ enabled }: Record<string, unknown>) => { demoReceiver = { ...demoReceiver, enabled: !!enabled, running: !!enabled }; return demoReceiver },
+  receiver_pair_start: () => { demoReceiver = { ...demoReceiver, enabled: true, running: true, pairing: { code: '482913', secondsLeft: 600 } }; return demoReceiver },
+  receiver_pair_stop: () => { demoReceiver = { ...demoReceiver, pairing: null }; return demoReceiver },
+  receiver_forget: () => { demoReceiver = { ...demoReceiver, linked: [] }; return demoReceiver },
+  // ?deck previews the Steam Deck screens.
+  platform_info: () => { const deck = new URLSearchParams(location.search).has('deck'); return { os: deck || /linux/i.test(navigator.userAgent) ? 'linux' : 'windows', steamDeck: deck, gameMode: false } },
   install_plan: desktopOnly, install_project: desktopOnly, install_root_set: desktopOnly, installation_set_exe: desktopOnly, installation_launch: desktopOnly,
   installation_open_folder: desktopOnly, installation_run_installer: desktopOnly, installation_uninstall: desktopOnly, user_file_check: desktopOnly, user_files_list: () => [],
   download_start: desktopOnly, project_releases: desktopOnly, download_asset: desktopOnly, download_pause: desktopOnly, download_resume: desktopOnly, download_cancel: desktopOnly, download_remove: desktopOnly, download_reveal: desktopOnly,

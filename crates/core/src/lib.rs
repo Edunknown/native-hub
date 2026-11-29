@@ -20,6 +20,7 @@ pub mod http;
 pub mod i18n;
 pub mod install;
 pub mod launch;
+pub mod link;
 pub mod platform;
 pub mod proton;
 pub mod query;

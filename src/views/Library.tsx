@@ -12,9 +12,10 @@ import { CoverImage } from '../components/CoverImage'
 import { UpdatePanel } from '../components/UpdatePanel'
 import { tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
-import { isLinux } from '../lib/platform'
+import { isLinux, platform } from '../lib/platform'
 import { ProtonSelect, useProtonStatus } from '../components/ProtonPicker'
 import { AddToSteam } from '../components/AddToSteam'
+import { SendToDeck } from '../components/SendToDeck'
 
 /** File filter of the executable picker: .exe on Windows; anything on Linux (AppImage, binary, script or .exe). */
 const exeExtensions = () => (isLinux() ? undefined : ['exe'])
@@ -129,6 +130,7 @@ function InstallationRow({ inst }: { inst: Installation }) {
                 {tr('Lo añade como juego que no es de Steam, con portada, cabecera, fondo e icono, para abrirlo desde el modo Juego.', 'Adds it as a non-Steam game, with cover, header, background and icon, to open it from game mode.')}
               </p>
             )}
+            {inst.state === 'ready' && !platform.steamDeck && <SendToDeck installation={inst.id} />}
             {rules.map((r) => <UserFileChecker key={r.key} slug={inst.project} rule={r} installation={inst.id} />)}
             {inst.config.updateBackup && (
               <p className="note-line">
