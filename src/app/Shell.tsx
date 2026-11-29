@@ -7,6 +7,7 @@ import { useDownloads } from './downloads'
 import { fmtDateTime, fmtNum } from '../lib/format'
 import type { View } from '../lib/types'
 import { useNav } from './nav'
+import { GamepadNav } from './gamepad'
 import type { Theme } from './theme'
 import {
   IconConsoles, IconDiscover, IconDownload, IconHome, IconLibrary, IconSearch, IconSettings, IconTheme, IconUpdates, Mark,
@@ -71,6 +72,7 @@ export function Shell({ children, theme, onToggleTheme }: { children: ReactNode;
 
   return (
     <div className="app">
+      <GamepadNav />
       <aside className="rail" aria-label={tr('Navegación principal', 'Main navigation')}>
         <Mark className="mark" aria-label="NATIVE HUB" />
         <nav className="nav">{NAV.map((n) => item(n.name, n.label, n.Icon))}</nav>

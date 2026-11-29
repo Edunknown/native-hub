@@ -110,6 +110,15 @@ for (const file of readdirSync(adapterDir).filter((f) => f.endsWith('.json'))) {
     if (f.minSize && f.maxSize && f.minSize > f.maxSize) fail(`${w}: minSize > maxSize`)
     if (f.when && !WHEN.has(f.when)) fail(`${w}: when must be one of ${[...WHEN].join(', ')}`)
   }
+  // Save folders (synced between the PC and the Steam Deck): {token}/relative/path.
+  for (const sv of a.saves ?? []) {
+    const w = `${where} saves`
+    if (!['windows', 'linux', 'any'].includes(sv.os)) fail(`${w}: os must be windows, linux or any`)
+    const m = /^\{(game|appdata|localappdata|documents|home|xdg_config|xdg_data)\}((\/[^/\\]+)*)$/.exec(sv.path ?? '')
+    if (!m || /\/\.\.?(\/|$)/.test(m[2])) fail(`${w}: path ${sv.path} must start with a known {token} and have no ..`)
+    if (sv.when && /[/\\]/.test(sv.when)) fail(`${w}: when is a file name in the game folder`)
+    if (['appdata', 'localappdata', 'documents'].includes(m?.[1]) && sv.os === 'linux') fail(`${w}: ${m[1]} only exists for Windows builds`)
+  }
   for (const t of a.tested ?? []) {
     const w = `${where} tested`
     if (!TEST_STATUS.has(t.status)) fail(`${w}: status must be one of ${[...TEST_STATUS].join(', ')}`)
