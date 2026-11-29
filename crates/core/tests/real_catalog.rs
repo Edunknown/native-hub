@@ -26,3 +26,29 @@ fn importa_el_catalogo_real() {
     let switch2 = query::platform_projects(&conn, "switch2").unwrap();
     assert!(switch2.iter().any(|p| p["gameTitle"] == "Fire Emblem: Fortune’s Weave"));
 }
+
+/// The import guesses the right project for the usual folders of the reviewed adapters.
+#[test]
+fn importar_reconoce_los_proyectos_conocidos() {
+    let json = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog/catalog.json")).unwrap();
+    let mut conn = db::open_in_memory().unwrap();
+    catalog::import(&mut conn, &catalog::parse(&json).unwrap()).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("Juegos");
+    for (folder, exe, slug) in [
+        ("Zelda64Recompiled", "Zelda64Recompiled.exe", "zelda64recomp-zelda64recomp"),
+        ("SoH", "soh.exe", "harbourmasters-shipwright"),
+        ("2Ship", "2ship.exe", "2ship2harkinian-2ship2harkinian"),
+        ("UnleashedRecomp", "UnleashedRecomp.exe", "hedge-dev-unleashedrecomp"),
+        ("sm64coopdx", "sm64coopdx.exe", "coop-deluxe-sm64coopdx"),
+        ("devilutionx", "devilutionx.exe", "diasurgical-devilutionx"),
+        ("Starship", "Starship.exe", "harbourmasters-starship"),
+        ("gen1recomp", "gen1recomp.exe", "bryanthaboi-gen1recomp"),
+    ] {
+        let d = tmp.path().join("old").join(folder);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join(exe), b"MZ").unwrap();
+        let p = native_hub_core::import::preview(&conn, &d, &root).unwrap();
+        assert_eq!(p["candidates"][0]["slug"], slug, "{folder}: {}", p["candidates"]);
+    }
+}

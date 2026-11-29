@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use native_hub_core::http::UreqFetcher;
 use native_hub_core::cover::{self, UreqImages};
-use native_hub_core::{Error, Result, catalog, db, download, install, query, releases, remote, scanner, sync, update};
+use native_hub_core::{Error, Result, catalog, db, download, import, install, query, releases, remote, scanner, sync, update};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -741,6 +741,32 @@ fn installation_uninstall(s: State<AppState>, id: i64, delete_files: bool) -> Re
     s.with(|c| install::uninstall(c, id, &root, delete_files))
 }
 
+// ---------- Importar algo que ya estaba instalado ----------
+
+/// Mira una carpeta elegida por el usuario y propone a qué proyecto corresponde. No la toca.
+#[tauri::command]
+async fn installation_import_preview(app: AppHandle, path: String) -> Result<Value> {
+    blocking(app, move |_, c, root| import::preview(c, std::path::Path::new(&path), root)).await
+}
+
+/// Datos de un proyecto elegido a mano en la búsqueda, para la vista previa de la importación.
+#[tauri::command]
+fn installation_import_target(s: State<AppState>, slug: String) -> Result<Value> {
+    let root = s.install_root()?;
+    s.with(|c| import::target(c, &slug, &root))
+}
+
+/// Lleva la carpeta a la de juegos y la registra. Solo se llega aquí tras confirmarlo el usuario.
+#[tauri::command]
+async fn installation_import(app: AppHandle, request: import::Request) -> Result<Value> {
+    log::info!("import {} as {} ({:?})", request.source, request.project, request.mode);
+    let r = blocking(app, move |_, c, root| import::import(c, &request, root)).await;
+    if let Err(e) = &r {
+        log::error!("import: {e}");
+    }
+    r
+}
+
 #[tauri::command]
 fn user_file_check(s: State<AppState>, slug: String, key: String, path: String, installation: Option<i64>) -> Result<Value> {
     s.with(|c| {
@@ -1106,6 +1132,9 @@ pub fn run() {
             update_apply,
             update_rollback,
             update_discard,
+            installation_import_preview,
+            installation_import_target,
+            installation_import,
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar NATIVE HUB");
