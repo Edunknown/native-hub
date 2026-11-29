@@ -5,9 +5,9 @@
 // Fase 3: comprobación de releases en vivo, escáner de repositorios con cola de revisión y
 // token de GitHub opcional guardado en el Administrador de credenciales de Windows.
 
-#[cfg(target_os = "linux")]
 mod deck;
 mod savesync;
+#[cfg(target_os = "linux")]
 mod gamepad;
 mod token;
 
