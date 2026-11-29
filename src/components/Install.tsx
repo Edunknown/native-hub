@@ -16,6 +16,7 @@ const METHOD: Record<InstallPlan['method'], string> = {
   copy_app_image: 'AppImage',
   installer: tr('Instalador externo', 'External installer'),
   manual: tr('Extracción manual', 'Manual extraction'),
+  received: tr('Recibido de otro equipo', 'Received from another computer'),
 }
 
 /** Comprueba un archivo del usuario (ROM, ISO…) contra las reglas del adaptador. No lo copia. */

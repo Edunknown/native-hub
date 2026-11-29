@@ -216,10 +216,10 @@ pub fn upsert_shortcut(existing: Option<&[u8]>, sc: &Shortcut) -> Result<Vec<u8>
             // Keep what Steam tracks (last played time, user's own tags) and replace the rest.
             let last = v.int("LastPlayTime");
             *v = sc.to_vdf();
-            if let (Some(t), Vdf::Map(m)) = (last, v) {
-                if let Some(e) = m.iter_mut().find(|(k, _)| k == "LastPlayTime") {
-                    e.1 = Vdf::Int(t);
-                }
+            if let (Some(t), Vdf::Map(m)) = (last, v)
+                && let Some(e) = m.iter_mut().find(|(k, _)| k == "LastPlayTime")
+            {
+                e.1 = Vdf::Int(t);
             }
         }
         None => {
@@ -247,14 +247,14 @@ pub fn user_dirs(steam_root: &Path) -> Vec<PathBuf> {
     if let Ok(text) = fs::read_to_string(steam_root.join("config/loginusers.vdf")) {
         // "7656119…" { … "MostRecent" "1" … }
         let re = Regex::new(r#"(?s)"(\d{17})"\s*\{([^}]*)\}"#).expect("regex");
+        let recent = Regex::new(r#"(?i)"MostRecent"\s*"1""#).expect("regex");
         for c in re.captures_iter(&text) {
-            if Regex::new(r#"(?i)"MostRecent"\s*"1""#).expect("regex").is_match(&c[2]) {
-                if let Ok(id64) = c[1].parse::<u64>() {
-                    let account = id64.wrapping_sub(76_561_197_960_265_728);
-                    let dir = userdata.join(account.to_string());
-                    if dir.is_dir() {
-                        return vec![dir];
-                    }
+            if recent.is_match(&c[2])
+                && let Ok(id64) = c[1].parse::<u64>()
+            {
+                let dir = userdata.join(id64.wrapping_sub(76_561_197_960_265_728).to_string());
+                if dir.is_dir() {
+                    return vec![dir];
                 }
             }
         }

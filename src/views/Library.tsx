@@ -12,9 +12,11 @@ import { CoverImage } from '../components/CoverImage'
 import { UpdatePanel } from '../components/UpdatePanel'
 import { tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
-import { isLinux } from '../lib/platform'
+import { isLinux, platform } from '../lib/platform'
 import { ProtonSelect, useProtonStatus } from '../components/ProtonPicker'
 import { AddToSteam } from '../components/AddToSteam'
+import { SendToDeck } from '../components/SendToDeck'
+import { SavesRow } from '../components/Saves'
 
 /** File filter of the executable picker: .exe on Windows; anything on Linux (AppImage, binary, script or .exe). */
 const exeExtensions = () => (isLinux() ? undefined : ['exe'])
@@ -129,6 +131,8 @@ function InstallationRow({ inst }: { inst: Installation }) {
                 {tr('Lo añade como juego que no es de Steam, con portada, cabecera, fondo e icono, para abrirlo desde el modo Juego.', 'Adds it as a non-Steam game, with cover, header, background and icon, to open it from game mode.')}
               </p>
             )}
+            {inst.state === 'ready' && !platform.steamDeck && <SendToDeck installation={inst.id} />}
+            {inst.state === 'ready' && <SavesRow installation={inst.id} />}
             {rules.map((r) => <UserFileChecker key={r.key} slug={inst.project} rule={r} installation={inst.id} />)}
             {inst.config.updateBackup && (
               <p className="note-line">
@@ -153,7 +157,7 @@ function InstallationRow({ inst }: { inst: Installation }) {
       </div>
       <div className="inst-end">
         {inst.state === 'ready'
-          ? <button type="button" className="btn-primary" onClick={act(() => api.launch(inst.id))}>{tr('Ejecutar', 'Launch')}</button>
+          ? <button type="button" className="btn-primary" onClick={() => { setErr(null); api.launch(inst.id).then(lib.reload, (e) => { if (String(e).includes('SAVES_CONFLICT')) { setOpen(true); setErr(tr('Las partidas de este juego han cambiado en el PC y en la Steam Deck. Elige abajo con cuál te quedas y vuelve a ejecutarlo.', 'The saves of this game changed on the PC and on the Steam Deck. Choose below which to keep and launch it again.')) } else setErr(String(e)) }) }}>{tr('Ejecutar', 'Launch')}</button>
           : <span className="muted">{tr('Falta un paso', 'One step left')}</span>}
         {inst.updateAvailable && !updating && (
           <button type="button" className="btn-line" onClick={() => setUpdating(true)}>{tr('Actualizar a', 'Update to')} {inst.latestTag}</button>
