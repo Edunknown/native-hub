@@ -122,7 +122,9 @@ function DownloadButton({ project, onInstall, onChoose }: { project: Project; on
   if (inst) {
     return (
       <>
-        {inst.state === 'ready'
+        {inst.state === 'ready' && lib.isRunning(inst.id)
+          ? <span className="yes">{tr('En marcha', 'Running')}</span>
+          : inst.state === 'ready'
           ? <button type="button" className="btn-primary" onClick={() => liveApi.launch(inst.id)}>{tr('Ejecutar', 'Launch')}</button>
           : <button type="button" className="btn-line" onClick={() => go({ name: 'library' })}>{tr('Terminar la instalación', 'Finish installing')}</button>}
         <button type="button" className="link" onClick={() => go({ name: 'library' })}>{tr('En la biblioteca', 'In your library')}{inst.updateAvailable ? tr(' · actualización disponible', ' · update available') : ''}</button>

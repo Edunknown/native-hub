@@ -8,7 +8,7 @@ import { playStartupChime, setStartupSound, startupSoundEnabled } from '../app/s
 
 import type { Theme } from '../app/theme'
 import { api, copyReport, isTauri, openExternal, pickPath } from '../lib/api'
-import type { Automation, CatalogStatus } from '../lib/types'
+import type { Automation, CatalogStatus, DiscordPresence } from '../lib/types'
 import { fmtDateTime, fmtSize } from '../lib/format'
 import { lang, setLang, tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
@@ -100,6 +100,56 @@ function LogSetting() {
       </div>
       <p className="note-line">{tr('Lo que hace NATIVE HUB (descargas, instalaciones, errores) queda en un archivo de registro. Si algo falla, copia el registro y pégalo al avisar del problema. Tu carpeta de usuario aparece como ~.', 'What NATIVE HUB does (downloads, installs, errors) is written to a log file. If something fails, copy the log and paste it when you report the problem. Your user folder shows as ~.')}</p>
       {copied === false && <p className="note-line err">{tr('No se pudo copiar al portapapeles.', 'Could not copy to the clipboard.')}</p>}
+    </>
+  )
+}
+
+function DiscordSetting() {
+  const [d, setD] = useState<DiscordPresence | null>(null)
+  const [id, setId] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+  const live = useLive()
+  useEffect(() => {
+    if (!isTauri) return
+    const load = () => api.discord().then(setD, () => {})
+    load()
+    // The connection state changes on its own (Discord opened or closed, a game ended).
+    const t = window.setInterval(load, 5000)
+    return () => window.clearInterval(t)
+  }, [live.version])
+  if (!isTauri) return <span className="tbd">{tr('Solo en la app de escritorio', 'Desktop app only')}</span>
+  if (!d) return null
+  const set = (enabled: boolean, appId = d.appId) => { setErr(null); api.setDiscord(enabled, appId).then((v) => { setD(v); setId('') }, (e) => setErr(String(e))) }
+  const st = d.status
+  return (
+    <>
+      <span className="seg">
+        <button type="button" aria-pressed={d.enabled} onClick={() => set(true)}>{tr('Activado', 'On')}</button>
+        <button type="button" aria-pressed={!d.enabled} onClick={() => set(false)}>{tr('Desactivado', 'Off')}</button>
+      </span>
+      {d.enabled && d.ready && (
+        <p className="note-line">
+          {st.playing
+            ? <span className="yes">{tr('Discord muestra', 'Discord shows')} «{st.playing}»</span>
+            : st.problem ?? (st.connected ? tr('Conectado a Discord.', 'Connected to Discord.') : tr('Se conectará a Discord al abrir un juego.', 'Connects to Discord when you open a game.'))}
+        </p>
+      )}
+      {!d.builtIn && (
+        <>
+          <p className="muted" style={{ marginTop: 12 }}>Application ID</p>
+          {d.appId ? (
+            <p><span className="mono">{d.appId}</span> <button type="button" className="link" onClick={() => set(d.enabled, null)}>{tr('Quitar', 'Remove')}</button></p>
+          ) : (
+            <div className="token">
+              <input inputMode="numeric" autoComplete="off" spellCheck={false} placeholder={tr('17 a 20 cifras', '17 to 20 digits')} value={id} onChange={(e) => setId(e.target.value)} />
+              <button type="button" className="btn-line" disabled={!id.trim()} onClick={() => set(d.enabled, id)}>{tr('Guardar', 'Save')}</button>
+            </div>
+          )}
+          {!d.appId && <p className="note-line">{tr('Esta versión todavía no trae su propia aplicación de Discord. Crea una en discord.com/developers con el nombre que quieras ver y pega aquí su Application ID.', 'This version does not ship its own Discord application yet. Create one at discord.com/developers with the name you want to see and paste its Application ID here.')}</p>}
+        </>
+      )}
+      <p className="note-line">{tr('Mientras un juego abierto desde NATIVE HUB siga en marcha, Discord muestra «Jugando a» con su nombre, la portada y el tiempo de juego. Al cerrarlo desaparece. Necesita la app de Discord abierta en este PC; no se envía nada a internet desde NATIVE HUB.', 'While a game opened from NATIVE HUB is running, Discord shows "Playing" with its name, cover and play time. It goes away when you close it. Needs the Discord app open on this PC; NATIVE HUB sends nothing to the internet for this.')}</p>
+      {err && <ErrorNote error={err} />}
     </>
   )
 }
@@ -215,6 +265,10 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
         <div>
           <dt>{tr('Música de inicio', 'Startup music')}</dt>
           <dd><SoundSetting /></dd>
+        </div>
+        <div>
+          <dt>Discord</dt>
+          <dd><DiscordSetting /></dd>
         </div>
         <div>
           <dt>{tr('Carpeta de juegos', 'Games folder')}</dt>
