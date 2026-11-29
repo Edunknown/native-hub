@@ -14,6 +14,7 @@ import { lang, setLang, tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
 import { isLinux } from '../lib/platform'
 import { ProtonSetting } from '../components/ProtonPicker'
+import { AddToSteam } from '../components/AddToSteam'
 
 function CoverCacheSetting() {
   const [size, setSize] = useState<number | null>(null)
@@ -217,6 +218,15 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <dt>{tr('Carpeta de juegos', 'Games folder')}</dt>
           <dd><InstallRootSetting /></dd>
         </div>
+        {isLinux() && isTauri && (
+          <div>
+            <dt>Steam</dt>
+            <dd>
+              <AddToSteam label={tr('Añadir NATIVE HUB a Steam', 'Add NATIVE HUB to Steam')} />
+              <p className="note-line">{tr('Para abrir NATIVE HUB desde el modo Juego de la Steam Deck. Cada juego se puede añadir también desde la Biblioteca, en «Más». Si mueves el archivo .AppImage, vuelve a añadirlos.', 'To open NATIVE HUB from the Steam Deck game mode. Each game can also be added from the Library, under "More". If you move the .AppImage file, add them again.')}</p>
+            </dd>
+          </div>
+        )}
         {isLinux() && isTauri && (
           <div>
             <dt>{tr('Juegos de Windows', 'Windows games')}</dt>

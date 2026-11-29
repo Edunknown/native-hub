@@ -100,6 +100,8 @@ export const api = {
   protonSet: (choice: string | null) => call<import('./types').ProtonStatus>('proton_set', { choice }),
   setInstallationProton: (id: number, choice: string | null) => call<Installation>('installation_set_proton', { id, choice }),
   openPrefix: (id: number) => call<void>('installation_open_prefix', { id }),
+  steamStatus: () => call<{ supported: boolean; steamFound: boolean; users: number; running: boolean; gameMode: boolean; appImage: boolean }>('steam_status'),
+  steamAdd: (installation: number | null, restart: boolean) => call<{ id: number; name: string; users: number; restarted: boolean; appImage: boolean }>('steam_add', { installation, restart }),
   platformInfo: () => call<import('./platform').PlatformInfo>('platform_info'),
 
   logReport: (error?: string) => call<string>('log_report', { error }),

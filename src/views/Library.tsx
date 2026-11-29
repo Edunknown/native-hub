@@ -14,6 +14,7 @@ import { tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
 import { isLinux } from '../lib/platform'
 import { ProtonSelect, useProtonStatus } from '../components/ProtonPicker'
+import { AddToSteam } from '../components/AddToSteam'
 
 /** File filter of the executable picker: .exe on Windows; anything on Linux (AppImage, binary, script or .exe). */
 const exeExtensions = () => (isLinux() ? undefined : ['exe'])
@@ -122,6 +123,12 @@ function InstallationRow({ inst }: { inst: Installation }) {
           <div className="inst-more">
             {inst.executablePath && <p className="note-line">{tr('Ejecutable', 'Executable')}: <span className="mono">{inst.executablePath}</span></p>}
             {isLinux() && isWindowsGame(inst) && <ProtonRow inst={inst} onChange={lib.reload} />}
+            {isLinux() && isTauri && inst.state === 'ready' && (
+              <p className="note-line">
+                <AddToSteam installation={inst.id} />{' '}
+                {tr('Lo añade como juego que no es de Steam, con portada, cabecera, fondo e icono, para abrirlo desde el modo Juego.', 'Adds it as a non-Steam game, with cover, header, background and icon, to open it from game mode.')}
+              </p>
+            )}
             {rules.map((r) => <UserFileChecker key={r.key} slug={inst.project} rule={r} installation={inst.id} />)}
             {inst.config.updateBackup && (
               <p className="note-line">

@@ -26,6 +26,7 @@ pub mod query;
 pub mod releases;
 pub mod remote;
 pub mod scanner;
+pub mod steam;
 pub mod sync;
 pub mod text;
 pub mod time;

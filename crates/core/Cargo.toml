@@ -23,6 +23,8 @@ tar = "0.4.46"
 flate2 = "1.1.11"
 ruzstd = "0.9.1"
 xz2 = { version = "0.1.7", features = ["static"] }
+crc32fast = "1.5.6"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

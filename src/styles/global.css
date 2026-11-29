@@ -481,3 +481,4 @@ button.row:hover .game { color: var(--accent-ink); }
 
 /* Proton choice (Linux): same underlined select as the catalog filters */
 .refine.proton-select { display: inline-flex; margin: 4px 0 6px; }
+.add-steam { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-start; }
