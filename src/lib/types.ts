@@ -454,3 +454,18 @@ export interface ReceiverStatus {
   pairing: { code: string; secondsLeft: number } | null
   linked: LinkedDevice[]
 }
+
+/** Save games of one installation (synced with the Steam Deck). */
+export interface SavesInfo {
+  project: string
+  path: string | null
+  source: 'adapter' | 'custom' | null
+  hasSaves: boolean
+  modified: number | null
+  error: string | null
+  lastSync: string | null
+  conflict: { pcModified: number | null; deckModified: number | null; at: string } | null
+  backups: string
+}
+export interface SavesReport { deck: string; at: string; games: { project: string; result: string; detail: string | null }[] }
+export interface SavesSettings { enabled: boolean; last: SavesReport | null; conflicts: Record<string, unknown> }

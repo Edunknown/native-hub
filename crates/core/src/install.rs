@@ -63,6 +63,8 @@ pub struct Adapter {
     pub user_files: Vec<UserFileRule>,
     /// Rutas que una actualización no debe tocar (fase 6).
     pub preserve: Vec<String>,
+    /// Where the game keeps its saves, per build (synced between the PC and the Steam Deck).
+    pub saves: Vec<crate::saves::SaveRule>,
     pub notes: Vec<String>,
     pub first_run_en: Option<String>,
     pub notes_en: Vec<String>,

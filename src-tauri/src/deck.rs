@@ -64,6 +64,16 @@ fn me(c: &Connection) -> Result<Device> {
     Ok(Device { id, name: device_name() })
 }
 
+/// This computer as linked devices see it (for the save sync).
+pub fn me_pub(c: &Connection) -> Result<Device> {
+    me(c)
+}
+
+/// Steam Decks this PC is linked with.
+pub fn linked_decks(c: &Connection) -> Vec<Linked> {
+    linked_list(c, "linked_decks")
+}
+
 fn linked_list(c: &Connection, key: &str) -> Vec<Linked> {
     setting(c, key).and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default()
 }
@@ -333,6 +343,35 @@ impl link::Receiver for Incoming {
         log::info!("received {} from {}: Steam {steam}", m.project, from.name);
         let _ = self.app.emit("deck-receive", json!({"phase": "done", "title": m.title, "from": from.name, "installation": id, "steam": steam, "windows": m.asset_os == "windows"}));
         Ok(json!({"installation": id, "steam": steam}))
+    }
+
+    fn saves_list(&self) -> Result<Vec<link::SaveState>> {
+        let s = self.state();
+        let data = crate::savesync::data_dir(&s.db_path);
+        s.with(|c| crate::savesync::local_states(c, &data))
+    }
+    fn saves_dir(&self, project: &str) -> Result<(PathBuf, bool)> {
+        let s = self.state();
+        let data = crate::savesync::data_dir(&s.db_path);
+        let dir = s
+            .with(|c| crate::savesync::save_dir_of(c, &data, project))?
+            .ok_or_else(|| Error::NotFound(native_hub_core::t!("no se sabe dónde guarda partidas {project}", "it is not known where {project} keeps its saves")))?;
+        Ok((dir.0, native_hub_core::saves::is_running(&data, project)))
+    }
+    fn saves_incoming(&self, project: &str) -> Result<PathBuf> {
+        Ok(crate::savesync::data_dir(&self.state().db_path).join("saves-incoming").join(project))
+    }
+    fn saves_store(&self, project: &str, incoming: &Path) -> Result<String> {
+        let (dir, running) = self.saves_dir(project)?;
+        if running {
+            return Err(Error::Invalid(native_hub_core::i18n::tr("el juego está abierto en la Steam Deck", "the game is open on the Steam Deck").into()));
+        }
+        let data = crate::savesync::data_dir(&self.state().db_path);
+        native_hub_core::saves::replace(&dir, incoming, &native_hub_core::saves::backups_dir(&data, project), "deck")?;
+        let hash = native_hub_core::saves::snapshot(&dir)?.map(|s| s.hash).unwrap_or_default();
+        log::info!("saves of {project} received from the PC");
+        let _ = self.app.emit("saves-received", json!({"project": project}));
+        Ok(hash)
     }
 }
 

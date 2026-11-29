@@ -16,6 +16,7 @@ import { isLinux, platform } from '../lib/platform'
 import { ProtonSetting } from '../components/ProtonPicker'
 import { AddToSteam } from '../components/AddToSteam'
 import { DeckLinkSetting, DeckReceiverSetting } from '../components/SendToDeck'
+import { SavesSetting } from '../components/Saves'
 
 function CoverCacheSetting() {
   const [size, setSize] = useState<number | null>(null)
@@ -238,6 +239,12 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <div>
             <dt>Steam Deck</dt>
             <dd><DeckLinkSetting /></dd>
+          </div>
+        )}
+        {!platform.steamDeck && (
+          <div>
+            <dt>{tr('Partidas', 'Saves')}</dt>
+            <dd><SavesSetting /></dd>
           </div>
         )}
         {isLinux() && isTauri && (

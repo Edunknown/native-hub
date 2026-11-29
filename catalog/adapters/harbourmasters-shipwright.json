@@ -42,6 +42,16 @@
         "by": "CI",
         "os": "windows-server"
       }
+    ],
+    "saves": [
+      {
+        "os": "windows",
+        "path": "{game}/Save"
+      },
+      {
+        "os": "linux",
+        "path": "{xdg_data}/soh/Save"
+      }
     ]
   }
 }
