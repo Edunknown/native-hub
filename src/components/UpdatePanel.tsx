@@ -56,7 +56,7 @@ export function UpdatePanel({ inst, onClose }: { inst: Installation; onClose: ()
       <div className="panel-head">
         <div>
           <div className="eyebrow">{tr('Actualizar', 'Update')}</div>
-          <p className="panel-title">{p.name} <span className="mono muted">{inst.releaseTag} → {inst.latestTag}</span></p>
+          <p className="panel-title">{p.name} <span className="mono muted">{inst.releaseTag ?? '?'} → {inst.latestTag}</span></p>
         </div>
         <button type="button" className="link" onClick={cancel}>{tr('Cerrar', 'Close')}</button>
       </div>

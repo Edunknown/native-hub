@@ -124,7 +124,10 @@ fn load(conn: &Connection, id: i64) -> Result<Inst> {
         .unwrap_or_default();
     // Las instalaciones guardan la hora de la última actualización en config, si la hubo.
     let since = config["updatedFilesAt"].as_str().unwrap_or(&installed_at).to_owned();
-    Ok(Inst { project, dir: PathBuf::from(dir), tag, installed_at: time::parse_iso(&since).unwrap_or(0), config, preserve })
+    // Imported from another folder: its saves and settings are older than the import, so the
+    // "changed after installing" test does not work. Keep every one of them until it is updated once.
+    let since = if config["imported"].is_object() && config["updatedFilesAt"].is_null() { 0 } else { time::parse_iso(&since).unwrap_or(0) };
+    Ok(Inst { project, dir: PathBuf::from(dir), tag, installed_at: since, config, preserve })
 }
 
 /// Descarga terminada con una versión distinta de la instalada (la más reciente).
@@ -326,7 +329,8 @@ pub fn rollback(conn: &Connection, id: i64, root: &Path) -> Result<Value> {
     for rel in b["added"].as_array().into_iter().flatten().filter_map(Value::as_str) {
         let _ = fs::remove_file(inst.dir.join(rel));
     }
-    let from = b["fromTag"].as_str().map(str::to_owned);
+    // "sin-version": an imported install whose version was never known stays unknown.
+    let from = b["fromTag"].as_str().filter(|t| *t != "sin-version").map(str::to_owned);
     let _ = fs::remove_dir_all(&path);
     inst.config["updateBackup"] = Value::Null;
     conn.execute(

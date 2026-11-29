@@ -513,3 +513,14 @@ button.row:hover .game { color: var(--accent-ink); }
 .send-deck .bar span { display: block; height: 2px; background: var(--accent); }
 .saves { margin-top: 6px; }
 .saves .cand-actions { flex-wrap: wrap; }
+/* Importar una carpeta ya instalada: opciones en lista, la elegida marcada en lima. */
+.import-picks { list-style: none; margin: 6px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.import-pick { position: relative; padding-left: 14px; text-align: left; color: var(--muted); font-size: 13px; }
+.import-pick::before { content: ''; position: absolute; left: 0; top: 50%; width: 6px; height: 6px; margin-top: -3px; border: 1px solid var(--faint); border-radius: 50%; }
+.import-pick:hover:not(:disabled) { color: var(--fg); }
+.import-pick[aria-pressed='true'] { color: var(--fg); }
+.import-pick[aria-pressed='true']::before { background: var(--accent); border-color: var(--accent); }
+.import-pick:disabled { color: var(--faint); cursor: default; }
+.import-picks .note-line { padding-left: 14px; }
+.import-search { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; max-width: 420px; }
+.library-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }

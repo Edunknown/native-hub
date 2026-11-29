@@ -12,6 +12,8 @@ import { CoverImage } from '../components/CoverImage'
 import { UpdatePanel } from '../components/UpdatePanel'
 import { tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
+import { ImportPanel } from '../components/ImportPanel'
+import type { ImportPreview } from '../lib/types'
 import { isLinux, platform } from '../lib/platform'
 import { ProtonSelect, useProtonStatus } from '../components/ProtonPicker'
 import { AddToSteam } from '../components/AddToSteam'
@@ -112,7 +114,7 @@ function InstallationRow({ inst }: { inst: Installation }) {
         <div>
           <span className="game">{p?.gameTitle ?? inst.project}</span>
           <span className="muted"> · {p?.name}</span>
-          <span className="mono muted"> · {inst.releaseTag}</span>
+          <span className="mono muted"> · {inst.versionUnknown ? tr('versión desconocida', 'unknown version') : inst.releaseTag}</span>
           {inst.updateAvailable && <span className="flag"> {inst.latestTag} {tr('disponible', 'available')}</span>}
         </div>
         <div className="mono muted ellipsis-wide" title={inst.installDir}>{inst.installDir}</div>
@@ -123,6 +125,8 @@ function InstallationRow({ inst }: { inst: Installation }) {
         {inst.state !== 'ready' && <Pending inst={inst} onChange={lib.reload} />}
         {open && (
           <div className="inst-more">
+            {inst.config.imported && <p className="note-line">{inst.config.imported.mode === 'in_place' ? tr('Añadido desde su carpeta, sin moverlo', 'Added from its own folder, without moving it') : `${tr('Importado desde', 'Imported from')} ${inst.config.imported.from}`} · {fmtDateTime(inst.config.imported.at)}</p>}
+            {inst.config.imported?.leftover && <p className="note-line">{inst.config.imported.leftover}</p>}
             {inst.executablePath && <p className="note-line">{tr('Ejecutable', 'Executable')}: <span className="mono">{inst.executablePath}</span></p>}
             {isLinux() && isWindowsGame(inst) && <ProtonRow inst={inst} onChange={lib.reload} />}
             {isLinux() && isTauri && inst.state === 'ready' && (
@@ -164,6 +168,9 @@ function InstallationRow({ inst }: { inst: Installation }) {
         {inst.updateAvailable && !updating && (
           <button type="button" className="btn-line" onClick={() => setUpdating(true)}>{tr('Actualizar a', 'Update to')} {inst.latestTag}</button>
         )}
+        {inst.versionUnknown && inst.latestTag && !updating && (
+          <button type="button" className="link" title={tr('No se sabe qué versión tienes: se descarga la última y se conservan tus partidas y tu configuración.', 'The installed version is unknown: the latest is downloaded and your saves and settings are kept.')} onClick={() => setUpdating(true)}>{tr('Pasar a', 'Move to')} {inst.latestTag}</button>
+        )}
         <span className="dl-actions">
           <button type="button" className="link" onClick={() => api.openInstallFolder(inst.id)}>{tr('Carpeta', 'Folder')}</button>
           {inst.state === 'ready' && (
@@ -181,20 +188,45 @@ function InstallationRow({ inst }: { inst: Installation }) {
   )
 }
 
+function ImportButton({ onPreview }: { onPreview: (p: ImportPreview) => void }) {
+  const task = useTask()
+  const [err, setErr] = useState<string | null>(null)
+  const start = async () => {
+    setErr(null)
+    const path = await pickPath({ directory: true, title: tr('Elige la carpeta del juego que ya tenías instalado', 'Choose the folder of the game you already had installed') })
+    if (!path) return
+    try {
+      const p = await task({ title: tr('Mirando la carpeta', 'Looking at the folder'), steps: [tr('Contando los archivos', 'Counting the files'), tr('Buscando ejecutables', 'Finding executables'), tr('Buscando el proyecto en el catálogo', 'Finding the project in the catalog')], minMs: 1200 }, () => api.importPreview(path))
+      onPreview(p)
+    } catch (e) { setErr(String(e)) }
+  }
+  return (
+    <div className="inst-end">
+      <button type="button" className="btn-line" onClick={start}>{tr('Importar una carpeta…', 'Import a folder…')}</button>
+      {err && <ErrorNote error={err} />}
+    </div>
+  )
+}
+
 export function Library() {
   const { items } = useLibrary()
   const { go } = useNav()
+  const [preview, setPreview] = useState<ImportPreview | null>(null)
   return (
     <main className="content tight">
-      <div>
-        <div className="eyebrow">{tr('Biblioteca', 'Library')}</div>
-        <h1 className="page-title">{tr('Tus proyectos instalados', 'Your installed projects')}</h1>
-        <p className="page-lede">{tr('Solo lo que está en tu PC. Cada juego vive en su propia carpeta; ejecutarlo es siempre una acción tuya.', 'Only what is on your PC. Each game lives in its own folder; launching it is always your call.')}</p>
+      <div className="library-head">
+        <div>
+          <div className="eyebrow">{tr('Biblioteca', 'Library')}</div>
+          <h1 className="page-title">{tr('Tus proyectos instalados', 'Your installed projects')}</h1>
+          <p className="page-lede">{tr('Solo lo que está en tu PC. Cada juego vive en su propia carpeta; ejecutarlo es siempre una acción tuya.', 'Only what is on your PC. Each game lives in its own folder; launching it is always your call.')}</p>
+        </div>
+        {isTauri && !preview && <ImportButton onPreview={setPreview} />}
       </div>
+      {preview && <ImportPanel key={preview.source} preview={preview} onClose={() => setPreview(null)} />}
       {!isTauri ? (
         <p className="empty">{tr('La biblioteca solo funciona en la app de escritorio.', 'The library only works in the desktop app.')}</p>
       ) : items.length === 0 ? (
-        <p className="empty">{tr('Todavía no hay nada instalado. Busca un juego y descárgalo desde su ficha: si es un ZIP, se instala solo.', 'Nothing installed yet. Find a game and download it from its page: a ZIP installs on its own.')} <button type="button" className="link" onClick={() => go({ name: 'discover' })}>{tr('Ir al catálogo', 'Go to the catalog')}</button></p>
+        <p className="empty">{tr('Todavía no hay nada instalado. Busca un juego y descárgalo desde su ficha (si es un ZIP, se instala solo), o importa uno que ya tuvieras en otra carpeta.', 'Nothing installed yet. Find a game and download it from its page (a ZIP installs on its own), or import one you already had in another folder.')} <button type="button" className="link" onClick={() => go({ name: 'discover' })}>{tr('Ir al catálogo', 'Go to the catalog')}</button></p>
       ) : (
         <ul className="list">{items.map((i) => <InstallationRow key={i.id} inst={i} />)}</ul>
       )}

@@ -385,21 +385,57 @@ export interface Installation {
   releaseTag: string | null
   latestTag: string | null
   updateAvailable: boolean
+  /** Imported from another folder: the installed version is not known. */
+  versionUnknown?: boolean
   installDir: string
   executablePath: string | null
   state: 'downloaded' | 'needs_files' | 'ready' | 'broken'
   installedAt: string
   lastPlayedAt: string | null
   config: {
-    method?: InstallPlan['method']
+    method?: InstallPlan['method'] | 'imported'
     assetOs?: 'linux' | 'windows'
     /** Proton build for this game (null: the one chosen in Settings). */
     proton?: string | null
+    imported?: { from: string; mode: ImportMode; at: string; leftover?: string | null } | null
     pending?: 'choose_exe' | 'no_exe' | 'run_installer' | 'manual_extract' | null
     candidates?: string[]
     updateBackup?: { fromTag: string; toTag: string; at: string } | null
   }
   projectData: Project
+}
+
+export type ImportMode = 'move' | 'copy' | 'in_place'
+
+/** A catalog project the imported folder may belong to. */
+export interface ImportCandidate {
+  slug: string
+  name: string
+  gameTitle: string
+  platform: string
+  cover?: string | null
+  latestTag: string | null
+  listing: string
+  installed: boolean
+  targetDir: string
+  reasons: string[]
+  score: number
+}
+
+/** What importing a folder would do (nothing is touched yet). */
+export interface ImportPreview {
+  source: string
+  folderName: string | null
+  files: number
+  bytes: number
+  tooMany: boolean
+  links: number
+  executables: string[]
+  sameVolume: boolean
+  programFiles: boolean
+  installRoot: string
+  candidates: ImportCandidate[]
+  warnings: string[]
 }
 
 export interface UserFileCheck {

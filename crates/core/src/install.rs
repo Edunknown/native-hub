@@ -792,6 +792,8 @@ fn list_where(conn: &Connection, w: &str, p: impl rusqlite::Params) -> Result<Ve
             "releaseTag": tag,
             "latestTag": latest,
             "updateAvailable": matches!((&tag, &latest), (Some(a), Some(b)) if a != b),
+            // Imported from another folder: the installed version is not known.
+            "versionUnknown": tag.is_none(),
             "installDir": r.get::<_, String>(3)?,
             "executablePath": r.get::<_, Option<String>>(4)?,
             "state": r.get::<_, String>(5)?,

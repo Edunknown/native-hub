@@ -90,6 +90,7 @@ Object.assign(handlers, {
   refresh_project: desktopOnly, refresh_stale: desktopOnly, cancel_job: desktopOnly, scan_repositories: desktopOnly,
   downloads_list: () => [],
   installations_list: () => [],
+  installation_import_preview: desktopOnly, installation_import_target: desktopOnly, installation_import: desktopOnly,
   update_plan: desktopOnly, update_apply: desktopOnly, update_rollback: desktopOnly, update_discard: desktopOnly,
   install_root_get: () => ({ path: tr('Documentos', 'Documents') + '\\NATIVE HUB', default: true }),
   set_language: () => null,
