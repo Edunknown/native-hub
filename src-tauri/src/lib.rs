@@ -5,6 +5,8 @@
 // Fase 3: comprobación de releases en vivo, escáner de repositorios con cola de revisión y
 // token de GitHub opcional guardado en el Administrador de credenciales de Windows.
 
+#[cfg(target_os = "linux")]
+mod gamepad;
 mod token;
 
 use std::collections::HashMap;
@@ -1306,8 +1308,14 @@ pub fn run() {
                 if let Some(root) = &portable {
                     builder = builder.data_directory(root.join("data").join("webview"));
                 }
-                builder.build()?;
+                let window = builder.build()?;
+                // The Steam Deck screen is 1280×800, smaller than the default window: fill it.
+                if native_hub_core::platform::is_steam_deck() || game_mode() {
+                    let _ = window.maximize();
+                }
             }
+            #[cfg(target_os = "linux")]
+            gamepad::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

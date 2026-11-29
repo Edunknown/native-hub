@@ -482,3 +482,20 @@ button.row:hover .game { color: var(--accent-ink); }
 /* Proton choice (Linux): same underlined select as the catalog filters */
 .refine.proton-select { display: inline-flex; margin: 4px 0 6px; }
 .add-steam { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+/* ---------- Controller (Steam Deck) ---------- */
+/* With the controller the focus is the only pointer: make it clearly visible. */
+:root[data-input='pad'] { cursor: none; }
+:root[data-input='pad'] :focus-visible, :root[data-input='pad'] :focus {
+  outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px;
+}
+:root[data-input='pad'] .nav-item:focus { outline-offset: -2px; }
+
+/* Steam Deck (1280×800) and other short screens: less vertical padding. */
+@media (max-height: 820px) {
+  .top { padding-top: 12px; padding-bottom: 12px; }
+  .content { padding-top: 32px; gap: 56px; }
+  .content.tight { gap: 32px; }
+}
+/* Game mode: the keyboard hint means nothing there. */
+:root[data-game-mode] .kbd { display: none; }
