@@ -22,7 +22,49 @@ fn importa_el_catalogo_real() {
         }
     }
 
+    // scripts/linux-asset.mjs and releases::pick_linux_asset pick the same Linux build.
+    for p in &cat.projects {
+        let assets: Vec<native_hub_core::releases::AssetInfo> = p
+            .pointer("/release/assets")
+            .and_then(|a| a.as_array())
+            .map(|a| {
+                a.iter()
+                    .map(|v| native_hub_core::releases::AssetInfo { name: v["name"].as_str().unwrap_or_default().into(), url: v["url"].as_str().unwrap_or_default().into(), size: None, sha256: None })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let rust = native_hub_core::releases::pick_linux_asset(&assets, p["linuxAssetPattern"].as_str()).map(|a| a.name.clone());
+        let js = p.pointer("/linuxAsset/name").and_then(|v| v.as_str()).map(str::to_owned);
+        assert_eq!(rust, js, "{}: Linux build differs between Rust and scripts/linux-asset.mjs", p["slug"]);
+    }
+
     assert!(!query::search(&conn, "pokopia", 50).unwrap().is_empty());
     let switch2 = query::platform_projects(&conn, "switch2").unwrap();
     assert!(switch2.iter().any(|p| p["gameTitle"] == "Fire Emblem: Fortune’s Weave"));
+}
+
+/// The import guesses the right project for the usual folders of the reviewed adapters.
+#[test]
+fn importar_reconoce_los_proyectos_conocidos() {
+    let json = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog/catalog.json")).unwrap();
+    let mut conn = db::open_in_memory().unwrap();
+    catalog::import(&mut conn, &catalog::parse(&json).unwrap()).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("Juegos");
+    for (folder, exe, slug) in [
+        ("Zelda64Recompiled", "Zelda64Recompiled.exe", "zelda64recomp-zelda64recomp"),
+        ("SoH", "soh.exe", "harbourmasters-shipwright"),
+        ("2Ship", "2ship.exe", "2ship2harkinian-2ship2harkinian"),
+        ("UnleashedRecomp", "UnleashedRecomp.exe", "hedge-dev-unleashedrecomp"),
+        ("sm64coopdx", "sm64coopdx.exe", "coop-deluxe-sm64coopdx"),
+        ("devilutionx", "devilutionx.exe", "diasurgical-devilutionx"),
+        ("Starship", "Starship.exe", "harbourmasters-starship"),
+        ("gen1recomp", "gen1recomp.exe", "bryanthaboi-gen1recomp"),
+    ] {
+        let d = tmp.path().join("old").join(folder);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join(exe), b"MZ").unwrap();
+        let p = native_hub_core::import::preview(&conn, &d, &root).unwrap();
+        assert_eq!(p["candidates"][0]["slug"], slug, "{folder}: {}", p["candidates"]);
+    }
 }

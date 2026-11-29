@@ -134,3 +134,37 @@ fn sin_descarga_nueva_no_hay_plan() {
     assert_eq!(plan["reason"], "download");
     assert!(update::apply(&conn, id, &root).is_err());
 }
+
+/// Imported from another folder: its saves and settings predate the import, so every one of them
+/// is kept on the first update (the "changed after installing" test cannot tell).
+#[test]
+fn importado_conserva_partidas_y_configuracion() {
+    use native_hub_core::import::{self, Mode, Request};
+    let (conn, tmp) = setup("[]");
+    let root = tmp.path().join("Juegos");
+    let old = tmp.path().join("Viejo").join("game");
+    fs::create_dir_all(old.join("Save")).unwrap();
+    fs::write(old.join("game.exe"), b"exe v1").unwrap();
+    fs::write(old.join("settings.json"), b"{\"volumen\":3}").unwrap();
+    fs::write(old.join("Save/slot1.sav"), b"partida").unwrap();
+    let req = Request { source: old.to_string_lossy().into(), project: "p".into(), mode: Mode::Move, executable: None };
+    let inst = import::import(&conn, &req, &root).unwrap();
+    let id = inst["id"].as_i64().unwrap();
+    // Even if the files look older than the import, they are kept.
+    conn.execute("UPDATE installations SET installed_at = '2099-01-01T00:00:00Z' WHERE id = ?1", [id]).unwrap();
+
+    let v2 = tmp.path().join("v2.zip");
+    make_zip(&v2, &[("game.exe", b"exe v2"), ("settings.json", b"{\"default\":2}"), ("Save/slot1.sav", b"ejemplo")]);
+    add_download(&conn, &v2, "v2", "2026-11-02T00:00:00Z");
+    let plan = update::plan(&conn, id, &root).unwrap();
+    assert_eq!(plan["ready"], true);
+    let r = update::apply(&conn, id, &root).unwrap();
+    let dir = root.join("p");
+    assert_eq!(fs::read(dir.join("game.exe")).unwrap(), b"exe v2");
+    assert_eq!(fs::read(dir.join("settings.json")).unwrap(), b"{\"volumen\":3}");
+    assert_eq!(fs::read(dir.join("Save/slot1.sav")).unwrap(), b"partida");
+    assert_eq!(r["installation"]["releaseTag"], "v2");
+    // Undoing goes back to "unknown version", not to a made-up tag.
+    let back = update::rollback(&conn, id, &root).unwrap();
+    assert_eq!(back["versionUnknown"], true);
+}

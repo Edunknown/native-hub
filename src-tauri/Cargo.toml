@@ -1,6 +1,6 @@
 [package]
 name = "native-hub"
-version = "1.1.0"
+version = "1.2.0"
 description = "NATIVE HUB: launcher de recompilaciones y ports nativos"
 authors = ["Eduardo"]
 license = "MIT"
@@ -27,8 +27,19 @@ tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 native-hub-core = { path = "../crates/core" }
 rusqlite = "0.43.0"
-keyring = { version = "3.6.3", features = ["windows-native"] }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 discord-rich-presence = "1.1.0"
 sysinfo = { version = "0.38", default-features = false, features = ["system"] }
+
+# GitHub token store: Windows Credential Manager; on Linux the Secret Service (KWallet on the
+# Steam Deck desktop, GNOME Keyring...). Without one the token simply is not remembered.
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6.3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gilrs = "0.11.2"
+keyring = { version = "3.6.3", features = ["sync-secret-service", "crypto-rust"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", features = ["apple-native"] }

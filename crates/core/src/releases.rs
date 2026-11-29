@@ -227,6 +227,48 @@ pub fn pick_windows_asset<'a>(assets: &'a [AssetInfo], pattern: Option<&str>) ->
     WindowsPick { asset, ambiguous }
 }
 
+// ---------- Linux build (same logic as scripts/build-catalog.mjs) ----------
+
+const LINUX: &str = r"(?i)(linux|appimage|steam[-_ ]?deck)";
+/// Other systems, other architectures (the Steam Deck and Linux PCs are x86_64) and formats
+/// NATIVE HUB does not install on Linux (Flatpak, Snap, system packages).
+const NOT_LINUX: &str = r"(?i)(windows|win32|win64|msvc|mingw|macos|osx|darwin|apple|android|flatpak|aarch64|arm64|armhf|armv7|rpi|raspberry|i686|i386|32bit|symbols|pdb|debug|source|src|(^|[-_. ])(mac|ios|arm|switch|win)([-_. ]|$)|\.txt$|\.md$|\.sha256$|\.sig$|\.asc$|\.json$|\.deb$|\.rpm$|\.dmg$|\.apk$|\.exe$|\.msi$|\.ipa$|\.nro$|\.snap$|\.7z$|\.rar$|\.tar\.bz2$)";
+/// Archive or file formats NATIVE HUB can install on Linux.
+const LINUX_FORMAT: &str = r"(?i)\.(appimage|zip|tar\.gz|tgz|tar\.xz|txz|tar\.zst|tzst|tar)$";
+
+/// Whether a file name looks like the Steam Deck build of a project.
+pub fn is_steam_deck_build(name: &str) -> bool {
+    static RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(r"(?i)steam[-_ ]?deck").expect("regex"));
+    RE.is_match(name)
+}
+
+/// Native Linux x86_64 build of a release: an AppImage or an archive (zip, tar.gz, tar.xz,
+/// tar.zst) with "linux", "AppImage" or "SteamDeck" in its name. A Steam Deck build wins,
+/// then x86_64 builds, then AppImages (they carry their own libraries).
+pub fn pick_linux_asset<'a>(assets: &'a [AssetInfo], pattern: Option<&str>) -> Option<&'a AssetInfo> {
+    if let Some(p) = pattern.and_then(|p| Regex::new(p).ok()) {
+        return assets.iter().find(|a| p.is_match(&a.name));
+    }
+    use std::sync::LazyLock;
+    static RE: LazyLock<[Regex; 5]> = LazyLock::new(|| {
+        [LINUX, NOT_LINUX, LINUX_FORMAT, r"(?i)(x86|x32)", r"(?i)(x86_64|x86-64|x64|amd64)"].map(|r| Regex::new(r).expect("regex"))
+    });
+    let [linux, not_linux, format, x86, arch] = &*RE;
+    // "x86" alone is a 32-bit build; "x86_64" / "x86-64" are not.
+    let is_32 = |n: &str| x86.is_match(&arch.replace_all(n, ""));
+    let score = |a: &AssetInfo| {
+        is_steam_deck_build(&a.name) as u8 * 8 + arch.is_match(&a.name) as u8 * 2 + a.name.to_lowercase().ends_with(".appimage") as u8
+    };
+    assets
+        .iter()
+        .filter(|a| linux.is_match(&a.name) && format.is_match(&a.name) && !not_linux.is_match(&a.name) && !is_32(&a.name))
+        .max_by_key(|a| score(a))
+}
+
+fn asset_json(a: &AssetInfo) -> Value {
+    json!({"name": a.name, "url": a.url, "size": a.size, "sizeApprox": false, "sha256": a.sha256})
+}
+
 /// Best Windows ZIP among a release's files (for when the .exe or installer cannot be
 /// downloaded, which happens often: browsers and antivirus treat .exe files with suspicion).
 pub fn pick_windows_zip(assets: &[AssetInfo]) -> Option<&AssetInfo> {
@@ -294,7 +336,9 @@ pub fn refresh_project(conn: &Connection, f: &dyn Fetcher, slug: &str) -> Result
             let pick = pick_windows_asset(&r.assets, pattern.as_deref());
             let has_win = pick.asset.is_some();
             data["release"] = release_json(r);
-            data["windowsAsset"] = pick.asset.map(|a| json!({"name": a.name, "url": a.url, "size": a.size, "sizeApprox": false, "sha256": a.sha256})).unwrap_or(Value::Null);
+            data["windowsAsset"] = pick.asset.map(asset_json).unwrap_or(Value::Null);
+            let linux_pattern = data["linuxAssetPattern"].as_str().map(str::to_owned);
+            data["linuxAsset"] = pick_linux_asset(&r.assets, linux_pattern.as_deref()).map(asset_json).unwrap_or(Value::Null);
             data["hasWindowsExecutable"] = if pick.ambiguous { Value::Null } else { json!(has_win) };
             data["repoExists"] = json!(true);
             data["listing"] = json!(if has_win && !takedown { "library" } else { "in_development" });
@@ -312,6 +356,7 @@ pub fn refresh_project(conn: &Connection, f: &dyn Fetcher, slug: &str) -> Result
             }
             data["release"] = Value::Null;
             data["windowsAsset"] = Value::Null;
+            data["linuxAsset"] = Value::Null;
             data["hasWindowsExecutable"] = json!(false);
             data["repoExists"] = json!(true);
             data["listing"] = json!("in_development");
@@ -343,7 +388,7 @@ pub fn refresh_project(conn: &Connection, f: &dyn Fetcher, slug: &str) -> Result
     Ok(RefreshOutcome { slug: slug.to_owned(), status, tag, events })
 }
 
-const LIVE_KEYS: &[&str] = &["release", "windowsAsset", "hasWindowsExecutable", "repoExists", "listing", "checkedAt"];
+const LIVE_KEYS: &[&str] = &["release", "windowsAsset", "linuxAsset", "hasWindowsExecutable", "repoExists", "listing", "checkedAt"];
 
 fn live_fields(data: &Value) -> Value {
     Value::Object(LIVE_KEYS.iter().filter_map(|k| Some((k.to_string(), data.get(*k)?.clone()))).collect())
@@ -561,12 +606,15 @@ pub fn project_releases(conn: &Connection, f: &dyn Fetcher, slug: &str, limit: u
     let repo_url = repo_url.ok_or_else(|| Error::Invalid(crate::i18n::tr("el proyecto no tiene repositorio", "the project has no repository").into()))?;
     let forge = Forge::from_repo_url(&repo_url).ok_or_else(|| Error::Invalid(crate::t!("forja no soportada: {repo_url}", "unsupported forge: {repo_url}")))?;
     let pattern = data["windowsAssetPattern"].as_str().map(str::to_owned);
+    let linux_pattern = data["linuxAssetPattern"].as_str().map(str::to_owned);
     let releases = list_releases(conn, f, &forge, limit)?;
     Ok(json!({
         "project": slug,
         "repoUrl": repo_url,
         "releases": releases.iter().map(|r| {
-            let rec = pick_windows_asset(&r.assets, pattern.as_deref()).asset.map(|a| a.url.clone());
+            // On Linux the native build is recommended; the Windows one opens with Proton.
+            let linux = crate::platform::is_linux().then(|| pick_linux_asset(&r.assets, linux_pattern.as_deref())).flatten();
+            let rec = linux.or(pick_windows_asset(&r.assets, pattern.as_deref()).asset).map(|a| a.url.clone());
             json!({
                 "tag": r.tag, "url": r.url, "publishedAt": r.published_at, "prerelease": r.prerelease,
                 "assets": r.assets.iter().map(|a| json!({

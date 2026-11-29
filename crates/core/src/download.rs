@@ -164,10 +164,16 @@ pub fn enqueue_asset(conn: &Connection, downloads_dir: &Path, slug: &str, chosen
     if p["takedown"].as_bool() == Some(true) {
         return Err(Error::Invalid(crate::i18n::tr("el proyecto está retirado por DMCA", "the project was taken down by DMCA").into()));
     }
-    if chosen.is_none() && p["listing"].as_str() != Some("library") {
+    if chosen.is_none() && !crate::platform::installable_here(&p) {
         return Err(Error::Invalid(crate::i18n::tr("el proyecto no tiene un ejecutable Windows comprobado", "the project has no verified Windows executable").into()));
     }
-    let default_asset = &p["windowsAsset"];
+    // An installed game keeps its build (a Windows build opened with Proton stays Windows).
+    let installed_os: Option<String> = conn
+        .query_row("SELECT config FROM installations WHERE project = ?1", params![slug], |r| r.get::<_, Option<String>>(0))
+        .optional()?
+        .flatten()
+        .map(|c| serde_json::from_str::<Value>(&c).ok().and_then(|v| v["assetOs"].as_str().map(str::to_owned)).unwrap_or_else(|| "windows".into()));
+    let default_asset = crate::platform::preferred_asset(&p, installed_os.as_deref()).map(|(a, _)| a).unwrap_or(Value::Null);
     let (url, raw_name, size, sha, tag) = match &chosen {
         Some(c) => (c.url.clone(), c.name.clone(), c.size, c.sha256.clone(), c.tag.clone()),
         None => (

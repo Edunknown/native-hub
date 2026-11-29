@@ -21,7 +21,7 @@ use regex::Regex;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 
-use crate::install::{self, Method};
+use crate::install;
 use crate::{Error, Result, time};
 
 /// Partidas y configuración habituales. Solo se conservan si cambiaron después de instalar.
@@ -79,7 +79,7 @@ fn walk_files(root: &Path) -> Vec<PathBuf> {
             let p = e.path();
             match e.file_type() {
                 Ok(t) if t.is_dir() => stack.push(p),
-                Ok(t) if t.is_file() => {
+                Ok(t) if t.is_file() || (t.is_symlink() && p.is_file()) => {
                     if let Ok(r) = p.strip_prefix(root) {
                         out.push(r.to_path_buf());
                     }
@@ -124,7 +124,10 @@ fn load(conn: &Connection, id: i64) -> Result<Inst> {
         .unwrap_or_default();
     // Las instalaciones guardan la hora de la última actualización en config, si la hubo.
     let since = config["updatedFilesAt"].as_str().unwrap_or(&installed_at).to_owned();
-    Ok(Inst { project, dir: PathBuf::from(dir), tag, installed_at: time::parse_iso(&since).unwrap_or(0), config, preserve })
+    // Imported from another folder: its saves and settings are older than the import, so the
+    // "changed after installing" test does not work. Keep every one of them until it is updated once.
+    let since = if config["imported"].is_object() && config["updatedFilesAt"].is_null() { 0 } else { time::parse_iso(&since).unwrap_or(0) };
+    Ok(Inst { project, dir: PathBuf::from(dir), tag, installed_at: since, config, preserve })
 }
 
 /// Descarga terminada con una versión distinta de la instalada (la más reciente).
@@ -189,20 +192,16 @@ pub fn plan(conn: &Connection, id: i64, root: &Path) -> Result<Value> {
         return Ok(json!({"ready": false, "reason": "download", "currentTag": inst.tag}));
     }
     let method = install::method_for(&asset);
-    if method != Method::ExtractZip && method != Method::CopyExe {
+    if !method.is_archive() && !method.is_copy() {
         return Ok(json!({"ready": false, "reason": "method", "method": method, "currentTag": inst.tag, "newTag": new_tag}));
     }
     let staging = staging_dir(root, &inst.project);
     let _ = fs::remove_dir_all(&staging);
-    match method {
-        Method::ExtractZip => {
-            install::extract_zip(&file, &staging)?;
-        }
-        _ => {
-            fs::create_dir_all(&staging).map_err(|e| Error::Invalid(e.to_string()))?;
-            let name = crate::download::safe_file_name(&asset).ok_or_else(|| Error::Invalid(crate::i18n::tr("nombre de archivo no válido", "invalid file name").into()))?;
-            fs::copy(&file, staging.join(name)).map_err(|e| Error::Invalid(e.to_string()))?;
-        }
+    if method.is_archive() {
+        install::unpack(&file, &asset, &staging)?;
+    } else {
+        fs::create_dir_all(&staging).map_err(|e| Error::Invalid(e.to_string()))?;
+        install::copy_portable(&file, &asset, &staging)?;
     }
     let d = diff(&inst, &staging);
     Ok(json!({
@@ -293,8 +292,8 @@ pub fn apply(conn: &Connection, id: i64, root: &Path) -> Result<Value> {
     let mut state = "ready";
     let mut exe_new = exe.clone();
     if exe.as_ref().is_none_or(|e| !Path::new(e).is_file()) {
-        let c = install::find_executables(&inst.dir, None);
-        exe_new = (c.len() == 1).then(|| c[0].to_string_lossy().to_string());
+        let (best, c) = install::best_executable(&inst.dir, None);
+        exe_new = best.map(|p| p.to_string_lossy().to_string());
         if exe_new.is_none() {
             state = "needs_files";
             inst.config["pending"] = json!("choose_exe");
@@ -330,7 +329,8 @@ pub fn rollback(conn: &Connection, id: i64, root: &Path) -> Result<Value> {
     for rel in b["added"].as_array().into_iter().flatten().filter_map(Value::as_str) {
         let _ = fs::remove_file(inst.dir.join(rel));
     }
-    let from = b["fromTag"].as_str().map(str::to_owned);
+    // "sin-version": an imported install whose version was never known stays unknown.
+    let from = b["fromTag"].as_str().filter(|t| *t != "sin-version").map(str::to_owned);
     let _ = fs::remove_dir_all(&path);
     inst.config["updateBackup"] = Value::Null;
     conn.execute(

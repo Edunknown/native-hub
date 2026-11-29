@@ -5,6 +5,10 @@
 // Fase 3: comprobación de releases en vivo, escáner de repositorios con cola de revisión y
 // token de GitHub opcional guardado en el Administrador de credenciales de Windows.
 
+mod deck;
+mod savesync;
+#[cfg(target_os = "linux")]
+mod gamepad;
 mod presence;
 mod token;
 
@@ -15,7 +19,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use native_hub_core::http::UreqFetcher;
 use native_hub_core::cover::{self, UreqImages};
-use native_hub_core::{Error, Result, catalog, db, download, install, query, releases, remote, scanner, sync, update};
+use native_hub_core::{Error, Result, catalog, db, download, import, install, proton, query, releases, remote, scanner, sync, update};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -709,19 +713,281 @@ fn installation_set_exe(s: State<AppState>, id: i64, path: String) -> Result<Val
     s.with(|c| install::set_executable(c, id, std::path::Path::new(&path)))
 }
 
+/// Opens a game. With a linked Steam Deck, newer saves are brought from it first and the
+/// game's saves are sent to it when the game closes.
 #[tauri::command]
-fn installation_launch(s: State<AppState>, id: i64) -> Result<()> {
-    let (exe, wd) = s.with(|c| install::launch_target(c, id))?;
-    log::info!("launch installation {id}: {}", exe.display());
-    let child = std::process::Command::new(&exe)
-        .current_dir(&wd)
-        .spawn()
-        .map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
-    match s.with(|c| launch_info(c, id, &exe)) {
-        Ok((title, subtitle, cover, dir)) => s.presence.launched(presence::Launch { installation: id, title, subtitle, cover, pid: child.id(), dir }),
-        Err(e) => log::warn!("discord presence: no data for installation {id}: {e}"),
+async fn installation_launch(app: AppHandle, id: i64) -> Result<()> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let s = app.state::<AppState>();
+        let slug: String = s.with(|c| Ok(c.query_row("SELECT project FROM installations WHERE id = ?1", [id], |r| r.get(0))?))?;
+        savesync::before_launch(&app, &slug)?;
+        let (exe, wd) = s.with(|c| install::launch_target(c, id))?;
+        log::info!("launch installation {id}: {}", exe.display());
+        let mut cmd = if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&exe) {
+            proton_command(&s, id, &exe, &wd)?
+        } else {
+            native_hub_core::launch::native_command(&exe, &wd)
+        };
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
+        match s.with(|c| launch_info(c, id, &exe)) {
+            Ok((title, subtitle, cover, dir)) => s.presence.launched(presence::Launch { installation: id, title, subtitle, cover, pid: child.id(), dir }),
+            Err(e) => log::warn!("discord presence: no data for installation {id}: {e}"),
+        }
+        let data = savesync::data_dir(&s.db_path);
+        native_hub_core::saves::mark_running(&data, &slug, child.id());
+        let app2 = app.clone();
+        std::thread::spawn(move || {
+            let _ = child.wait();
+            native_hub_core::saves::mark_closed(&data, &slug);
+            savesync::after_close(&app2, &slug);
+        });
+        Ok(())
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))?
+}
+
+// ---------- «Add to Steam» (Linux / Steam Deck) ----------
+
+/// Data folder without Tauri (for `--launch`): the same one Tauri uses for this identifier.
+fn data_dir_headless() -> Option<PathBuf> {
+    if let Some(root) = portable_root() {
+        return Some(root.join("data"));
     }
-    Ok(())
+    let base = if cfg!(windows) {
+        std::env::var_os("APPDATA").map(PathBuf::from)
+    } else if cfg!(target_os = "macos") {
+        std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support"))
+    } else {
+        std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+    }?;
+    Some(base.join(APP_IDENTIFIER))
+}
+
+const APP_IDENTIFIER: &str = "dev.nativehub.app";
+
+/// Opens the installed game of `project` (as «Launch» does) and waits for it to close, so Steam
+/// sees it running. Returns the exit code.
+fn headless_launch(project: &str) -> i32 {
+    let run = || -> Result<i32> {
+        let dir = data_dir_headless().ok_or_else(|| Error::Invalid("no data folder".into()))?;
+        let conn = db::open(&dir.join("native-hub.db"))?;
+        let id: i64 = conn
+            .query_row("SELECT id FROM installations WHERE project = ?1", [project], |r| r.get(0))
+            .map_err(|_| Error::NotFound(native_hub_core::t!("{project} no está instalado en NATIVE HUB", "{project} is not installed in NATIVE HUB")))?;
+        let (exe, wd) = install::launch_target(&conn, id)?;
+        let mut cmd = if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&exe) {
+            proton_command_in(&conn, &dir, id, &exe, &wd)?
+        } else {
+            native_hub_core::launch::native_command(&exe, &wd)
+        };
+        drop(conn);
+        let mut child = cmd.spawn().map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
+        // Its saves are not synced while it runs.
+        native_hub_core::saves::mark_running(&dir, project, child.id());
+        let status = child.wait();
+        native_hub_core::saves::mark_closed(&dir, project);
+        let status = status.map_err(|e| Error::Invalid(e.to_string()))?;
+        Ok(status.code().unwrap_or(0))
+    };
+    match run() {
+        Ok(code) => code,
+        Err(e) => {
+            eprintln!("NATIVE HUB: {e}");
+            1
+        }
+    }
+}
+
+/// The program a Steam shortcut opens: the .AppImage when running from one.
+fn own_executable() -> Result<PathBuf> {
+    std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok()).ok_or_else(|| Error::Invalid("no executable".into()))
+}
+
+fn game_mode() -> bool {
+    std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|v| v.eq_ignore_ascii_case("gamescope")) || std::env::var_os("SteamGamepadUI").is_some()
+}
+
+#[tauri::command]
+fn steam_status() -> Value {
+    let roots = proton::steam_roots(&home());
+    let users: usize = roots.iter().map(|r| native_hub_core::steam::user_dirs(r).len()).sum();
+    json!({
+        "supported": native_hub_core::platform::is_linux(),
+        "steamFound": !roots.is_empty(),
+        "users": users,
+        "running": native_hub_core::steam::steam_running(),
+        "gameMode": game_mode(),
+        "appImage": std::env::var_os("APPIMAGE").is_some(),
+    })
+}
+
+/// Waits up to `secs` for Steam to close.
+fn wait_steam_closed(secs: u64) -> bool {
+    for _ in 0..secs * 2 {
+        if !native_hub_core::steam::steam_running() {
+            return true;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    !native_hub_core::steam::steam_running()
+}
+
+/// Adds NATIVE HUB (`installation` None) or an installed game to Steam, with artwork. Steam
+/// must be closed: with `restart`, NATIVE HUB closes it, writes, and opens it again (desktop
+/// mode only). Errors starting with "STEAM_RUNNING:" mean Steam is open.
+#[tauri::command]
+async fn steam_add(app: AppHandle, installation: Option<i64>, restart: bool) -> Result<Value> {
+    tauri::async_runtime::spawn_blocking(move || add_to_steam(&app, installation, restart)).await.map_err(|e| Error::Invalid(e.to_string()))?
+}
+
+/// Blocking body of [`steam_add`] (also used when a game arrives from the PC).
+fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Result<Value> {
+    {
+        let s = app.state::<AppState>();
+        let root = proton::steam_roots(&home()).into_iter().next().ok_or_else(|| Error::Invalid(native_hub_core::i18n::tr("no se ha encontrado Steam en este equipo", "Steam was not found on this computer").into()))?;
+        let users = native_hub_core::steam::user_dirs(&root);
+        let exe = own_executable()?;
+        let start_dir = exe.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+        let icon_png: &[u8] = include_bytes!("../icons/icon.png");
+        let (shortcut, art) = match installation {
+            None => (
+                native_hub_core::steam::Shortcut { name: "NATIVE HUB".into(), exe: exe.clone(), start_dir, launch_options: String::new(), icon: None },
+                native_hub_core::steam::artwork_from_icon(icon_png)?,
+            ),
+            Some(id) => {
+                let (project, data): (String, Option<String>) = s.with(|c| {
+                    Ok(c.query_row("SELECT i.project, p.data FROM installations i LEFT JOIN projects p ON p.slug = i.project WHERE i.id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))?)
+                })?;
+                let data: Value = data.and_then(|d| serde_json::from_str(&d).ok()).unwrap_or(Value::Null);
+                let name = data["gameTitle"].as_str().unwrap_or(&project).to_owned();
+                let cover = data["cover"].as_str().and_then(|c| cover::get(&s.covers_dir, s.images.as_ref(), "t_cover_big_2x", c).ok());
+                let art = match cover {
+                    Some(bytes) => native_hub_core::steam::artwork_from_cover(&bytes)?,
+                    None => native_hub_core::steam::artwork_from_icon(icon_png)?,
+                };
+                (native_hub_core::steam::Shortcut { name, exe: exe.clone(), start_dir, launch_options: format!("--launch {project}"), icon: None }, art)
+            }
+        };
+        let was_running = native_hub_core::steam::steam_running();
+        if was_running {
+            if !restart {
+                return Err(Error::Invalid("STEAM_RUNNING: Steam is open".into()));
+            }
+            if game_mode() {
+                return Err(Error::Invalid(native_hub_core::i18n::tr(
+                    "en el modo Juego Steam no se puede cerrar: hazlo desde el modo Escritorio",
+                    "Steam cannot be closed in game mode: do it from desktop mode",
+                ).into()));
+            }
+            log::info!("closing Steam to add a shortcut");
+            let _ = std::process::Command::new("steam").arg("-shutdown").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+            if !wait_steam_closed(40) {
+                return Err(Error::Invalid(native_hub_core::i18n::tr("Steam no se ha cerrado; ciérralo tú y vuelve a probar", "Steam did not close; close it yourself and try again").into()));
+            }
+        }
+        let id = native_hub_core::steam::add(&users, &shortcut, &art)?;
+        log::info!("added to Steam: {} ({id}) for {} user(s)", shortcut.name, users.len());
+        if was_running {
+            let _ = std::process::Command::new("steam").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+        }
+        Ok(json!({ "id": id, "name": shortcut.name, "users": users.len(), "restarted": was_running, "appImage": std::env::var_os("APPIMAGE").is_some() }))
+    }
+}
+
+// ---------- Proton (Windows games on Linux / Steam Deck) ----------
+
+fn home() -> PathBuf {
+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
+}
+
+/// Folder of the per-game Proton prefixes: next to the database.
+fn prefixes_root(s: &AppState) -> PathBuf {
+    s.db_path.parent().map(std::path::Path::to_path_buf).unwrap_or_default()
+}
+
+/// Proton build chosen for an installation: its own choice, or the general one from Settings.
+fn proton_choice(c: &Connection, id: i64) -> Result<(String, Option<String>)> {
+    let (slug, config): (String, Option<String>) = c.query_row("SELECT project, config FROM installations WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    let own = config.and_then(|c| serde_json::from_str::<Value>(&c).ok()).and_then(|v| v["proton"].as_str().map(str::to_owned));
+    Ok((slug, own.or_else(|| setting(c, "proton_build"))))
+}
+
+/// Command that opens a Windows program of an installation with Proton (or Wine), in the
+/// game's own prefix.
+fn proton_command(s: &AppState, id: i64, exe: &std::path::Path, wd: &std::path::Path) -> Result<std::process::Command> {
+    let root = prefixes_root(s);
+    s.with(|c| proton_command_in(c, &root, id, exe, wd))
+}
+
+fn proton_command_in(c: &Connection, data_dir: &std::path::Path, id: i64, exe: &std::path::Path, wd: &std::path::Path) -> Result<std::process::Command> {
+    let (slug, wanted) = proton_choice(c, id)?;
+    let tools = proton::Tools::detect(&home());
+    let runner = tools.runner(wanted.as_deref()).ok_or_else(|| {
+        Error::Invalid(native_hub_core::i18n::tr(
+            "es un juego de Windows y no hay Proton instalado: instala Proton desde Steam (por ejemplo, Proton Experimental en la Biblioteca > Herramientas) o GE-Proton, y vuelve a probar",
+            "it is a Windows game and Proton is not installed: install Proton from Steam (for example Proton Experimental in Library > Tools) or GE-Proton, and try again",
+        ).into())
+    })?;
+    let prefix = proton::prefix_dir(data_dir, &slug);
+    log::info!("launch installation {id} with {} (prefix {})", runner.label(), prefix.display());
+    proton::command(&runner, exe, wd, &prefix).map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo preparar Proton: {e}", "could not prepare Proton: {e}")))
+}
+
+/// What is installed to open Windows games, and what Settings has chosen.
+#[tauri::command]
+fn proton_status(s: State<AppState>) -> Result<Value> {
+    let tools = proton::Tools::detect(&home());
+    let selected = s.with(|c| Ok(setting(c, "proton_build")))?;
+    let runner = tools.runner(selected.as_deref());
+    Ok(json!({
+        "supported": native_hub_core::platform::is_linux(),
+        "protons": tools.protons,
+        "recommended": tools.protons.first().map(|p| p.path.to_string_lossy().to_string()),
+        "selected": selected,
+        "umu": tools.umu.as_ref().map(|p| p.to_string_lossy().to_string()),
+        "wine": tools.wine.as_ref().map(|p| p.to_string_lossy().to_string()),
+        "steamFound": tools.steam_root.is_some(),
+        "runner": runner.as_ref().map(|r| json!({"kind": r.kind(), "label": r.label()})),
+        "prefixes": proton::prefix_dir(&prefixes_root(&s), "x").parent().map(|p| p.to_string_lossy().to_string()),
+    }))
+}
+
+/// General Proton choice: a build path, "wine", or None for the recommended one.
+#[tauri::command]
+fn proton_set(s: State<AppState>, choice: Option<String>) -> Result<Value> {
+    s.with(|c| {
+        match choice.as_deref().filter(|v| !v.is_empty() && *v != "auto") {
+            Some(v) => c.execute("INSERT INTO settings (key, value) VALUES ('proton_build', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [v])?,
+            None => c.execute("DELETE FROM settings WHERE key = 'proton_build'", [])?,
+        };
+        Ok(())
+    })?;
+    proton_status(s)
+}
+
+/// Proton choice of one game (None: follow Settings).
+#[tauri::command]
+fn installation_set_proton(s: State<AppState>, id: i64, choice: Option<String>) -> Result<Value> {
+    s.with(|c| {
+        let config: Option<String> = c.query_row("SELECT config FROM installations WHERE id = ?1", [id], |r| r.get(0))?;
+        let mut v = config.and_then(|c| serde_json::from_str::<Value>(&c).ok()).unwrap_or(json!({}));
+        v["proton"] = choice.filter(|v| !v.is_empty() && v != "auto").map(Value::from).unwrap_or(Value::Null);
+        c.execute("UPDATE installations SET config = ?2 WHERE id = ?1", rusqlite::params![id, v.to_string()])?;
+        install::get(c, id)
+    })
+}
+
+/// Opens the game's prefix folder (its "C:" drive is in pfx/drive_c).
+#[tauri::command]
+fn installation_open_prefix(s: State<AppState>, id: i64) -> Result<()> {
+    let slug: String = s.with(|c| Ok(c.query_row("SELECT project FROM installations WHERE id = ?1", [id], |r| r.get(0))?))?;
+    let dir = proton::prefix_dir(&prefixes_root(&s), &slug);
+    let dir = if dir.join("pfx/drive_c").is_dir() { dir.join("pfx/drive_c") } else { dir };
+    std::fs::create_dir_all(&dir).map_err(|e| Error::Invalid(e.to_string()))?;
+    tauri_plugin_opener::open_path(&dir, None::<&str>).map_err(|e| Error::Invalid(e.to_string()))
 }
 
 /// Title, subtitle, cover and folder of a launched game, for Discord.
@@ -807,6 +1073,13 @@ fn installation_run_installer(s: State<AppState>, id: i64) -> Result<()> {
         c.execute("INSERT INTO audit_log (action, subject, detail) VALUES ('run_installer', ?1, ?2)", rusqlite::params![id.to_string(), path.to_string_lossy()])?;
         Ok(())
     })?;
+    if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&path) {
+        // On Linux a Windows installer runs with Proton, in the game's prefix; what it installs
+        // ends up in that prefix (pfx/drive_c), where the executable is then chosen.
+        let wd = path.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+        proton_command(&s, id, &path, &wd)?.spawn().map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir el instalador: {e}", "could not open the installer: {e}")))?;
+        return Ok(());
+    }
     tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|e| Error::Invalid(e.to_string()))
 }
 
@@ -815,6 +1088,32 @@ fn installation_uninstall(s: State<AppState>, id: i64, delete_files: bool) -> Re
     let root = s.install_root()?;
     log::info!("uninstall installation {id} (delete files: {delete_files})");
     s.with(|c| install::uninstall(c, id, &root, delete_files))
+}
+
+// ---------- Importar algo que ya estaba instalado ----------
+
+/// Mira una carpeta elegida por el usuario y propone a qué proyecto corresponde. No la toca.
+#[tauri::command]
+async fn installation_import_preview(app: AppHandle, path: String) -> Result<Value> {
+    blocking(app, move |_, c, root| import::preview(c, std::path::Path::new(&path), root)).await
+}
+
+/// Datos de un proyecto elegido a mano en la búsqueda, para la vista previa de la importación.
+#[tauri::command]
+fn installation_import_target(s: State<AppState>, slug: String) -> Result<Value> {
+    let root = s.install_root()?;
+    s.with(|c| import::target(c, &slug, &root))
+}
+
+/// Lleva la carpeta a la de juegos y la registra. Solo se llega aquí tras confirmarlo el usuario.
+#[tauri::command]
+async fn installation_import(app: AppHandle, request: import::Request) -> Result<Value> {
+    log::info!("import {} as {} ({:?})", request.source, request.project, request.mode);
+    let r = blocking(app, move |_, c, root| import::import(c, &request, root)).await;
+    if let Err(e) = &r {
+        log::error!("import: {e}");
+    }
+    r
 }
 
 #[tauri::command]
@@ -986,6 +1285,18 @@ fn onboarding_set(s: State<AppState>, done: bool) -> Result<()> {
     })
 }
 
+/// System this copy runs on, for the interface: "windows" or "linux", and whether it is a
+/// Steam Deck.
+#[tauri::command]
+fn platform_info() -> Value {
+    json!({
+        "os": native_hub_core::platform::native_os(),
+        "steamDeck": native_hub_core::platform::is_steam_deck(),
+        // Game mode on the Steam Deck (gamescope session): no mouse, the controller drives.
+        "gameMode": std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|v| v.eq_ignore_ascii_case("gamescope")) || std::env::var_os("SteamGamepadUI").is_some(),
+    })
+}
+
 /// Whether this copy runs in portable mode (it then only announces updates).
 #[tauri::command]
 fn is_portable() -> bool {
@@ -1007,8 +1318,10 @@ fn clear_github_token(s: State<AppState>) -> Result<()> {
 
 /// Portable mode: if a file named `portable` (or `portable.txt`) sits next to the executable,
 /// everything is stored beside it: `data\` (database and downloads) and `Games\`.
+/// On Linux, for the AppImage, "next to the executable" is next to the .AppImage file.
 fn portable_root() -> Option<PathBuf> {
-    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let exe = std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok())?;
+    let dir = exe.parent()?.to_path_buf();
     (dir.join("portable").exists() || dir.join("portable.txt").exists()).then_some(dir)
 }
 
@@ -1029,6 +1342,11 @@ fn open_database(app: &tauri::App) -> std::result::Result<(Connection, PathBuf),
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // `--launch <project>`: open that game without the window (Steam shortcuts) and wait.
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == "--launch") {
+        std::process::exit(headless_launch(args.get(i + 1).map(String::as_str).unwrap_or_default()));
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -1091,8 +1409,14 @@ pub fn run() {
             };
             let default_install_root = match &portable {
                 Some(root) => root.join("Games"),
+                // Linux / Steam Deck: ~/Games/NATIVE HUB (the usual place for games there; a
+                // microSD card can be chosen in Settings). Windows: Documents\NATIVE HUB.
+                None if native_hub_core::platform::is_linux() => app.path().home_dir()?.join("Games").join("NATIVE HUB"),
                 None => app.path().document_dir()?.join("NATIVE HUB"),
             };
+            app.manage(deck::LinkState::default());
+            app.manage(savesync::SyncState::default());
+            native_hub_core::saves::clear_stale(&savesync::data_dir(&db_path));
             app.manage(AppState {
                 db: Mutex::new(conn),
                 db_path,
@@ -1116,6 +1440,8 @@ pub fn run() {
             // Comprobación ligera en segundo plano de los proyectos menos recientes.
             let _ = refresh_stale(app.handle().clone(), Some(24), Some(STARTUP_REFRESH));
             start_scheduler(app.handle().clone());
+            deck::init(app.handle());
+            savesync::start(app.handle().clone());
             // The window is created here (not from tauri.conf.json) so that, in portable mode,
             // the WebView profile (theme, language, sound) also lives next to the executable.
             if let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main") {
@@ -1123,8 +1449,14 @@ pub fn run() {
                 if let Some(root) = &portable {
                     builder = builder.data_directory(root.join("data").join("webview"));
                 }
-                builder.build()?;
+                let window = builder.build()?;
+                // The Steam Deck screen is 1280×800, smaller than the default window: fill it.
+                if native_hub_core::platform::is_steam_deck() || game_mode() {
+                    let _ = window.maximize();
+                }
             }
+            #[cfg(target_os = "linux")]
+            gamepad::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1179,6 +1511,30 @@ pub fn run() {
             installations_list,
             installation_set_exe,
             installation_launch,
+            platform_info,
+            steam_status,
+            steam_add,
+            deck::deck_discover,
+            deck::deck_pair,
+            deck::decks_list,
+            deck::deck_forget,
+            deck::deck_send_plan,
+            deck::deck_send,
+            deck::receiver_status,
+            deck::receiver_set,
+            deck::receiver_pair_start,
+            deck::receiver_pair_stop,
+            deck::receiver_forget,
+            savesync::saves_info,
+            savesync::saves_settings,
+            savesync::saves_set_enabled,
+            savesync::saves_sync_now,
+            savesync::installation_set_saves_path,
+            savesync::saves_open_folder,
+            proton_status,
+            proton_set,
+            installation_set_proton,
+            installation_open_prefix,
             games_running,
             discord_get,
             discord_set,
@@ -1191,6 +1547,9 @@ pub fn run() {
             update_apply,
             update_rollback,
             update_discard,
+            installation_import_preview,
+            installation_import_target,
+            installation_import,
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar NATIVE HUB");

@@ -57,10 +57,14 @@ pub struct Adapter {
     pub reviewed_at: Option<String>,
     /// Expresión regular para elegir el ejecutable dentro de lo extraído (solo si se conoce).
     pub exe_hint: Option<String>,
+    /// The same for the native Linux build (an AppImage, a binary or a launcher script).
+    pub exe_hint_linux: Option<String>,
     pub first_run: Option<String>,
     pub user_files: Vec<UserFileRule>,
     /// Rutas que una actualización no debe tocar (fase 6).
     pub preserve: Vec<String>,
+    /// Where the game keeps its saves, per build (synced between the PC and the Steam Deck).
+    pub saves: Vec<crate::saves::SaveRule>,
     pub notes: Vec<String>,
     pub first_run_en: Option<String>,
     pub notes_en: Vec<String>,
@@ -93,7 +97,11 @@ impl Adapter {
 #[serde(rename_all = "snake_case")]
 pub enum Method {
     ExtractZip,
+    /// tar.gz, tar.xz, tar.zst or plain tar (Linux builds).
+    ExtractTar,
     CopyExe,
+    /// A Linux AppImage: copied and made executable.
+    CopyAppImage,
     Installer,
     Manual,
 }
@@ -102,6 +110,10 @@ pub fn method_for(asset_name: &str) -> Method {
     let n = asset_name.to_lowercase();
     if n.ends_with(".zip") {
         Method::ExtractZip
+    } else if tar_kind(&n).is_some() {
+        Method::ExtractTar
+    } else if n.ends_with(".appimage") {
+        Method::CopyAppImage
     } else if n.ends_with(".msi") || (n.ends_with(".exe") && Regex::new(r"(setup|install)").expect("regex").is_match(&n)) {
         Method::Installer
     } else if n.ends_with(".exe") {
@@ -109,6 +121,74 @@ pub fn method_for(asset_name: &str) -> Method {
     } else {
         Method::Manual
     }
+}
+
+impl Method {
+    /// The file is unpacked into the game folder (and can be deleted afterwards).
+    pub fn is_archive(self) -> bool {
+        matches!(self, Method::ExtractZip | Method::ExtractTar)
+    }
+    /// The file is copied as it is into the game folder.
+    pub fn is_copy(self) -> bool {
+        matches!(self, Method::CopyExe | Method::CopyAppImage)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TarKind {
+    Plain,
+    Gzip,
+    Xz,
+    Zstd,
+}
+
+fn tar_kind(lower_name: &str) -> Option<TarKind> {
+    let n = lower_name;
+    if n.ends_with(".tar.gz") || n.ends_with(".tgz") {
+        Some(TarKind::Gzip)
+    } else if n.ends_with(".tar.xz") || n.ends_with(".txz") {
+        Some(TarKind::Xz)
+    } else if n.ends_with(".tar.zst") || n.ends_with(".tzst") {
+        Some(TarKind::Zstd)
+    } else if n.ends_with(".tar") {
+        Some(TarKind::Plain)
+    } else {
+        None
+    }
+}
+
+/// Unpacks a ZIP or tar archive (`asset_name` says which) into `dest`.
+pub fn unpack(file: &Path, asset_name: &str, dest: &Path) -> Result<usize> {
+    match method_for(asset_name) {
+        Method::ExtractZip => extract_zip(file, dest),
+        Method::ExtractTar => extract_tar(file, tar_kind(&asset_name.to_lowercase()).unwrap_or(TarKind::Plain), dest),
+        _ => Err(Error::Invalid(crate::i18n::tr("ese archivo no es un ZIP ni un tar", "that file is not a ZIP or a tar").into())),
+    }
+}
+
+/// Copies a portable file (.exe or AppImage) into `dir`, executable. Returns its new path.
+pub fn copy_portable(file: &Path, asset_name: &str, dir: &Path) -> Result<PathBuf> {
+    let name = download::safe_file_name(asset_name).ok_or_else(|| Error::Invalid(crate::i18n::tr("nombre de archivo no válido", "invalid file name").into()))?;
+    let to = dir.join(name);
+    fs::copy(file, &to).map_err(|e| Error::Invalid(crate::t!("no se puede copiar: {e}", "cannot copy: {e}")))?;
+    make_executable(&to);
+    Ok(to)
+}
+
+/// Sets the executable bits (Linux); does nothing on Windows.
+pub fn make_executable(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(m) = fs::metadata(path) {
+            let mode = m.permissions().mode();
+            if mode & 0o111 != 0o111 {
+                let _ = fs::set_permissions(path, fs::Permissions::from_mode(mode | 0o755));
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = path;
 }
 
 /// Carpeta de un juego dentro de la carpeta raíz de instalación.
@@ -148,14 +228,13 @@ fn finished_download(conn: &Connection, slug: &str, _url: &str) -> Result<Option
 /// Plan de instalación que se enseña al usuario antes de hacer nada.
 pub fn plan(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
     let p = project(conn, slug)?;
-    let url = p.data.pointer("/windowsAsset/url").and_then(Value::as_str).unwrap_or_default().to_owned();
-    let dl = finished_download(conn, slug, &url)?;
-    if dl.is_none() && p.data["listing"].as_str() != Some("library") {
+    let dl = finished_download(conn, slug, "")?;
+    if dl.is_none() && !crate::platform::installable_here(&p.data) {
         return Err(Error::Invalid(crate::i18n::tr("el proyecto no tiene un ejecutable Windows comprobado; elige un archivo de sus releases", "the project has no verified Windows executable; choose a file from its releases").into()));
     }
     let asset_name = match &dl {
         Some((_, _, _, n)) if !n.is_empty() => n.clone(),
-        _ => p.data.pointer("/windowsAsset/name").and_then(Value::as_str).unwrap_or_default().to_owned(),
+        _ => crate::platform::preferred_asset(&p.data, None).and_then(|(a, _)| a["name"].as_str().map(str::to_owned)).unwrap_or_default(),
     };
     let method = method_for(&asset_name);
     let dir = install_dir_for(root, slug);
@@ -166,11 +245,13 @@ pub fn plan(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
     steps.push(json!({"kind": "download", "text": crate::t!("Usar el archivo descargado de la release oficial: {asset_name}", "Use the file downloaded from the official release: {asset_name}"), "done": dl.is_some()}));
     match method {
         Method::ExtractZip => steps.push(json!({"kind": "extract", "text": crate::t!("Extraer el ZIP en {} y después borrar el ZIP", "Extract the ZIP into {} and then delete the ZIP", dir.display())})),
+        Method::ExtractTar => steps.push(json!({"kind": "extract", "text": crate::t!("Extraer el archivo en {} y después borrarlo", "Extract the archive into {} and then delete it", dir.display())})),
+        Method::CopyAppImage => steps.push(json!({"kind": "copy", "text": crate::t!("Copiar el AppImage a {} y marcarlo como ejecutable", "Copy the AppImage to {} and mark it executable", dir.display())})),
         Method::CopyExe => steps.push(json!({"kind": "copy", "text": crate::t!("Copiar el ejecutable portable a {}", "Copy the portable executable to {}", dir.display())})),
         Method::Installer => steps.push(json!({"kind": "installer", "text": crate::i18n::tr("Es un instalador: NATIVE HUB lo abrirá solo cuando tú lo pidas, y después eliges el ejecutable que haya instalado.", "It is an installer: NATIVE HUB will only run it when you ask, and then you choose the executable it installed.")})),
         Method::Manual => steps.push(json!({"kind": "manual", "text": crate::i18n::tr("Este formato (7z, RAR u otro) no se extrae automáticamente: se abrirá la carpeta para que lo hagas tú y después eliges el ejecutable.", "This format (7z, RAR or other) is not extracted automatically: the folder will open so you can do it, and then you choose the executable.")})),
     }
-    if matches!(method, Method::ExtractZip | Method::CopyExe) {
+    if method.is_archive() || method == Method::CopyExe {
         steps.push(json!({"kind": "exe", "text": crate::i18n::tr("Buscar el ejecutable del juego. Si hay varios, te pediré que elijas.", "Find the game executable. If there are several, you will be asked to choose.")}));
     }
     if let Some(a) = &p.adapter {
@@ -189,6 +270,10 @@ pub fn plan(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
     } else if let Some(req) = (if crate::i18n::en() { p.data["requirementsTextEn"].as_str() } else { None }).or(p.data["requirementsText"].as_str()) {
         steps.push(json!({"kind": "requirements", "text": crate::t!("Requisitos según el proyecto: {req}", "Requirements according to the project: {req}")}));
     }
+    let os = crate::platform::asset_os(&asset_name);
+    if crate::platform::is_linux() && os == "windows" {
+        steps.push(json!({"kind": "proton", "text": crate::i18n::tr("Es la versión de Windows: en Linux se abrirá con Proton.", "It is the Windows build: on Linux it opens with Proton.")}));
+    }
     steps.push(json!({"kind": "nothing_runs", "text": crate::i18n::tr("Nada se ejecuta durante la instalación. El juego solo se abre cuando pulses «Ejecutar».", "Nothing runs during installation. The game only opens when you press \"Launch\".")}));
 
     Ok(json!({
@@ -196,6 +281,7 @@ pub fn plan(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
         "name": p.data["name"],
         "gameTitle": p.data["gameTitle"],
         "assetName": asset_name,
+        "assetOs": os,
         "method": method,
         "installDir": dir.to_string_lossy(),
         "dirExists": dir.exists() && fs::read_dir(&dir).map(|mut d| d.next().is_some()).unwrap_or(false),
@@ -210,8 +296,90 @@ pub fn plan(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
 
 // ---------- Extracción segura ----------
 
-/// Extrae un ZIP dentro de `dest`. Rechaza rutas absolutas o con `..`, enlaces simbólicos y
-/// tamaños desproporcionados. Si todo cuelga de una sola carpeta raíz, la quita.
+/// Whether every entry hangs from one root folder, which is then removed.
+fn strip_common_root(names: &[(PathBuf, bool)]) -> bool {
+    let first = |p: &PathBuf| p.components().next().map(|c| c.as_os_str().to_owned());
+    let root = names.first().and_then(|(p, _)| first(p));
+    root.as_ref().is_some_and(|r| names.iter().all(|(n, dir)| first(n).as_ref() == Some(r) && (n.components().count() > 1 || *dir)))
+        && names.iter().any(|(n, _)| n.components().count() > 1)
+}
+
+/// Relative path inside an archive, or `None` if it is absolute or leaves the folder.
+fn clean_rel(p: &Path) -> Option<PathBuf> {
+    let mut out = PathBuf::new();
+    for c in p.components() {
+        match c {
+            Component::Normal(x) => out.push(x),
+            Component::CurDir => {}
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
+/// Creates a symbolic link from an archive (Linux builds use them for their libraries) only
+/// when its target is relative and stays inside the game folder. Elsewhere it is skipped.
+fn safe_symlink(dest: &Path, rel: &Path, target: &Path) -> bool {
+    let Some(parent) = rel.parent() else { return false };
+    let mut depth: i64 = parent.components().count() as i64;
+    for c in target.components() {
+        match c {
+            Component::Normal(_) => depth += 1,
+            Component::CurDir => {}
+            Component::ParentDir => {
+                depth -= 1;
+                if depth < 0 {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+    #[cfg(unix)]
+    {
+        let out = dest.join(rel);
+        if let Some(p) = out.parent() {
+            let _ = fs::create_dir_all(p);
+        }
+        let _ = fs::remove_file(&out);
+        std::os::unix::fs::symlink(target, &out).is_ok()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dest;
+        false
+    }
+}
+
+#[cfg(unix)]
+fn set_mode(path: &Path, mode: Option<u32>) {
+    use std::os::unix::fs::PermissionsExt;
+    if let Some(m) = mode.map(|m| m & 0o777).filter(|m| *m != 0) {
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(m | 0o600));
+    }
+}
+#[cfg(not(unix))]
+fn set_mode(_: &Path, _: Option<u32>) {}
+
+fn write_stream(r: &mut dyn Read, out: &Path) -> Result<()> {
+    if let Some(parent) = out.parent() {
+        fs::create_dir_all(parent).map_err(|e| Error::Invalid(e.to_string()))?;
+    }
+    let mut w = File::create(out).map_err(|e| av_or(e, &crate::t!("no se puede escribir {}", "cannot write {}", out.display())))?;
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        let n = r.read(&mut buf).map_err(|err| Error::Invalid(crate::t!("archivo dañado: {err}", "damaged archive: {err}")))?;
+        if n == 0 {
+            break;
+        }
+        w.write_all(&buf[..n]).map_err(|err| av_or(err, crate::i18n::tr("no se puede escribir", "cannot write")))?;
+    }
+    Ok(())
+}
+
+/// Extrae un ZIP dentro de `dest`. Rechaza rutas absolutas o con `..` y tamaños
+/// desproporcionados. Si todo cuelga de una sola carpeta raíz, la quita. En Linux conserva los
+/// permisos (ejecutables) y los enlaces simbólicos que no salen de la carpeta.
 pub fn extract_zip(zip_path: &Path, dest: &Path) -> Result<usize> {
     let f = File::open(zip_path).map_err(|e| Error::Invalid(crate::t!("no se puede abrir el ZIP: {e}", "cannot open the ZIP: {e}")))?;
     let mut zip = zip::ZipArchive::new(f).map_err(|e| Error::Invalid(crate::t!("ZIP no válido: {e}", "invalid ZIP: {e}")))?;
@@ -227,16 +395,14 @@ pub fn extract_zip(zip_path: &Path, dest: &Path) -> Result<usize> {
             return Err(Error::Invalid(crate::t!("ruta no permitida dentro del ZIP: {}", "path not allowed inside the ZIP: {}", e.name().map(|c| c.to_string()).unwrap_or_default())));
         };
         total = total.saturating_add(e.size());
-        names.push(p);
+        // A single top-level name counts as a folder (old behaviour, kept).
+        let dir = e.is_dir() || p.components().count() == 1;
+        names.push((p, dir));
     }
     if total > MAX_UNPACKED {
         return Err(Error::Invalid(crate::i18n::tr("el ZIP descomprimido ocupa demasiado", "the unpacked ZIP is too large").into()));
     }
-    let first = |p: &PathBuf| p.components().next().map(|c| c.as_os_str().to_owned());
-    let root = names.first().and_then(first);
-    let strip = root.as_ref().is_some_and(|r| {
-        names.iter().all(|n| first(n).as_ref() == Some(r) && (n.components().count() > 1 || zip_is_dir_name(n)))
-    }) && names.iter().any(|n| n.components().count() > 1);
+    let strip = strip_common_root(&names);
 
     fs::create_dir_all(dest).map_err(|e| Error::Invalid(crate::t!("no se puede crear la carpeta: {e}", "cannot create the folder: {e}")))?;
     let mut written = 0;
@@ -251,26 +417,103 @@ pub fn extract_zip(zip_path: &Path, dest: &Path) -> Result<usize> {
             return Err(Error::Invalid(crate::t!("ruta no permitida dentro del ZIP: {}", "path not allowed inside the ZIP: {}", rel.display())));
         }
         if e.is_symlink() {
-            continue; // los enlaces simbólicos no se crean
+            let mut target = String::new();
+            if e.read_to_string(&mut target).is_ok() && safe_symlink(dest, &rel, Path::new(target.trim())) {
+                written += 1;
+            }
+            continue;
         }
         let out = dest.join(&rel);
         if e.is_dir() {
             fs::create_dir_all(&out).map_err(|e| Error::Invalid(e.to_string()))?;
             continue;
         }
-        if let Some(parent) = out.parent() {
-            fs::create_dir_all(parent).map_err(|e| Error::Invalid(e.to_string()))?;
-        }
-        let mut w = File::create(&out).map_err(|e| av_or(e, &crate::t!("no se puede escribir {}", "cannot write {}", out.display())))?;
-        let mut buf = vec![0u8; 1 << 16];
-        loop {
-            let n = e.read(&mut buf).map_err(|err| Error::Invalid(crate::t!("ZIP dañado: {err}", "damaged ZIP: {err}")))?;
-            if n == 0 {
-                break;
-            }
-            w.write_all(&buf[..n]).map_err(|err| av_or(err, crate::i18n::tr("no se puede escribir", "cannot write")))?;
-        }
+        let mode = e.unix_mode();
+        write_stream(&mut e, &out)?;
+        set_mode(&out, mode);
         written += 1;
+    }
+    Ok(written)
+}
+
+fn open_tar(path: &Path, kind: TarKind) -> Result<tar::Archive<Box<dyn Read>>> {
+    let f = File::open(path).map_err(|e| Error::Invalid(crate::t!("no se puede abrir el archivo: {e}", "cannot open the archive: {e}")))?;
+    let f = std::io::BufReader::new(f);
+    let r: Box<dyn Read> = match kind {
+        TarKind::Plain => Box::new(f),
+        TarKind::Gzip => Box::new(flate2::read::GzDecoder::new(f)),
+        TarKind::Xz => Box::new(xz2::read::XzDecoder::new_multi_decoder(f)),
+        TarKind::Zstd => Box::new(ruzstd::decoding::StreamingDecoder::new(f).map_err(|e| Error::Invalid(crate::t!("archivo zstd no válido: {e}", "invalid zstd archive: {e}")))?),
+    };
+    Ok(tar::Archive::new(r))
+}
+
+/// Extracts a tar archive (plain, gzip, xz or zstd) into `dest`, with the same rules as
+/// `extract_zip`: no paths outside the folder, size and entry limits, common root removed,
+/// permissions and inside-the-folder symbolic links kept. Devices, FIFOs and hard links that
+/// leave the folder are skipped.
+fn extract_tar(path: &Path, kind: TarKind, dest: &Path) -> Result<usize> {
+    let bad = |p: &Path| Error::Invalid(crate::t!("ruta no permitida dentro del archivo: {}", "path not allowed inside the archive: {}", p.display()));
+    // First pass: names and sizes.
+    let mut names = Vec::new();
+    let mut total: u64 = 0;
+    {
+        let mut ar = open_tar(path, kind)?;
+        for e in ar.entries().map_err(|e| Error::Invalid(crate::t!("archivo no válido: {e}", "invalid archive: {e}")))? {
+            let e = e.map_err(|e| Error::Invalid(crate::t!("archivo dañado: {e}", "damaged archive: {e}")))?;
+            let raw = e.path().map_err(|e| Error::Invalid(e.to_string()))?.into_owned();
+            let rel = clean_rel(&raw).ok_or_else(|| bad(&raw))?;
+            if rel.as_os_str().is_empty() {
+                continue;
+            }
+            total = total.saturating_add(e.header().size().unwrap_or(0));
+            names.push((rel, e.header().entry_type().is_dir()));
+            if names.len() > MAX_ENTRIES {
+                return Err(Error::Invalid(crate::i18n::tr("el archivo tiene demasiados archivos", "the archive has too many files").into()));
+            }
+        }
+    }
+    if total > MAX_UNPACKED {
+        return Err(Error::Invalid(crate::i18n::tr("el archivo descomprimido ocupa demasiado", "the unpacked archive is too large").into()));
+    }
+    let strip = strip_common_root(&names);
+    fs::create_dir_all(dest).map_err(|e| Error::Invalid(crate::t!("no se puede crear la carpeta: {e}", "cannot create the folder: {e}")))?;
+    let mut written = 0;
+    let mut ar = open_tar(path, kind)?;
+    for e in ar.entries().map_err(|e| Error::Invalid(e.to_string()))? {
+        let mut e = e.map_err(|e| Error::Invalid(crate::t!("archivo dañado: {e}", "damaged archive: {e}")))?;
+        let raw = e.path().map_err(|e| Error::Invalid(e.to_string()))?.into_owned();
+        let rel = clean_rel(&raw).ok_or_else(|| bad(&raw))?;
+        let rel: PathBuf = if strip { rel.components().skip(1).collect() } else { rel };
+        if rel.as_os_str().is_empty() {
+            continue;
+        }
+        let out = dest.join(&rel);
+        let t = e.header().entry_type();
+        if t.is_dir() {
+            fs::create_dir_all(&out).map_err(|e| Error::Invalid(e.to_string()))?;
+        } else if t.is_symlink() {
+            if let Ok(Some(target)) = e.link_name()
+                && safe_symlink(dest, &rel, &target)
+            {
+                written += 1;
+            }
+        } else if t.is_hard_link() {
+            // Copy of a file already extracted, only if it is inside the folder.
+            if let Ok(Some(target)) = e.link_name()
+                && let Some(t) = clean_rel(&target)
+            {
+                let t: PathBuf = if strip { t.components().skip(1).collect() } else { t };
+                if dest.join(&t).is_file() && fs::copy(dest.join(&t), &out).is_ok() {
+                    written += 1;
+                }
+            }
+        } else if t.is_file() || t == tar::EntryType::Continuous || t == tar::EntryType::GNUSparse {
+            let mode = e.header().mode().ok();
+            write_stream(&mut e, &out)?;
+            set_mode(&out, mode);
+            written += 1;
+        }
     }
     Ok(written)
 }
@@ -278,7 +521,7 @@ pub fn extract_zip(zip_path: &Path, dest: &Path) -> Result<usize> {
 /// El antivirus de Windows puede bloquear un ejecutable al extraerlo (error 225/226).
 fn av_or(e: std::io::Error, context: &str) -> Error {
     match e.raw_os_error() {
-        Some(225) | Some(226) => Error::Invalid(crate::t!(
+        Some(225) | Some(226) if cfg!(windows) => Error::Invalid(crate::t!(
             "{}Windows ha bloqueado un archivo del ZIP porque su antivirus lo considera peligroso. La instalación se ha cancelado.",
             "{}Windows blocked a file in the ZIP because its antivirus considers it dangerous. The installation was cancelled.",
             download::AV_PREFIX
@@ -287,16 +530,65 @@ fn av_or(e: std::io::Error, context: &str) -> Error {
     }
 }
 
-fn zip_is_dir_name(p: &Path) -> bool {
-    p.components().count() == 1
+/// Kind of launchable file, best first: native Linux files (AppImage, launcher script, ELF
+/// binary) and then Windows .exe files. On Windows only .exe files are looked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum ExeKind {
+    AppImage,
+    Script,
+    Elf,
+    Exe,
 }
 
-/// Ejecutables candidatos dentro de la instalación, el más probable primero.
+fn exe_kind(p: &Path) -> Option<ExeKind> {
+    let name = p.file_name()?.to_string_lossy().to_lowercase();
+    if name.ends_with(".exe") {
+        return Some(ExeKind::Exe);
+    }
+    if !crate::platform::is_linux() {
+        return None;
+    }
+    if name.ends_with(".appimage") {
+        return Some(ExeKind::AppImage);
+    }
+    // Libraries and objects are ELF files too, and often carry the executable bit.
+    if Regex::new(r"\.(so|o|a|ko|dll|pdb|debug|dbg)(\.|$)").expect("regex").is_match(&name) {
+        return None;
+    }
+    let mut head = [0u8; 4];
+    let n = File::open(p).and_then(|mut f| f.read(&mut head)).unwrap_or(0);
+    if n == 4 && head == [0x7f, b'E', b'L', b'F'] {
+        // A binary: executable bit, or no extension (ZIPs often lose the bit).
+        return (is_executable(p) || !name.contains('.') || name.ends_with(".x86_64") || name.ends_with(".bin")).then_some(ExeKind::Elf);
+    }
+    (n >= 2 && head[..2] == *b"#!" && name.ends_with(".sh")).then_some(ExeKind::Script)
+}
+
+fn is_executable(p: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::metadata(p).is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = p;
+        false
+    }
+}
+
+/// Ejecutables candidatos dentro de la instalación, el más probable primero: en Linux, los
+/// nativos (AppImage, script de arranque, binario) antes que los .exe de Windows.
 pub fn find_executables(dir: &Path, hint: Option<&str>) -> Vec<PathBuf> {
+    ranked_executables(dir, hint).into_iter().map(|(_, p)| p).collect()
+}
+
+/// Same as `find_executables`, with the sort key (kind, depth) of each candidate.
+fn ranked_executables(dir: &Path, hint: Option<&str>) -> Vec<((ExeKind, usize), PathBuf)> {
     let skip = Regex::new(r"(?i)(unins|setup|install|crash|report|vc_?redist|dxsetup|updater|update|helper|elevate|uninstall|7z|python|zig)").expect("regex");
     let hint = hint.and_then(|h| Regex::new(h).ok());
     let mut found = Vec::new();
-    fn walk(d: &Path, depth: usize, out: &mut Vec<(usize, PathBuf)>) {
+    fn walk(d: &Path, depth: usize, out: &mut Vec<(usize, ExeKind, PathBuf)>) {
         if depth > 3 {
             return;
         }
@@ -305,7 +597,11 @@ pub fn find_executables(dir: &Path, hint: Option<&str>) -> Vec<PathBuf> {
             let p = e.path();
             match e.file_type() {
                 Ok(t) if t.is_dir() => walk(&p, depth + 1, out),
-                Ok(t) if t.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) => out.push((depth, p)),
+                Ok(t) if t.is_file() => {
+                    if let Some(k) = exe_kind(&p) {
+                        out.push((depth, k, p))
+                    }
+                }
                 _ => {}
             }
         }
@@ -313,14 +609,23 @@ pub fn find_executables(dir: &Path, hint: Option<&str>) -> Vec<PathBuf> {
     walk(dir, 0, &mut found);
     let name = |p: &PathBuf| p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     if let Some(h) = &hint {
-        let hinted: Vec<_> = found.iter().filter(|(_, p)| h.is_match(&name(p))).map(|(_, p)| p.clone()).collect();
+        let hinted: Vec<_> = found.iter().filter(|(_, _, p)| h.is_match(&name(p))).map(|(d, k, p)| ((*k, *d), p.clone())).collect();
         if !hinted.is_empty() {
             return hinted;
         }
     }
-    let mut good: Vec<_> = found.into_iter().filter(|(_, p)| !skip.is_match(&name(p))).collect();
-    good.sort_by_key(|(d, p)| (*d, name(p).len()));
-    good.into_iter().map(|(_, p)| p).collect()
+    let mut good: Vec<_> = found.into_iter().filter(|(_, _, p)| !skip.is_match(&name(p))).collect();
+    good.sort_by_key(|(d, k, p)| (*k, *d, name(p).len()));
+    good.into_iter().map(|(d, k, p)| ((k, d), p)).collect()
+}
+
+/// The executable to use without asking: the best candidate, if no other one is as good.
+pub fn best_executable(dir: &Path, hint: Option<&str>) -> (Option<PathBuf>, Vec<PathBuf>) {
+    let c = ranked_executables(dir, hint);
+    let best = c.first().map(|(k, _)| *k);
+    let tied = c.iter().filter(|(k, _)| Some(*k) == best).count();
+    let exe = (tied == 1).then(|| c[0].1.clone());
+    (exe, c.into_iter().map(|(_, p)| p).collect())
 }
 
 fn is_inside(path: &Path, dir: &Path) -> bool {
@@ -341,10 +646,9 @@ pub fn install(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
     if conn.query_row("SELECT 1 FROM installations WHERE project = ?1", params![slug], |_| Ok(())).optional()?.is_some() {
         return Err(Error::Invalid(crate::i18n::tr("ya está instalado", "already installed").into()));
     }
-    let url = p.data.pointer("/windowsAsset/url").and_then(Value::as_str).unwrap_or_default().to_owned();
-    let (_, file, tag, dl_name) = finished_download(conn, slug, &url)?.ok_or_else(|| Error::Invalid(crate::i18n::tr("primero descarga el archivo", "download the file first").into()))?;
+    let (_, file, tag, dl_name) = finished_download(conn, slug, "")?.ok_or_else(|| Error::Invalid(crate::i18n::tr("primero descarga el archivo", "download the file first").into()))?;
     let asset_name = if dl_name.is_empty() {
-        p.data.pointer("/windowsAsset/name").and_then(Value::as_str).unwrap_or_default().to_owned()
+        crate::platform::preferred_asset(&p.data, None).and_then(|(a, _)| a["name"].as_str().map(str::to_owned)).unwrap_or_default()
     } else {
         dl_name
     };
@@ -359,28 +663,24 @@ pub fn install(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
     fs::create_dir_all(&dir).map_err(|e| Error::Invalid(crate::t!("no se puede crear la carpeta: {e}", "cannot create the folder: {e}")))?;
 
     let method = method_for(&asset_name);
-    let hint = p.adapter.as_ref().and_then(|a| a.exe_hint.clone());
+    let os = crate::platform::asset_os(&asset_name);
+    let hint = p.adapter.as_ref().and_then(|a| if os == "linux" { a.exe_hint_linux.clone() } else { a.exe_hint.clone() });
     let (exe, candidates, pending) = match method {
-        Method::ExtractZip => {
-            if let Err(e) = extract_zip(&file, &dir) {
+        Method::ExtractZip | Method::ExtractTar => {
+            if let Err(e) = unpack(&file, &asset_name, &dir) {
                 let _ = fs::remove_dir_all(&dir);
                 return Err(e);
             }
-            let c = find_executables(&dir, hint.as_deref());
-            // Si solo hay uno en el nivel más alto, ese es el juego; si no, el usuario elige.
-            let depth = |p: &PathBuf| p.strip_prefix(&dir).map(|r| r.components().count()).unwrap_or(usize::MAX);
-            let top = c.iter().map(depth).min().unwrap_or(0);
-            let at_top: Vec<_> = c.iter().filter(|p| depth(p) == top).cloned().collect();
-            match (c.len(), at_top.len()) {
-                (0, _) => (None, c, Some("no_exe")),
-                (_, 1) => (Some(at_top[0].clone()), c, None),
+            // Si un candidato es claramente el mejor, ese es el juego; si no, el usuario elige.
+            let (exe, c) = best_executable(&dir, hint.as_deref());
+            match (&exe, c.len()) {
+                (_, 0) => (None, c, Some("no_exe")),
+                (Some(_), _) => (exe, c, None),
                 _ => (None, c, Some("choose_exe")),
             }
         }
-        Method::CopyExe => {
-            let name = download::safe_file_name(&asset_name).ok_or_else(|| Error::Invalid(crate::i18n::tr("nombre de archivo no válido", "invalid file name").into()))?;
-            let to = dir.join(name);
-            fs::copy(&file, &to).map_err(|e| Error::Invalid(crate::t!("no se puede copiar: {e}", "cannot copy: {e}")))?;
+        Method::CopyExe | Method::CopyAppImage => {
+            let to = copy_portable(&file, &asset_name, &dir)?;
             (Some(to.clone()), vec![to], None)
         }
         Method::Installer => (None, vec![], Some("run_installer")),
@@ -393,6 +693,8 @@ pub fn install(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
     let state = if exe.is_some() { "ready" } else { "needs_files" };
     let config = json!({
         "method": method,
+        // "linux" (native build) or "windows" (opened with Proton on Linux). Updates keep it.
+        "assetOs": os,
         "pending": pending,
         "candidates": candidates.iter().map(|c| c.to_string_lossy()).collect::<Vec<_>>(),
         "installerPath": if method == Method::Installer { Some(file.to_string_lossy().to_string()) } else { None },
@@ -409,13 +711,49 @@ pub fn install(conn: &Connection, slug: &str, root: &Path) -> Result<Value> {
     get(conn, id)
 }
 
+/// Registers a game that arrived from another computer («Send to Steam Deck»): it is already
+/// complete in `dir` (inside the games folder). Replaces an earlier installation of the same
+/// project. `asset_os` "windows" makes it open with Proton on Linux.
+pub fn register_received(conn: &Connection, slug: &str, tag: Option<&str>, dir: &Path, exe: &Path, asset_os: &str, from: &str) -> Result<Value> {
+    if !is_inside(exe, dir) || !exe.is_file() {
+        return Err(Error::Invalid(crate::i18n::tr("el ejecutable no ha llegado", "the executable did not arrive").into()));
+    }
+    let config = json!({
+        "method": "received",
+        "assetOs": if asset_os == "linux" { "linux" } else { "windows" },
+        "pending": null,
+        "candidates": [exe.to_string_lossy()],
+        "receivedFrom": from,
+        "userFiles": {},
+    });
+    let existing: Option<i64> = conn.query_row("SELECT id FROM installations WHERE project = ?1", params![slug], |r| r.get(0)).optional()?;
+    let id = match existing {
+        Some(id) => {
+            conn.execute(
+                "UPDATE installations SET release_tag = ?2, install_dir = ?3, executable_path = ?4, state = 'ready', updated_at = ?5, config = ?6 WHERE id = ?1",
+                params![id, tag, dir.to_string_lossy(), exe.to_string_lossy(), time::now_iso(), config.to_string()],
+            )?;
+            id
+        }
+        None => {
+            conn.execute(
+                "INSERT INTO installations (project, release_tag, install_dir, executable_path, state, installed_at, config) VALUES (?1, ?2, ?3, ?4, 'ready', ?5, ?6)",
+                params![slug, tag, dir.to_string_lossy(), exe.to_string_lossy(), time::now_iso(), config.to_string()],
+            )?;
+            conn.last_insert_rowid()
+        }
+    };
+    conn.execute("INSERT INTO audit_log (action, subject, detail) VALUES ('receive', ?1, ?2)", params![slug, from])?;
+    get(conn, id)
+}
+
 /// Installs and, when the file was a ZIP that extracted fine, deletes the ZIP and its entry in
 /// Downloads: the game folder now holds everything. Other formats (portable .exe, installer,
 /// 7z) keep their file. Returns the installation, with `zipRemoved` set when it was deleted.
 pub fn install_and_clean(conn: &Connection, slug: &str, root: &Path, downloads_dir: &Path) -> Result<Value> {
     let dl = finished_download(conn, slug, "")?;
     let mut v = install(conn, slug, root)?;
-    let extracted = v.pointer("/config/method").and_then(Value::as_str) == Some("extract_zip");
+    let extracted = matches!(v.pointer("/config/method").and_then(Value::as_str), Some("extract_zip") | Some("extract_tar"));
     if let (true, Some((id, path, _, _))) = (extracted, dl) {
         match download::remove(conn, downloads_dir, id, true) {
             Ok(()) => {
@@ -454,6 +792,8 @@ fn list_where(conn: &Connection, w: &str, p: impl rusqlite::Params) -> Result<Ve
             "releaseTag": tag,
             "latestTag": latest,
             "updateAvailable": matches!((&tag, &latest), (Some(a), Some(b)) if a != b),
+            // Imported from another folder: the installed version is not known.
+            "versionUnknown": tag.is_none(),
             "installDir": r.get::<_, String>(3)?,
             "executablePath": r.get::<_, Option<String>>(4)?,
             "state": r.get::<_, String>(5)?,
@@ -483,8 +823,12 @@ fn row(conn: &Connection, id: i64) -> Result<(String, String, Option<String>, Va
 /// salvo en los instalados con un instalador externo, donde lo elige el usuario.
 pub fn set_executable(conn: &Connection, id: i64, exe: &Path) -> Result<Value> {
     let (_, dir, _, mut config) = row(conn, id)?;
-    if !exe.is_file() || !exe.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) {
-        return Err(Error::Invalid(crate::i18n::tr("elige un archivo .exe que exista", "choose an existing .exe file").into()));
+    if !exe.is_file() || exe_kind(exe).is_none() {
+        return Err(Error::Invalid(if crate::platform::is_linux() {
+            crate::i18n::tr("elige un AppImage, un binario, un script .sh o un .exe que exista", "choose an existing AppImage, binary, .sh script or .exe")
+        } else {
+            crate::i18n::tr("elige un archivo .exe que exista", "choose an existing .exe file")
+        }.into()));
     }
     let external = matches!(config["method"].as_str(), Some("installer") | Some("manual"));
     if !external && !is_inside(exe, Path::new(&dir)) {

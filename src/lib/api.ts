@@ -4,7 +4,7 @@
 // las funciones en vivo (releases, escáner, token) solo existen en la app.
 
 import type { DiscordPresence,
-  Approval, Automation, CandidateList, DownloadItem, DownloadProgress, InstallPlan, Installation, UserFileCheck, ProjectReleases, UpdatePlan, DiscoverFilter, DiscoverResult, GameDetail, Home, JobFinished, JobProgress,
+  Approval, Automation, CandidateList, DownloadItem, DownloadProgress, ImportCandidate, ImportMode, ImportPreview, InstallPlan, Installation, UserFileCheck, ProjectReleases, UpdatePlan, DiscoverFilter, DiscoverResult, GameDetail, Home, JobFinished, JobProgress,
   Platform, Project, RefreshResult, ReleasesStatus, Summary, UpdateEvent,
 } from './types'
 
@@ -89,6 +89,9 @@ export const api = {
   openInstallFolder: (id: number) => call<void>('installation_open_folder', { id }),
   runInstaller: (id: number) => call<void>('installation_run_installer', { id }),
   uninstall: (id: number, deleteFiles: boolean) => call<void>('installation_uninstall', { id, deleteFiles }),
+  importPreview: (path: string) => call<ImportPreview>('installation_import_preview', { path }),
+  importTarget: (slug: string) => call<ImportCandidate>('installation_import_target', { slug }),
+  importFolder: (request: { source: string; project: string; mode: ImportMode; executable: string | null }) => call<Installation & { leftover: string | null }>('installation_import', { request }),
   checkUserFile: (slug: string, key: string, path: string, installation?: number) => call<UserFileCheck>('user_file_check', { slug, key, path, installation }),
 
   updatePlan: (id: number) => call<UpdatePlan>('update_plan', { id }),
@@ -99,6 +102,30 @@ export const api = {
   onboardingDone: () => call<boolean>('onboarding_done'),
   setOnboarding: (done: boolean) => call<void>('onboarding_set', { done }),
   isPortable: () => call<boolean>('is_portable'),
+  protonStatus: () => call<import('./types').ProtonStatus>('proton_status'),
+  protonSet: (choice: string | null) => call<import('./types').ProtonStatus>('proton_set', { choice }),
+  setInstallationProton: (id: number, choice: string | null) => call<Installation>('installation_set_proton', { id, choice }),
+  openPrefix: (id: number) => call<void>('installation_open_prefix', { id }),
+  steamStatus: () => call<{ supported: boolean; steamFound: boolean; users: number; running: boolean; gameMode: boolean; appImage: boolean }>('steam_status'),
+  steamAdd: (installation: number | null, restart: boolean) => call<{ id: number; name: string; users: number; restarted: boolean; appImage: boolean }>('steam_add', { installation, restart }),
+  deckDiscover: () => call<import('./types').DeckFound[]>('deck_discover'),
+  deckPair: (host: string, code: string) => call<{ id: string; name: string; host: string }>('deck_pair', { host, code }),
+  decksList: () => call<import('./types').LinkedDevice[]>('decks_list'),
+  deckForget: (id: string) => call<import('./types').LinkedDevice[]>('deck_forget', { id }),
+  deckSendPlan: (installation: number) => call<{ files: number; bytes: number; assetOs: string; executable: string }>('deck_send_plan', { installation }),
+  deckSend: (installation: number, deck: string) => call<{ deck: string; result: { installation: number; steam: string } | null }>('deck_send', { installation, deck }),
+  receiverStatus: () => call<import('./types').ReceiverStatus>('receiver_status'),
+  receiverSet: (enabled: boolean) => call<import('./types').ReceiverStatus>('receiver_set', { enabled }),
+  receiverPairStart: () => call<import('./types').ReceiverStatus>('receiver_pair_start'),
+  receiverPairStop: () => call<import('./types').ReceiverStatus>('receiver_pair_stop'),
+  receiverForget: (id: string) => call<import('./types').ReceiverStatus>('receiver_forget', { id }),
+  savesInfo: (installation: number) => call<import('./types').SavesInfo>('saves_info', { installation }),
+  savesSettings: () => call<import('./types').SavesSettings>('saves_settings'),
+  savesSetEnabled: (enabled: boolean) => call<import('./types').SavesSettings>('saves_set_enabled', { enabled }),
+  savesSyncNow: (project: string | null, keep: 'pc' | 'deck' | null) => call<import('./types').SavesReport>('saves_sync_now', { project, keep }),
+  setSavesPath: (id: number, path: string | null) => call<import('./types').SavesInfo>('installation_set_saves_path', { id, path }),
+  openSavesFolder: (installation: number, backups: boolean) => call<void>('saves_open_folder', { installation, backups }),
+  platformInfo: () => call<import('./platform').PlatformInfo>('platform_info'),
 
   logReport: (error?: string) => call<string>('log_report', { error }),
   openLogFolder: () => call<void>('log_open_folder'),
@@ -154,6 +181,33 @@ export async function onDownloadFallback(fn: (e: DownloadFallback) => void): Pro
   if (!isTauri) return () => {}
   const { listen } = await import('@tauri-apps/api/event')
   return listen<DownloadFallback>('download-fallback', (e) => fn(e.payload))
+}
+
+/** What the Steam Deck is receiving (Deck side), or a PC that was just linked. */
+export interface DeckReceive { phase: 'started' | 'progress' | 'done' | 'error' | 'linked'; title?: string; from?: string; name?: string; done: number; total: number; installation?: number; steam?: string; error?: string }
+
+export async function onDeckEvents(fn: (e: DeckReceive) => void): Promise<() => void> {
+  if (!isTauri) return () => {}
+  const { listen } = await import('@tauri-apps/api/event')
+  const a = await listen<DeckReceive>('deck-receive', (e) => fn(e.payload))
+  const b = await listen<{ name: string }>('deck-linked', (e) => fn({ phase: 'linked', name: e.payload.name, done: 0, total: 0 }))
+  return () => { a(); b() }
+}
+
+/** Progress of a game being sent to the Steam Deck (PC side). */
+export async function onDeckSend(installation: number, fn: (done: number, total: number) => void): Promise<() => void> {
+  if (!isTauri) return () => {}
+  const { listen } = await import('@tauri-apps/api/event')
+  return listen<{ installation: number; done: number; total: number }>('deck-send-progress', (e) => { if (e.payload.installation === installation) fn(e.payload.done, e.payload.total) })
+}
+
+/** Saves were synced with the Steam Deck (PC) or received from the PC (Deck). */
+export async function onSavesSynced(fn: () => void): Promise<() => void> {
+  if (!isTauri) return () => {}
+  const { listen } = await import('@tauri-apps/api/event')
+  const a = await listen('saves-synced', () => fn())
+  const b = await listen('saves-received', () => fn())
+  return () => { a(); b() }
 }
 
 /** Selector de archivos o carpetas del sistema (solo en la app de escritorio). */

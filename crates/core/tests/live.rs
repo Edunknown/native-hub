@@ -238,7 +238,9 @@ fn selector_de_releases_y_archivos() {
     let rels = r["releases"].as_array().unwrap();
     assert_eq!(rels.len(), 2);
     let a = rels[0]["assets"].as_array().unwrap();
-    assert_eq!(a.iter().find(|x| x["recommended"] == true).unwrap()["name"], "fefw-recomp-0.4.1-win64.zip");
+    // On Linux the native build is recommended; elsewhere the Windows one.
+    let rec = if cfg!(target_os = "linux") { a[0]["name"].as_str().unwrap() } else { "fefw-recomp-0.4.1-win64.zip" };
+    assert_eq!(a.iter().find(|x| x["recommended"] == true).unwrap()["name"], rec);
     assert_eq!(a[0]["os"], "linux");
     assert_eq!(a[1]["os"], "debug");
 
