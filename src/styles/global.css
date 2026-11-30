@@ -552,7 +552,10 @@ button.row:hover .game { color: var(--accent-ink); }
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13.5px; align-self: flex-start; }
 .back:hover { color: var(--fg); }
 .game { display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; gap: 44px; align-items: start; }
-.game-cover { position: sticky; top: 0; }
+.game-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; }
+.cover-links { display: flex; gap: 16px; }
+.cover-links .link { font-size: 12.5px; }
+.game-side .note-line { font-size: 12.5px; color: var(--muted); }
 .game-main { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
 .game-kicker { color: var(--muted); font-size: 13px; margin-bottom: -12px; }
 .game-title { font-size: 34px; line-height: 1.12; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
@@ -606,7 +609,7 @@ button.row:hover .game { color: var(--accent-ink); }
 @media (max-width: 1240px) {
   .game { grid-template-columns: 200px minmax(0, 1fr); gap: 36px; }
   .game-facts { grid-column: 2; }
-  .game-cover { position: static; }
+  .game-side { position: static; }
 }
 @media (max-width: 1100px) {
   .job { display: none; }
@@ -622,6 +625,6 @@ button.row:hover .game { color: var(--accent-ink); }
   .wordmark { display: none; }
   .search { width: auto; flex: 1; }
   .game { grid-template-columns: minmax(0, 1fr); }
-  .game-cover { max-width: 200px; }
+  .game-side { max-width: 200px; }
   .game-facts { grid-column: auto; }
 }

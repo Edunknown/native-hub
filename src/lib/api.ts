@@ -47,6 +47,8 @@ export const api = {
 
   coversCacheSize: () => call<number>('covers_cache_size'),
   coversClearCache: () => call<void>('covers_clear_cache'),
+  setGameCover: (slug: string, path: string) => call<GameDetail>('game_cover_set', { slug, path }),
+  resetGameCover: (slug: string) => call<GameDetail>('game_cover_reset', { slug }),
 
   releasesStatus: () => call<ReleasesStatus>('releases_status'),
   refreshProject: (slug: string) => call<RefreshResult>('refresh_project', { slug }),

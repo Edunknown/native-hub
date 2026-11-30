@@ -17,7 +17,15 @@ fn project_data(row: &Row) -> rusqlite::Result<Value> {
     Ok(v)
 }
 
-const COVER: &str = "(SELECT cover FROM games WHERE games.slug = projects.game) AS cover";
+/// Portada que se muestra de un juego: la propia del usuario si la ha puesto, si no la de IGDB.
+/// `g` es el alias de la tabla `games` en la consulta.
+pub const EFFECTIVE_COVER: &str = "COALESCE((SELECT image FROM custom_covers cc WHERE cc.game = g.slug), g.cover)";
+
+const COVER: &str = "(SELECT COALESCE((SELECT image FROM custom_covers cc WHERE cc.game = g.slug), g.cover) FROM games g WHERE g.slug = projects.game) AS cover";
+
+/// Columnas que lee `game_json`.
+const GAME_SELECT: &str = "SELECT g.slug, g.title, g.platform, g.year, cc.image AS custom_cover,
+    COALESCE(cc.image, g.cover) AS cover FROM games g LEFT JOIN custom_covers cc ON cc.game = g.slug";
 
 fn game_json(row: &Row) -> rusqlite::Result<Value> {
     Ok(json!({
@@ -26,6 +34,7 @@ fn game_json(row: &Row) -> rusqlite::Result<Value> {
         "platform": row.get::<_, String>("platform")?,
         "year": row.get::<_, Option<i64>>("year")?,
         "cover": row.get::<_, Option<String>>("cover")?,
+        "customCover": row.get::<_, Option<String>>("custom_cover")?.is_some(),
     }))
 }
 
@@ -86,7 +95,11 @@ pub fn platforms(conn: &Connection) -> Result<Vec<Value>> {
 /// Un juego con todas sus implementaciones, instalables primero.
 pub fn game(conn: &Connection, slug: &str) -> Result<Value> {
     let game = conn
-        .query_row("SELECT * FROM games WHERE slug = ?1", params![slug], game_json)
+        .query_row(
+            &format!("{GAME_SELECT} WHERE g.slug = ?1"),
+            params![slug],
+            game_json,
+        )
         .optional()?
         .ok_or_else(|| Error::NotFound(crate::t!("juego {slug}", "game {slug}")))?;
     let projects = projects_where(
@@ -96,6 +109,30 @@ pub fn game(conn: &Connection, slug: &str) -> Result<Value> {
         params![slug],
     )?;
     Ok(json!({ "game": game, "projects": projects }))
+}
+
+/// Portada propia que el usuario ha puesto a un juego, si la hay.
+pub fn custom_cover(conn: &Connection, game: &str) -> Result<Option<String>> {
+    Ok(conn.query_row("SELECT image FROM custom_covers WHERE game = ?1", params![game], |r| r.get(0)).optional()?)
+}
+
+/// Pone (`Some`) o quita (`None`) la portada propia de un juego. Devuelve la que tenía antes,
+/// para borrar su archivo.
+pub fn set_custom_cover(conn: &Connection, game: &str, image: Option<&str>) -> Result<Option<String>> {
+    let exists: bool = conn.query_row("SELECT EXISTS(SELECT 1 FROM games WHERE slug = ?1)", params![game], |r| r.get(0))?;
+    if !exists {
+        return Err(Error::NotFound(crate::t!("juego {game}", "game {game}")));
+    }
+    let old = custom_cover(conn, game)?;
+    match image {
+        Some(id) => conn.execute(
+            "INSERT INTO custom_covers (game, image, set_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(game) DO UPDATE SET image = excluded.image, set_at = excluded.set_at",
+            params![game, id, crate::time::now_iso()],
+        )?,
+        None => conn.execute("DELETE FROM custom_covers WHERE game = ?1", params![game])?,
+    };
+    Ok(old)
 }
 
 /// Proyectos de una plataforma agrupados por juego.
@@ -120,12 +157,12 @@ pub fn search(conn: &Connection, q: &str, limit: i64) -> Result<Vec<Value>> {
         ));
     }
     let sql = format!(
-        "SELECT pr.data, g.cover FROM projects pr
+        "SELECT pr.data, {EFFECTIVE_COVER} AS cover FROM projects pr
          JOIN games g ON g.slug = pr.game JOIN platforms pl ON pl.slug = pr.platform
          WHERE {}
          ORDER BY pr.listing = 'library' DESC, COALESCE(pr.stars, 0) DESC LIMIT {}",
         clauses.join(" AND "),
-        limit.clamp(1, 500)
+        limit.clamp(1, 500),
     );
     let mut st = conn.prepare(&sql)?;
     let rows = st.query_map(rusqlite::params_from_iter(terms.iter()), project_data)?;
@@ -195,7 +232,7 @@ pub fn discover(conn: &Connection, f: &DiscoverFilter) -> Result<Value> {
     };
     let total: i64 = conn.query_row(&format!("SELECT COUNT(*) {from} {w}"), rusqlite::params_from_iter(args.iter()), |r| r.get(0))?;
     let limit = if f.limit <= 0 { 100 } else { f.limit.clamp(1, 500) };
-    let mut st = conn.prepare(&format!("SELECT pr.data, g.cover {from} {w} ORDER BY {order} LIMIT {limit} OFFSET {}", f.offset.max(0)))?;
+    let mut st = conn.prepare(&format!("SELECT pr.data, {EFFECTIVE_COVER} AS cover {from} {w} ORDER BY {order} LIMIT {limit} OFFSET {}", f.offset.max(0)))?;
     let items = st.query_map(rusqlite::params_from_iter(args.iter()), project_data)?.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(json!({ "total": total, "items": items }))
 }
@@ -219,7 +256,7 @@ pub fn home(conn: &Connection, featured_game: &str) -> Result<Value> {
 /// Mapa slug → juego, para que la interfaz ponga título a cada proyecto sin pedirlos uno a uno.
 pub fn games_by_slugs(conn: &Connection, slugs: &[String]) -> Result<Vec<Value>> {
     let mut out = Vec::with_capacity(slugs.len());
-    let mut st = conn.prepare("SELECT * FROM games WHERE slug = ?1")?;
+    let mut st = conn.prepare(&format!("{GAME_SELECT} WHERE g.slug = ?1"))?;
     for s in slugs {
         if let Some(g) = st.query_row(params![s], game_json).optional()? {
             out.push(g);
@@ -273,7 +310,7 @@ mod tests {
         let s = summary(&conn).unwrap();
         assert_eq!(s["projectCount"], 3);
         assert_eq!(s["installableCount"], 2);
-        assert_eq!(s["schemaVersion"], 5);
+        assert_eq!(s["schemaVersion"], 6);
     }
 
     #[test]
@@ -305,6 +342,30 @@ mod tests {
         assert_eq!(search(&conn, "pokemon", 10).unwrap()[0]["cover"], Value::Null);
         let r = discover(&conn, &DiscoverFilter { listing: Some("library".into()), limit: 5, ..Default::default() }).unwrap();
         assert_eq!(r["items"][0]["cover"], "co3pah");
+    }
+
+    #[test]
+    fn portada_propia_sustituye_a_la_de_igdb() {
+        let conn = setup();
+        assert_eq!(set_custom_cover(&conn, "mm", Some("nhc0123456789abcdef")).unwrap(), None);
+        let g = game(&conn, "mm").unwrap();
+        assert_eq!(g["game"]["cover"], "nhc0123456789abcdef");
+        assert_eq!(g["game"]["customCover"], true);
+        assert!(g["projects"].as_array().unwrap().iter().all(|p| p["cover"] == "nhc0123456789abcdef"));
+        let r = discover(&conn, &DiscoverFilter { listing: Some("library".into()), limit: 5, ..Default::default() }).unwrap();
+        assert_eq!(r["items"][0]["cover"], "nhc0123456789abcdef");
+        assert_eq!(games_by_slugs(&conn, &["mm".into()]).unwrap()[0]["cover"], "nhc0123456789abcdef");
+        // Al volver a cargar el catálogo se conserva.
+        let mut conn = conn;
+        let mut cat = catalog::parse(FIXTURE).unwrap();
+        cat.generated_at = "2099-01-01T00:00:00Z".into();
+        catalog::import_if_newer(&mut conn, &cat).unwrap();
+        assert_eq!(custom_cover(&conn, "mm").unwrap().as_deref(), Some("nhc0123456789abcdef"));
+        // Quitarla devuelve la de IGDB y dice cuál había.
+        assert_eq!(set_custom_cover(&conn, "mm", None).unwrap().as_deref(), Some("nhc0123456789abcdef"));
+        assert_eq!(game(&conn, "mm").unwrap()["game"]["cover"], "co3pah");
+        assert_eq!(game(&conn, "mm").unwrap()["game"]["customCover"], false);
+        assert!(set_custom_cover(&conn, "no-existe", Some("nhc0123456789abcdef")).is_err());
     }
 
     #[test]

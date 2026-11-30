@@ -117,6 +117,11 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE games ADD COLUMN cover TEXT;
     "#,
+    // v6 · portada propia que el usuario elige para un juego. Va aparte de `games` porque
+    // esa tabla la reescribe el catálogo; sin clave ajena para que sobreviva a sus cambios.
+    r#"
+    CREATE TABLE custom_covers (game TEXT PRIMARY KEY, image TEXT NOT NULL, set_at TEXT NOT NULL);
+    "#,
 ];
 
 pub fn open(path: &Path) -> Result<Connection> {

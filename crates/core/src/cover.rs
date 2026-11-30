@@ -3,6 +3,11 @@
 //! El catálogo solo guarda el `image_id` de IGDB de cada juego. La imagen es pública
 //! (images.igdb.com, sin clave): se descarga la primera vez que se muestra y se guarda en
 //! la carpeta de caché de la app, así que después funciona sin conexión.
+//!
+//! El usuario también puede poner una portada propia a un juego (por ejemplo, uno que no
+//! está en IGDB). Se guarda en `custom/` dentro de la misma carpeta, con un identificador
+//! propio (`nhc` + 16 cifras hexadecimales) que nunca se pide a IGDB, y la tabla
+//! `custom_covers` la asocia al juego. Vaciar la caché no la borra.
 
 use std::fs;
 use std::io::Read;
@@ -33,6 +38,63 @@ fn check(size: &str, image_id: &str) -> Result<()> {
         return Err(Error::Http(crate::t!("portada no válida: {image_id}", "invalid cover: {image_id}")));
     }
     Ok(())
+}
+
+/// Prefijo de las portadas propias. Los image_id de IGDB empiezan por otras letras (co, ar, sc…).
+const CUSTOM_PREFIX: &str = "nhc";
+/// Lado mayor de una portada propia: el doble del tamaño grande de IGDB (264×374).
+const CUSTOM_MAX: (u32, u32) = (528 * 2, 748 * 2);
+/// Una imagen elegida por el usuario puede ser una foto grande, pero no más que esto.
+pub const CUSTOM_MAX_FILE: u64 = 40 * 1024 * 1024;
+
+/// ¿Es una portada propia del usuario (y no un image_id de IGDB)?
+pub fn is_custom(image_id: &str) -> bool {
+    image_id.len() == CUSTOM_PREFIX.len() + 16
+        && image_id.starts_with(CUSTOM_PREFIX)
+        && image_id[CUSTOM_PREFIX.len()..].bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+pub fn custom_path(cache_dir: &Path, image_id: &str) -> PathBuf {
+    cache_dir.join("custom").join(format!("{image_id}.jpg"))
+}
+
+/// Convierte una imagen (JPEG, PNG o WebP) en portada propia: la reduce si es muy grande,
+/// la guarda como JPEG en `custom/` y devuelve su identificador. Cada llamada crea un
+/// identificador nuevo, así la interfaz no muestra la imagen anterior desde su caché.
+pub fn save_custom(cache_dir: &Path, bytes: &[u8]) -> Result<String> {
+    let img = image::load_from_memory(bytes)
+        .map_err(|e| Error::Invalid(crate::t!("no se puede leer la imagen: {e}", "cannot read the image: {e}")))?;
+    let (w, h) = (img.width(), img.height());
+    if w < 16 || h < 16 {
+        return Err(Error::Invalid(crate::i18n::tr("la imagen es demasiado pequeña", "the image is too small").into()));
+    }
+    let img = if w > CUSTOM_MAX.0 || h > CUSTOM_MAX.1 { img.resize(CUSTOM_MAX.0, CUSTOM_MAX.1, image::imageops::FilterType::Lanczos3) } else { img };
+    let mut out = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90)
+        .encode_image(&image::DynamicImage::ImageRgb8(img.to_rgb8()))
+        .map_err(|e| Error::Invalid(e.to_string()))?;
+    let mut r = [0u8; 8];
+    getrandom::fill(&mut r).expect("system random generator");
+    let id = format!("{CUSTOM_PREFIX}{}", r.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    let path = custom_path(cache_dir, &id);
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(io)?;
+    }
+    let tmp = path.with_extension("part");
+    fs::write(&tmp, &out).map_err(io)?;
+    fs::rename(&tmp, &path).map_err(io)?;
+    Ok(id)
+}
+
+/// Borra el archivo de una portada propia. Lo que no es una portada propia no se toca.
+pub fn remove_custom(cache_dir: &Path, image_id: &str) -> Result<()> {
+    if !is_custom(image_id) {
+        return Ok(());
+    }
+    match fs::remove_file(custom_path(cache_dir, image_id)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(io(e)),
+        _ => Ok(()),
+    }
 }
 
 /// Lee la ruta de una petición `cover://localhost/<tamaño>/<image_id>` (o
@@ -96,6 +158,10 @@ impl ImageFetcher for UreqImages {
 /// Devuelve la portada en JPEG: de la caché si está, si no la descarga y la guarda.
 pub fn get(cache_dir: &Path, f: &dyn ImageFetcher, size: &str, image_id: &str) -> Result<Vec<u8>> {
     check(size, image_id)?;
+    // Una portada propia vale para todos los tamaños y nunca se descarga.
+    if is_custom(image_id) {
+        return fs::read(custom_path(cache_dir, image_id)).map_err(io);
+    }
     let path = cache_path(cache_dir, size, image_id);
     if let Ok(bytes) = fs::read(&path) {
         if is_jpeg(&bytes) {
@@ -195,6 +261,31 @@ mod tests {
         assert_eq!(cache_size(dir.path()), 7);
         clear_cache(dir.path()).unwrap();
         assert_eq!(cache_size(dir.path()), 0);
+    }
+
+    #[test]
+    fn portada_propia() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(3000, 4000, image::Rgb([200, 30, 30])))
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        let id = save_custom(dir.path(), &png).unwrap();
+        assert!(is_custom(&id) && valid_image_id(&id), "{id}");
+        assert!(!is_custom("co3pah"));
+        assert_eq!(parse_request_path(&format!("/t_cover_small/{id}")), Some(("t_cover_small", id.clone())));
+        // Se sirve sin descargar nada, en cualquier tamaño, y ya reducida.
+        let f = Fake { calls: AtomicUsize::new(0), body: vec![] };
+        let bytes = get(dir.path(), &f, "t_cover_big_2x", &id).unwrap();
+        assert_eq!(f.calls.load(Ordering::SeqCst), 0);
+        let img = image::load_from_memory(&bytes).unwrap();
+        assert!(img.width() <= 1056 && img.height() <= 1496);
+        // Vaciar la caché no la borra; quitarla sí.
+        clear_cache(dir.path()).unwrap();
+        assert!(custom_path(dir.path(), &id).exists());
+        remove_custom(dir.path(), &id).unwrap();
+        assert!(!custom_path(dir.path(), &id).exists());
+        assert!(save_custom(dir.path(), b"no es una imagen").is_err());
     }
 
     #[test]
