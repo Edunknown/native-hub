@@ -4,6 +4,8 @@
 //   that direction (spatial navigation), scrolling it into view.
 // - A / Enter: press the focused element. B / Escape: back. LB / RB: previous / next section
 //   of the side bar. Y: search. In a list (<select>), left / right change the option.
+// - Mouse back / forward side buttons: the same as B (close what is open, else back) and
+//   forward (redo the last back).
 //
 // Gamepad buttons come from the Rust side (`gamepad` events, Linux) and, where the WebView
 // supports it, from the browser Gamepad API.
@@ -65,9 +67,9 @@ function focus(el: HTMLElement) {
 const typing = (el: Element | null) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
 
 export function GamepadNav() {
-  const { view, go, back, canGoBack } = useNav()
-  const state = useRef({ view, go, back, canGoBack })
-  useEffect(() => { state.current = { view, go, back, canGoBack } })
+  const { view, go, back, forward, canGoBack } = useNav()
+  const state = useRef({ view, go, back, forward, canGoBack })
+  useEffect(() => { state.current = { view, go, back, forward, canGoBack } })
 
   useEffect(() => {
     const padMode = () => { document.documentElement.dataset.input = 'pad' }
@@ -129,6 +131,17 @@ export function GamepadNav() {
       }
     }
     window.addEventListener('keydown', onKey)
+    // Side buttons of the mouse (3 = back, 4 = forward). The default is cancelled so the
+    // WebView does not try to navigate its own page history.
+    const onMouseDown = (e: MouseEvent) => { if (e.button === 3 || e.button === 4) e.preventDefault() }
+    const onMouseUp = (e: MouseEvent) => {
+      if (e.button !== 3 && e.button !== 4) return
+      e.preventDefault()
+      if (e.button === 3) press('b')
+      else state.current.forward()
+    }
+    window.addEventListener('mousedown', onMouseDown)
+    window.addEventListener('mouseup', onMouseUp)
     // The mouse brings the pointer look back.
     const onMouse = () => { delete document.documentElement.dataset.input }
     window.addEventListener('mousemove', onMouse)
@@ -164,6 +177,8 @@ export function GamepadNav() {
       stopped = true
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('mousemove', onMouse)
+      window.removeEventListener('mousedown', onMouseDown)
+      window.removeEventListener('mouseup', onMouseUp)
       unlisten?.()
       cancelAnimationFrame(raf)
     }

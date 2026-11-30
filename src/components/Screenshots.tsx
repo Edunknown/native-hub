@@ -56,8 +56,23 @@ function Viewer({ ids, start, title, onClose }: { ids: string[]; start: number; 
       if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); onClose() }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); go(e.key === 'ArrowRight' ? 1 : -1) }
     }
+    // Botones laterales del ratón: atrás cierra el visor, adelante pasa a la siguiente foto.
+    const onMouse = (e: MouseEvent) => {
+      if (e.button !== 3 && e.button !== 4) return
+      e.preventDefault(); e.stopImmediatePropagation()
+      if (e.type !== 'mouseup') return
+      if (e.button === 3) onClose()
+      else if (ids.length > 1) go(1)
+    }
     window.addEventListener('keydown', onKey, true)
-    return () => { window.removeEventListener('keydown', onKey, true); prev?.focus({ preventScroll: true }) }
+    window.addEventListener('mousedown', onMouse, true)
+    window.addEventListener('mouseup', onMouse, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('mousedown', onMouse, true)
+      window.removeEventListener('mouseup', onMouse, true)
+      prev?.focus({ preventScroll: true })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
