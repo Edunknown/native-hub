@@ -13,6 +13,7 @@ import { InstalledFacts, InstalledOptions, Pending, PlayActions } from '../compo
 import { UpdatePanel } from '../components/UpdatePanel'
 import { ErrorNote } from '../components/ErrorNote'
 import { Screenshots } from '../components/Screenshots'
+import { RichText } from '../components/RichText'
 import { api, isTauri, openExternal, pickPath } from '../lib/api'
 import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, requirementsOf, summaryOf } from '../lib/format'
 import type { GameDetail } from '../lib/types'
@@ -145,12 +146,12 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
             : selected && (
               <>
                 {selected && <Notes project={selected} platform={selected.platform} />}
-                {req && <div className="need"><p className="label">{tr('Necesitas', 'You need')}</p><p>{req}</p></div>}
+                {req && <div className="need"><p className="label">{tr('Necesitas', 'You need')}</p><RichText text={req} leadBold={false} /></div>}
                 {!selected.release && selected.listing !== 'library' && <p className="muted">{tr('Este proyecto todavía no ha publicado una versión que se pueda descargar.', 'This project has not published a downloadable version yet.')}</p>}
               </>
             )}
 
-          {summary && <div className="about"><p className="label">{tr('Sobre este proyecto', 'About this project')}</p><p>{summary}</p></div>}
+          {summary && <div className="about"><p className="label">{tr('Sobre este proyecto', 'About this project')}</p><RichText text={summary} /></div>}
         </div>
 
         {selected && (
