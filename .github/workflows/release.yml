@@ -140,7 +140,8 @@ jobs:
           NATIVE HUB does not include or download ROMs, ISOs, BIOS, firmware or keys. The catalog includes data from Recompendium under CC BY-SA 4.0; covers come from IGDB.
           "@
           $body | Set-Content -NoNewline notes.md
-          gh release edit $env:TAG --notes-file notes.md
+          # A draft left by an earlier, cancelled run keeps its old commit: point it at this one.
+          gh release edit $env:TAG --notes-file notes.md --target $env:COMMIT
           "Draft ready: review it at https://github.com/${{ github.repository }}/releases" >> $env:GITHUB_STEP_SUMMARY
 
   # Linux AppImage (Steam Deck and Linux PCs). Runs after the Windows job so that both
