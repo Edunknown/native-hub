@@ -145,7 +145,7 @@ Object.assign(handlers, {
   // ?deck previews the Steam Deck screens.
   platform_info: () => { const deck = new URLSearchParams(location.search).has('deck'); return { os: deck || /linux/i.test(navigator.userAgent) ? 'linux' : 'windows', steamDeck: deck, gameMode: false } },
   install_plan: desktopOnly, install_project: desktopOnly, install_root_set: desktopOnly, installation_set_exe: desktopOnly, installation_launch: desktopOnly, games_running: () => [], discord_get: desktopOnly, discord_set: desktopOnly,
-  installation_open_folder: desktopOnly, installation_run_installer: desktopOnly, installation_uninstall: desktopOnly, user_file_check: desktopOnly, user_files_list: () => [],
+  installation_open_folder: desktopOnly, installation_run_installer: desktopOnly, installation_installer_is_game: desktopOnly, installation_uninstall: desktopOnly, user_file_check: desktopOnly, user_files_list: () => [],
   download_start: desktopOnly, project_releases: desktopOnly, download_asset: desktopOnly, download_pause: desktopOnly, download_resume: desktopOnly, download_cancel: desktopOnly, download_remove: desktopOnly, download_reveal: desktopOnly,
   approve_candidate: desktopOnly, sync_recompendium: desktopOnly, approve_suggested: desktopOnly, approve_all_suggested: desktopOnly, automation_get: desktopOnly, automation_set: desktopOnly, log_report: desktopOnly, log_open_folder: desktopOnly, log_client_error: desktopOnly, catalog_remote_check: desktopOnly, reject_candidate: desktopOnly, set_github_token: desktopOnly, clear_github_token: desktopOnly,
 })

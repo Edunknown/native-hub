@@ -90,6 +90,7 @@ export const api = {
   setDiscord: (enabled: boolean, appId: string | null) => call<DiscordPresence>('discord_set', { enabled, appId }),
   openInstallFolder: (id: number) => call<void>('installation_open_folder', { id }),
   runInstaller: (id: number) => call<void>('installation_run_installer', { id }),
+  installerIsGame: (id: number) => call<Installation>('installation_installer_is_game', { id }),
   uninstall: (id: number, deleteFiles: boolean) => call<void>('installation_uninstall', { id, deleteFiles }),
   importPreview: (path: string) => call<ImportPreview>('installation_import_preview', { path }),
   importTarget: (slug: string) => call<ImportCandidate>('installation_import_target', { slug }),
@@ -170,7 +171,7 @@ export async function onDownloads(progress: (p: DownloadProgress) => void, finis
 }
 
 /** A downloaded ZIP is being installed on its own, or has finished installing. */
-export interface AutoInstall { slug: string; phase: 'started' | 'done' | 'failed'; state?: string; zipRemoved?: boolean; error?: string }
+export interface AutoInstall { slug: string; phase: 'started' | 'done' | 'failed'; archive?: boolean; state?: string; zipRemoved?: boolean; error?: string }
 /** The .exe failed to download and the ZIP of the same release was queued instead. */
 export interface DownloadFallback { slug: string; from: number; to: number; name: string }
 

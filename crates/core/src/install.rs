@@ -766,6 +766,38 @@ pub fn install_and_clean(conn: &Connection, slug: &str, root: &Path, downloads_d
     Ok(v)
 }
 
+/// Projects with a finished download that never reached the Library: not installed, the file
+/// is still on disk, and the user has not removed the game from the Library since it was
+/// downloaded (so «Quitar de la biblioteca» is respected). Most recent first.
+pub fn downloaded_not_installed(conn: &Connection) -> Result<Vec<String>> {
+    let mut st = conn.prepare(
+        "SELECT d.project, d.dest_path, COALESCE(d.finished_at, '') FROM downloads d
+         WHERE d.state = 'done'
+           AND d.id = (SELECT d2.id FROM downloads d2 WHERE d2.project = d.project AND d2.state = 'done'
+                       ORDER BY d2.finished_at DESC, d2.id DESC LIMIT 1)
+           AND NOT EXISTS (SELECT 1 FROM installations i WHERE i.project = d.project)
+           AND EXISTS (SELECT 1 FROM projects p WHERE p.slug = d.project)
+         ORDER BY d.finished_at DESC, d.id DESC",
+    )?;
+    let rows: Vec<(String, String, String)> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
+    let mut out = Vec::new();
+    for (slug, path, finished) in rows {
+        if !Path::new(&path).is_file() {
+            continue;
+        }
+        // audit_log.at is «YYYY-MM-DD HH:MM:SS» (UTC); finished_at is ISO with T and Z.
+        let since = finished.replace('T', " ").trim_end_matches('Z').chars().take(19).collect::<String>();
+        let removed = conn
+            .query_row("SELECT 1 FROM audit_log WHERE action = 'uninstall' AND subject = ?1 AND at >= ?2", params![slug, since], |_| Ok(()))
+            .optional()?
+            .is_some();
+        if !removed {
+            out.push(slug);
+        }
+    }
+    Ok(out)
+}
+
 pub fn get(conn: &Connection, id: i64) -> Result<Value> {
     list_where(conn, "WHERE i.id = ?1", params![id])?.into_iter().next().ok_or_else(|| Error::NotFound(crate::t!("instalación {id}", "installation {id}")))
 }
@@ -869,6 +901,29 @@ pub fn installer_path(conn: &Connection, id: i64) -> Result<PathBuf> {
     let (_, _, _, config) = row(conn, id)?;
     let p = config["installerPath"].as_str().ok_or_else(|| Error::Invalid(crate::i18n::tr("esta instalación no usa instalador", "this installation does not use an installer").into()))?;
     Ok(PathBuf::from(p))
+}
+
+/// The file was detected as an installer (by its name) but the user says it is the game itself:
+/// copy it into the game folder and use it as the executable. Nothing is run.
+pub fn installer_is_game(conn: &Connection, id: i64) -> Result<Value> {
+    let (_, dir, _, mut config) = row(conn, id)?;
+    let from = installer_path(conn, id)?;
+    if !from.is_file() {
+        return Err(Error::Invalid(crate::i18n::tr("el archivo descargado ya no está en disco; vuelve a descargarlo", "the downloaded file is no longer on disk; download it again").into()));
+    }
+    let name = from.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let dir = PathBuf::from(dir);
+    fs::create_dir_all(&dir).map_err(|e| Error::Invalid(crate::t!("no se puede crear la carpeta: {e}", "cannot create the folder: {e}")))?;
+    let exe = copy_portable(&from, &name, &dir)?;
+    config["method"] = json!(Method::CopyExe);
+    config["pending"] = Value::Null;
+    config["installerPath"] = Value::Null;
+    config["candidates"] = json!([exe.to_string_lossy()]);
+    conn.execute(
+        "UPDATE installations SET executable_path = ?2, state = 'ready', config = ?3 WHERE id = ?1",
+        params![id, exe.to_string_lossy(), config.to_string()],
+    )?;
+    get(conn, id)
 }
 
 /// Desinstala: borra la carpeta del juego (solo si está dentro de `root`) y la fila.
