@@ -57,12 +57,12 @@ function RescanButton({ onResult }: { onResult: (r: RescanResult | null, err: st
     setBusy(true)
     onResult(null, null)
     try {
-      const r = await task({ title: tr('Buscando juegos', 'Looking for games'), steps: [tr('Revisando la carpeta de juegos', 'Checking the games folder'), tr('Añadiendo los que faltan', 'Adding the missing ones')], minMs: 900 }, () => api.rescan())
+      const r = await task({ title: tr('Buscando juegos', 'Looking for games'), steps: [tr('Revisando la carpeta de juegos', 'Checking the games folder'), tr('Revisando lo descargado', 'Checking your downloads'), tr('Añadiendo los que faltan', 'Adding the missing ones')], minMs: 900 }, () => api.rescan())
       if (r.added.length > 0) lib.reload()
       onResult(r, null)
     } catch (e) { onResult(null, String(e)) } finally { setBusy(false) }
   }
-  return <button type="button" className="link strong" disabled={busy} onClick={start} title={tr('Busca en la carpeta de juegos los que aún no están en la biblioteca', 'Looks in the games folder for games not yet in the library')}>{tr('Actualizar', 'Refresh')}</button>
+  return <button type="button" className="link strong" disabled={busy} onClick={start} title={tr('Busca en la carpeta de juegos y en Descargas los que aún no están en la biblioteca', 'Looks in the games folder and in Downloads for games not yet in the library')}>{tr('Actualizar', 'Refresh')}</button>
 }
 
 function RescanNote({ result, onImport, onClose }: { result: RescanResult; onImport: (path: string) => void; onClose: () => void }) {
@@ -70,7 +70,7 @@ function RescanNote({ result, onImport, onClose }: { result: RescanResult; onImp
   const nothing = added.length === 0 && unknown.length === 0 && failed.length === 0
   return (
     <div className="rescan-note">
-      {nothing && <p className="muted">{tr('No hay juegos nuevos en la carpeta de juegos.', 'No new games in the games folder.')}</p>}
+      {nothing && <p className="muted">{tr('No hay juegos nuevos en la carpeta de juegos ni en Descargas.', 'No new games in the games folder or in Downloads.')}</p>}
       {added.length > 0 && (
         <p className="yes">{added.length === 1 ? tr('Añadido a la biblioteca:', 'Added to the library:') : tr('Añadidos a la biblioteca:', 'Added to the library:')} {added.map((a) => a.title).join(', ')}</p>
       )}

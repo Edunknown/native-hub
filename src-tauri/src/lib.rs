@@ -536,12 +536,12 @@ fn ensure_download_worker(app: &AppHandle) {
 
 enum AfterDownload {
     Nothing,
-    /// A ZIP finished for a project that is not installed yet: extract it now.
+    /// A file finished for a project that is not installed yet: install it now.
     Install(String),
 }
 
-/// What to do when a download ends. A finished ZIP is installed straight away (and deleted
-/// once it is extracted). When an .exe, installer or other non-ZIP file fails (antivirus,
+/// What to do when a download ends. A finished file is installed straight away (a ZIP is
+/// deleted once it is extracted). When an .exe, installer or other non-ZIP file fails (antivirus,
 /// browser-style blocks, broken link), the Windows ZIP of the same official release is
 /// queued instead, if the release has one.
 fn after_download(app: &AppHandle, conn: &rusqlite::Connection, id: i64, state: &str) -> AfterDownload {
@@ -559,8 +559,12 @@ fn after_download(app: &AppHandle, conn: &rusqlite::Connection, id: i64, state: 
     }
     let is_zip = name.to_lowercase().ends_with(".zip");
     match state {
-        "done" if is_zip => {
-            let _ = app.emit("auto-install", json!({ "slug": slug, "phase": "started" }));
+        // Every finished file goes to the Library: a ZIP or tar is extracted, a portable .exe
+        // or AppImage is copied into its folder, and an installer is registered (never run)
+        // so the Library can offer to open it.
+        "done" => {
+            let archive = install::method_for(&name).is_archive();
+            let _ = app.emit("auto-install", json!({ "slug": slug, "phase": "started", "archive": archive }));
             AfterDownload::Install(slug)
         }
         "failed" if !is_zip && !tag.is_empty() => {
@@ -1112,6 +1116,12 @@ fn installation_open_folder(s: State<AppState>, id: i64) -> Result<()> {
     tauri_plugin_opener::open_path(&dir, None::<&str>).map_err(|e| Error::Invalid(e.to_string()))
 }
 
+/// The «installer» is really the game: copy it into its folder and use it as the executable.
+#[tauri::command]
+fn installation_installer_is_game(s: State<AppState>, id: i64) -> Result<Value> {
+    s.with(|c| install::installer_is_game(c, id))
+}
+
 #[tauri::command]
 fn installation_run_installer(s: State<AppState>, id: i64) -> Result<()> {
     // Solo se llega aquí cuando el usuario lo confirma en la interfaz.
@@ -1166,7 +1176,30 @@ async fn installation_import(app: AppHandle, request: import::Request) -> Result
 /// Busca en la carpeta de juegos lo que no está en la biblioteca y añade lo que se reconoce sin dudas.
 #[tauri::command]
 async fn installation_rescan(app: AppHandle) -> Result<Value> {
-    let r = blocking(app, |_, c, root| import::rescan(c, root)).await;
+    let r = blocking(app, |s, c, root| {
+        let mut v = import::rescan(c, root)?;
+        // Files downloaded with NATIVE HUB that never reached the Library (before this,
+        // only a ZIP was installed on its own; a single .exe stayed in Downloads).
+        for slug in install::downloaded_not_installed(c)? {
+            log::info!("rescan: installing the finished download of {slug}");
+            match install_with_cleanup(s, c, &slug) {
+                Ok(inst) => {
+                    let d = &inst["projectData"];
+                    let title = d["gameTitle"].as_str().or(d["name"].as_str()).unwrap_or(&slug).to_string();
+                    if let Some(a) = v["added"].as_array_mut() {
+                        a.push(json!({"project": slug, "title": title, "path": inst["installDir"], "state": inst["state"]}));
+                    }
+                }
+                Err(e) => {
+                    if let Some(a) = v["failed"].as_array_mut() {
+                        a.push(json!({"path": slug, "error": e.to_string()}));
+                    }
+                }
+            }
+        }
+        Ok(v)
+    })
+    .await;
     match &r {
         Ok(v) => log::info!("rescan: {} added, {} unknown, {} failed", v["added"].as_array().map_or(0, Vec::len), v["unknown"].as_array().map_or(0, Vec::len), v["failed"].as_array().map_or(0, Vec::len)),
         Err(e) => log::error!("rescan: {e}"),
@@ -1600,6 +1633,7 @@ pub fn run() {
             discord_set,
             installation_open_folder,
             installation_run_installer,
+            installation_installer_is_game,
             installation_uninstall,
             user_file_check,
             user_files_list,

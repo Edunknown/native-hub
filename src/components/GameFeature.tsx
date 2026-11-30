@@ -132,8 +132,8 @@ export function DownloadButton({ project, onInstall, onChoose }: { project: Proj
   if (auto?.phase === 'started') {
     return (
       <>
-        <button type="button" className="btn-line" disabled>{tr('Descomprimiendo e instalando…', 'Unpacking and installing…')}</button>
-        <span className="note-line">{tr('El ZIP se descomprime en tu carpeta de juegos y después se borra.', 'The ZIP is unpacked into your games folder and then deleted.')}</span>
+        <button type="button" className="btn-line" disabled>{auto.archive === false ? tr('Instalando…', 'Installing…') : tr('Descomprimiendo e instalando…', 'Unpacking and installing…')}</button>
+        <span className="note-line">{auto.archive === false ? tr('Se añade a tu carpeta de juegos y a la biblioteca. Nada se ejecuta sin que lo pidas.', 'It is added to your games folder and your library. Nothing runs unless you ask.') : tr('El archivo se descomprime en tu carpeta de juegos y después se borra.', 'The archive is unpacked into your games folder and then deleted.')}</span>
       </>
     )
   }

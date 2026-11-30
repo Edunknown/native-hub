@@ -84,6 +84,10 @@ export function Pending({ inst, onChange }: { inst: Installation; onChange: () =
               <button type="button" className="link" onClick={() => setConfirmInstaller(false)}>No</button>
             </span>
           )}
+          <p className="note-line">
+            {tr('¿No es un instalador sino el juego directamente?', 'Not an installer but the game itself?')}{' '}
+            <button type="button" className="link" onClick={() => task({ title: tr('Usando el archivo como juego', 'Using the file as the game'), steps: [tr('Copiándolo a la carpeta del juego', 'Copying it to the game folder'), tr('Guardándolo en la instalación', 'Saving it to the install')], minMs: 1000 }, () => api.installerIsGame(inst.id)).then(onChange, (e) => setErr(String(e)))}>{tr('Usarlo como ejecutable del juego', 'Use it as the game executable')}</button>
+          </p>
         </>
       )}
       <div className="actions">

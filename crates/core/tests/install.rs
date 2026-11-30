@@ -238,3 +238,59 @@ fn elige_el_zip_de_windows_de_una_release() {
     assert_eq!(pick_windows_zip(&assets).unwrap().name, "game-win64.zip");
     assert!(pick_windows_zip(&[a("Game-Setup.exe"), a("game-linux.zip")]).is_none());
 }
+
+#[test]
+fn descargas_terminadas_sin_instalar_se_recuperan() {
+    let (conn, tmp) = setup("game-recomp.exe", "null");
+    let f = tmp.path().join("game-recomp.exe");
+    fs::write(&f, b"MZ").unwrap();
+    // Sin descarga, nada pendiente.
+    assert!(install::downloaded_not_installed(&conn).unwrap().is_empty());
+    conn.execute(
+        "INSERT INTO downloads (project, url, dest_path, bytes_done, state, release_tag, asset_name, finished_at) VALUES ('p', ?1, ?2, 1, 'done', 'v1', 'game-recomp.exe', '2026-11-30T12:00:00Z')",
+        params![URL, f.to_string_lossy()],
+    )
+    .unwrap();
+    assert_eq!(install::downloaded_not_installed(&conn).unwrap(), vec!["p".to_string()]);
+
+    // Un .exe suelto se copia a su carpeta y queda listo en la biblioteca.
+    let root = tmp.path().join("Juegos");
+    let inst = install::install(&conn, "p", &root).unwrap();
+    assert_eq!(inst["state"], "ready");
+    assert_eq!(inst["config"]["method"], "copy_exe");
+    assert!(root.join("p").join("game-recomp.exe").is_file());
+    assert!(install::downloaded_not_installed(&conn).unwrap().is_empty(), "ya está instalado");
+
+    // Quitado de la biblioteca a propósito: no vuelve solo.
+    install::uninstall(&conn, inst["id"].as_i64().unwrap(), &root, false).unwrap();
+    assert!(install::downloaded_not_installed(&conn).unwrap().is_empty());
+
+    // Sin el archivo en disco tampoco.
+    conn.execute("DELETE FROM audit_log", []).unwrap();
+    assert_eq!(install::downloaded_not_installed(&conn).unwrap().len(), 1);
+    fs::remove_file(&f).unwrap();
+    assert!(install::downloaded_not_installed(&conn).unwrap().is_empty());
+}
+
+#[test]
+fn instalador_que_en_realidad_es_el_juego() {
+    let (conn, tmp) = setup("ssrecomp-setup-windows-x86_64.exe", "null");
+    let f = tmp.path().join("ssrecomp-setup-windows-x86_64.exe");
+    fs::write(&f, b"MZ").unwrap();
+    downloaded(&conn, &f);
+    let root = tmp.path().join("Juegos");
+    let inst = install::install(&conn, "p", &root).unwrap();
+    assert_eq!(inst["config"]["pending"], "run_installer");
+    let id = inst["id"].as_i64().unwrap();
+
+    let inst = install::installer_is_game(&conn, id).unwrap();
+    assert_eq!(inst["state"], "ready");
+    assert_eq!(inst["config"]["method"], "copy_exe");
+    assert!(inst["config"]["pending"].is_null());
+    let (target, wd) = install::launch_target(&conn, id).unwrap();
+    assert_eq!(target, root.join("p").join("ssrecomp-setup-windows-x86_64.exe"));
+    assert_eq!(wd, root.join("p"));
+    assert!(f.exists(), "la descarga original no se toca");
+    // Ya no es un instalador.
+    assert!(install::installer_is_game(&conn, id).is_err());
+}
