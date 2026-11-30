@@ -234,6 +234,13 @@ export function Notes({ project, platform }: { project: Project; platform: strin
 }
 
 /** Whether a project can be played here, in plain words. */
+/** Estado del proyecto como insignia (panel de detalles de la ficha). */
+export function StatusBadge({ project: p }: { project: Project }) {
+  if (p.takedown) return <span className="badge is-off"><i />{tr('Retirado', 'Taken down')}</span>
+  if (installableHere(p)) return <span className="badge is-ok"><i />{tr('Se puede jugar', 'Playable')}</span>
+  return <span className="badge is-dev"><i />{tr('En desarrollo', 'In development')}</span>
+}
+
 export function Playable({ project: p }: { project: Project }) {
   if (p.takedown) return <span className="muted">{tr('Retirado', 'Taken down')}</span>
   if (installableHere(p)) return <span className="yes-plain">{tr('Se puede jugar', 'Playable')}</span>
