@@ -12,19 +12,19 @@ import { tr } from '../lib/i18n'
 // Recorrido del bloque en la rejilla 5x5 (columna, fila). Los 8 primeros quedan como píxeles sueltos.
 const PATH: [number, number][] = [[0, 4], [0, 3], [0, 2], [0, 1], [0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [4, 3], [4, 2], [4, 1], [4, 0]]
 const LOOSE = PATH.slice(0, 8)
-const START = 120 // ms
-const MOVE = 120 // ms que tarda en volcar
-const REST = 60 // ms parado tras cada golpe
+const START = 100 // ms
+const MOVE = 100 // ms que tarda en volcar
+const REST = 50 // ms parado tras cada golpe
 const STEP = MOVE + REST
 const STEPS = PATH.length - 1
 const ARRIVE = START + STEPS * STEP - REST // llega arriba a la derecha
-const RISE_AT = ARRIVE + 100
-const RISE = 260 // sube y crece
-const HANG = 50
-const FALL = 140
+const RISE_AT = ARRIVE + 90
+const RISE = 230 // sube y crece
+const HANG = 40
+const FALL = 125
 const IMPACT = RISE_AT + RISE + HANG + FALL // cae sobre el palo
-const SINK = 320 // el palo se hunde y recupera
-const SPLASH_MIN = IMPACT + SINK + 700
+const SINK = 300 // el palo se hunde y recupera
+const SPLASH_MIN = IMPACT + SINK + 650
 const TIP = 'cubic-bezier(.55,0,.85,.45)' // arranca despacio y frena de golpe: pesa
 
 const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
