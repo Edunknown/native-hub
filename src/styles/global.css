@@ -609,10 +609,25 @@ button.row:hover .game { color: var(--accent-ink); }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px var(--pad-x, 40px) 20px;
   animation: nh-fade .15s ease both; opacity: 0;
 }
-.viewer-img { max-width: 100%; max-height: calc(100% - 44px); object-fit: contain; border-radius: 2px; cursor: pointer; }
+.viewer-stage { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.viewer-img { max-width: calc(100% - 128px); max-height: 100%; object-fit: contain; border-radius: 2px; cursor: pointer; }
+/* Al abrir, la foto crece un poco desde el centro; al pasar, entra desde el lado hacia el que se avanza. */
+.viewer-img.is-open { animation: nh-shot-open .26s cubic-bezier(.2, .7, .2, 1) both; }
+.viewer-img.from-right { animation: nh-shot-right .24s cubic-bezier(.2, .7, .2, 1) both; }
+.viewer-img.from-left { animation: nh-shot-left .24s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes nh-shot-open { from { opacity: 0; transform: scale(.94); } }
+@keyframes nh-shot-right { from { opacity: 0; transform: translateX(48px); } }
+@keyframes nh-shot-left { from { opacity: 0; transform: translateX(-48px); } }
+.viewer-arrow {
+  position: absolute; top: 50%; translate: 0 -50%; width: 56px; height: 96px;
+  display: inline-flex; align-items: center; justify-content: center; color: #8E918D; transition: color .15s;
+}
+.viewer-arrow:hover, .viewer-arrow:focus-visible { color: #E8E9E7; }
+.viewer-arrow.prev { left: 0; }
+.viewer-arrow.next { right: 0; }
 .viewer-bar { width: min(100%, 1280px); display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #E8E9E7; font-size: 13px; }
 .viewer-bar .link { color: #E8E9E7; display: inline-flex; align-items: center; }
-.viewer-nav { display: inline-flex; align-items: center; gap: 14px; }
+@media (prefers-reduced-motion: reduce) { .viewer-img { animation: none !important; } }
 .viewer-src { color: #8E918D; font-size: 11.5px; }
 
 .more { display: flex; flex-direction: column; gap: 18px; border-top: 1px solid var(--line); padding-top: 18px; }
