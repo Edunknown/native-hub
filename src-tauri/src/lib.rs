@@ -1116,6 +1116,17 @@ async fn installation_import(app: AppHandle, request: import::Request) -> Result
     r
 }
 
+/// Busca en la carpeta de juegos lo que no está en la biblioteca y añade lo que se reconoce sin dudas.
+#[tauri::command]
+async fn installation_rescan(app: AppHandle) -> Result<Value> {
+    let r = blocking(app, |_, c, root| import::rescan(c, root)).await;
+    match &r {
+        Ok(v) => log::info!("rescan: {} added, {} unknown, {} failed", v["added"].as_array().map_or(0, Vec::len), v["unknown"].as_array().map_or(0, Vec::len), v["failed"].as_array().map_or(0, Vec::len)),
+        Err(e) => log::error!("rescan: {e}"),
+    }
+    r
+}
+
 #[tauri::command]
 fn user_file_check(s: State<AppState>, slug: String, key: String, path: String, installation: Option<i64>) -> Result<Value> {
     s.with(|c| {
@@ -1548,6 +1559,7 @@ pub fn run() {
             update_rollback,
             update_discard,
             installation_import_preview,
+            installation_rescan,
             installation_import_target,
             installation_import,
         ])
