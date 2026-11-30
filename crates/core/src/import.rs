@@ -27,8 +27,13 @@ use serde_json::{Value, json};
 use crate::install::{self, find_executables, install_dir_for};
 use crate::{Error, Result, time};
 
-/// Más archivos que esto no parece la carpeta de un juego: se rechaza para no mover media unidad.
-const MAX_FILES: usize = 250_000;
+/// A partir de aquí la carpeta es «grande»: solo se acepta si tiene un ejecutable en su raíz.
+/// Hay recomps reales que pasan de esta cifra (p. ej. fefw-recomp: volcado del juego,
+/// caché de shaders y un compilador incluidos), pero una carpeta con varios juegos
+/// dentro no suele tener un .exe arriba del todo.
+const BIG_FILES: usize = 250_000;
+/// Tope absoluto: más que esto no es la carpeta de un juego (y recorrerla tardaría demasiado).
+const MAX_FILES: usize = 2_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -111,6 +116,28 @@ fn scan(dir: &Path) -> Scan {
         }
     }
     s
+}
+
+/// ¿Hay un ejecutable directamente en la raíz de la carpeta (no en subcarpetas)?
+fn exe_at_top(dir: &Path, exes: &[PathBuf]) -> bool {
+    exes.iter().any(|p| p.strip_prefix(dir).is_ok_and(|r| r.components().count() == 1))
+}
+
+/// Motivo para rechazar la carpeta por tamaño, si lo hay.
+fn size_problem(files: usize, too_many: bool, top_exe: bool) -> Option<String> {
+    if too_many || files > MAX_FILES {
+        return Some(crate::i18n::tr(
+            "la carpeta tiene más de 2 millones de archivos: no parece la de un juego",
+            "the folder has more than 2 million files: it does not look like a game's folder",
+        ).into());
+    }
+    if files > BIG_FILES && !top_exe {
+        return Some(crate::i18n::tr(
+            "la carpeta tiene muchísimos archivos y ningún ejecutable en su raíz: parece que contiene varios juegos u otras cosas. Elige la carpeta concreta del juego",
+            "the folder has a huge number of files and no executable at its top level: it seems to hold several games or other things. Choose the game's own folder",
+        ).into());
+    }
+    None
 }
 
 /// ¿Origen y destino en la misma unidad? Entonces mover es un renombrado.
@@ -291,8 +318,14 @@ pub fn preview(conn: &Connection, source: &Path, root: &Path) -> Result<Value> {
         exes: exes.iter().filter_map(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).collect(),
     };
     let mut warnings: Vec<String> = Vec::new();
-    if sc.too_many {
-        warnings.push(crate::t!("tiene más de {MAX_FILES} archivos: no parece la carpeta de un solo juego", "it has more than {MAX_FILES} files: it does not look like a single game's folder"));
+    let size = size_problem(sc.files, sc.too_many, exe_at_top(source, &exes));
+    if let Some(w) = &size {
+        warnings.push(w.clone());
+    } else if sc.files > BIG_FILES {
+        warnings.push(crate::i18n::tr(
+            "tiene muchísimos archivos: si la mueves a otra unidad o la copias, tardará un buen rato",
+            "it has a huge number of files: moving it to another drive or copying it will take a while",
+        ).into());
     }
     if sc.links > 0 {
         warnings.push(crate::i18n::tr("contiene accesos directos o enlaces simbólicos: solo se puede mover si está en la misma unidad", "it contains symbolic links: it can only be moved within the same drive").into());
@@ -312,7 +345,7 @@ pub fn preview(conn: &Connection, source: &Path, root: &Path) -> Result<Value> {
         "folderName": source.file_name().map(|n| n.to_string_lossy().to_string()),
         "files": sc.files,
         "bytes": sc.bytes,
-        "tooMany": sc.too_many,
+        "tooMany": size.is_some(),
         "links": sc.links,
         "executables": exes.iter().take(20).map(rel).collect::<Vec<_>>(),
         "sameVolume": same_volume(source, root),
@@ -486,8 +519,8 @@ pub fn import(conn: &Connection, req: &Request, root: &Path) -> Result<Value> {
     if sc.files == 0 {
         return Err(Error::Invalid(crate::i18n::tr("la carpeta está vacía", "the folder is empty").into()));
     }
-    if sc.too_many {
-        return Err(Error::Invalid(crate::i18n::tr("la carpeta tiene demasiados archivos para ser la de un juego", "the folder has too many files to be a game's folder").into()));
+    if let Some(why) = size_problem(sc.files, sc.too_many, exe_at_top(&src, &find_executables(&src, None))) {
+        return Err(Error::Invalid(why));
     }
 
     let target = install_dir_for(root, &req.project);
@@ -574,5 +607,30 @@ fn mode_name(m: Mode) -> &'static str {
         Mode::Move => "move",
         Mode::Copy => "copy",
         Mode::InPlace => "in_place",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tamano_de_la_carpeta() {
+        // Normal: sin problema, tenga o no ejecutable arriba.
+        assert!(size_problem(5_000, false, false).is_none());
+        // Recomp grande (fefw-recomp: volcado + caché de shaders + compilador) con su .exe en la raíz.
+        assert!(size_problem(400_000, false, true).is_none());
+        // Igual de grande pero sin .exe arriba: parece una carpeta con varios juegos.
+        assert!(size_problem(400_000, false, false).is_some());
+        // Por encima del tope, nunca.
+        assert!(size_problem(MAX_FILES + 1, true, true).is_some());
+    }
+
+    #[test]
+    fn ejecutable_en_la_raiz() {
+        let d = Path::new("/juegos/fefw");
+        assert!(exe_at_top(d, &[d.join("fefw.exe")]));
+        assert!(!exe_at_top(d, &[d.join("bin").join("fefw.exe")]));
+        assert!(!exe_at_top(d, &[]));
     }
 }
