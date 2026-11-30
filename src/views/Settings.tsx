@@ -133,7 +133,7 @@ function DiscordSetting() {
         <p className="note-line">
           {st.playing
             ? <span className="yes">{tr('Discord muestra', 'Discord shows')} «{st.playing}»</span>
-            : st.problem ?? (st.connected ? tr('Conectado a Discord.', 'Connected to Discord.') : tr('Se conectará a Discord al abrir un juego.', 'Connects to Discord when you open a game.'))}
+            : st.problem ?? (st.connected ? tr('Conectado a Discord.', 'Connected to Discord.') : tr('Se conectará a Discord cuando un juego esté en marcha.', 'Connects to Discord when a game is running.'))}
         </p>
       )}
       {!d.builtIn && (
@@ -150,7 +150,7 @@ function DiscordSetting() {
           {!d.appId && <p className="note-line">{tr('Esta versión todavía no trae su propia aplicación de Discord. Crea una en discord.com/developers con el nombre que quieras ver y pega aquí su Application ID.', 'This version does not ship its own Discord application yet. Create one at discord.com/developers with the name you want to see and paste its Application ID here.')}</p>}
         </>
       )}
-      <p className="note-line">{tr('Mientras un juego abierto desde NATIVE HUB siga en marcha, Discord muestra «Jugando a» con su nombre, la portada y el tiempo de juego. Al cerrarlo desaparece. Necesita la app de Discord abierta en este PC; no se envía nada a internet desde NATIVE HUB.', 'While a game opened from NATIVE HUB is running, Discord shows "Playing" with its name, cover and play time. It goes away when you close it. Needs the Discord app open on this PC; NATIVE HUB sends nothing to the internet for this.')}</p>
+      <p className="note-line">{tr('Mientras un juego de tu Biblioteca esté en marcha, lo abras desde NATIVE HUB o desde fuera (un acceso directo, su propio lanzador…), Discord muestra «Jugando a» con su nombre, la portada y el tiempo de juego. Al cerrarlo desaparece. Necesita NATIVE HUB y la app de Discord abiertos en este PC, y en Discord la opción «Compartir tu actividad» activada; no se envía nada a internet desde NATIVE HUB.', 'While a game from your Library is running, whether you opened it from NATIVE HUB or elsewhere (a shortcut, its own launcher…), Discord shows "Playing" with its name, cover and play time. It goes away when you close it. Needs NATIVE HUB and the Discord app open on this PC, and "Share your activity" turned on in Discord; NATIVE HUB sends nothing to the internet for this.')}</p>
       {err && <ErrorNote error={err} />}
     </>
   )

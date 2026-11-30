@@ -1,15 +1,17 @@
-// Discord Rich Presence: while a game opened from NATIVE HUB is running, Discord shows
-// "Playing <game>". Talks to the Discord desktop app over its local IPC pipe
+// Discord Rich Presence: while a game from the Library is running, Discord shows
+// "Playing <game>", whether it was opened from NATIVE HUB or not (a desktop shortcut, its
+// own launcher, Steam…). Talks to the Discord desktop app over its local IPC pipe
 // (\\.\pipe\discord-ipc-0 on Windows); nothing goes over the network from here.
 //
 // A game counts as running while any process whose executable lives in the game's folder
 // is alive. That covers the process we start and anything it starts in turn (many ports
-// open through a small launcher that exits right away).
+// open through a small launcher that exits right away). Games opened outside NATIVE HUB are
+// found by looking every few seconds for a process inside an installed game's folder.
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use discord_rich_presence::activity::{Activity, ActivityType, Assets, StatusDisplayType, Timestamps};
 use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
@@ -31,18 +33,31 @@ const TICK: Duration = Duration::from_secs(5);
 const MISSES_TO_END: u8 = 2;
 /// The activity is sent again every this many checks, which also notices a restarted Discord.
 const RESEND_EVERY: u32 = 12;
+/// How often installed games are looked for among the running processes (games opened
+/// outside NATIVE HUB).
+const SCAN: Duration = Duration::from_secs(15);
 
-pub struct Launch {
+/// An installed game: what Discord shows and the folder its processes run from.
+#[derive(Clone)]
+pub struct Game {
     pub installation: i64,
     pub title: String,
     /// Shown under the title, e.g. "Zelda64Recomp · N64".
     pub subtitle: Option<String>,
     /// IGDB cover image id (e.g. "co3pah").
     pub cover: Option<String>,
-    pub pid: u32,
     /// Folder whose processes belong to the game.
     pub dir: PathBuf,
 }
+
+/// A game NATIVE HUB has just started.
+pub struct Launch {
+    pub game: Game,
+    pub pid: u32,
+}
+
+/// Lists the installed games. Called from the presence thread every [`SCAN`].
+pub type Lister = Box<dyn Fn() -> Vec<Game> + Send>;
 
 enum Msg {
     Launched(Launch),
@@ -68,13 +83,13 @@ pub struct Presence {
 }
 
 impl Presence {
-    pub fn start(app: AppHandle) -> Self {
+    pub fn start(app: AppHandle, list: Lister) -> Self {
         let (tx, rx) = channel();
         let status = Arc::new(Mutex::new(Status::default()));
         let st = status.clone();
         std::thread::Builder::new()
             .name("discord-presence".into())
-            .spawn(move || run(app, rx, st))
+            .spawn(move || run(app, list, rx, st))
             .expect("discord presence thread");
         Presence { tx: Mutex::new(tx), status }
     }
@@ -93,7 +108,9 @@ impl Presence {
 }
 
 struct Session {
-    launch: Launch,
+    game: Game,
+    /// The process NATIVE HUB started, or the first one found in the game's folder.
+    pid: u32,
     /// Lowercased folder prefix with a trailing separator (Windows paths ignore case).
     prefix: String,
     started_ms: i64,
@@ -109,6 +126,14 @@ fn prefix_of(dir: &Path) -> String {
     s
 }
 
+/// A folder too broad to stand for one game (a drive root, or `/home` on Linux): watching it
+/// would take any program for the game.
+fn too_broad(prefix: &str) -> bool {
+    let parts = prefix.split(['/', '\\']).filter(|p| !p.is_empty() && !p.ends_with(':')).count();
+    parts == 0 || (prefix.starts_with('/') && parts < 2)
+}
+
+
 /// `canonicalize` on Windows returns `\\?\C:\...`; process paths come without it.
 fn strip_verbatim(p: &str) -> &str {
     p.strip_prefix(r"\\?\").unwrap_or(p)
@@ -118,33 +143,54 @@ fn now_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 
-/// One look at the process list: counts a miss for each game with none of its processes
-/// alive and drops the games that are over.
-fn check_alive(sys: &mut System, sessions: &mut Vec<Session>) {
+/// Running processes (pid, lowercased executable path without `\\?\\`), NATIVE HUB itself left out.
+fn processes(sys: &mut System) -> Vec<(u32, String)> {
     sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet));
     let me = sysinfo::get_current_pid().ok();
-    let exes: Vec<String> = sys
-        .processes()
+    sys.processes()
         .iter()
         .filter(|(pid, _)| Some(**pid) != me)
-        .filter_map(|(_, p)| p.exe().map(|e| e.to_string_lossy().to_lowercase()))
-        .collect();
+        .filter_map(|(pid, p)| p.exe().map(|e| (pid.as_u32(), strip_verbatim(&e.to_string_lossy()).to_lowercase())))
+        .collect()
+}
+
+/// Counts a miss for each game with none of its processes alive and drops the games that
+/// are over.
+fn check_alive(sys: &System, procs: &[(u32, String)], sessions: &mut Vec<Session>) {
     for s in sessions.iter_mut() {
-        let own = sys.process(Pid::from_u32(s.launch.pid)).is_some();
-        let inside = exes.iter().any(|e| strip_verbatim(e).starts_with(&s.prefix));
+        let own = sys.process(Pid::from_u32(s.pid)).is_some();
+        let inside = procs.iter().any(|(_, e)| e.starts_with(&s.prefix));
         s.misses = if own || inside { 0 } else { s.misses + 1 };
     }
     sessions.retain(|s| {
         let over = s.misses >= MISSES_TO_END;
         if over {
-            log::info!("game closed: installation {}", s.launch.installation);
+            log::info!("game closed: installation {}", s.game.installation);
         }
         !over
     });
 }
 
+/// Starts a session for each installed game that is running without NATIVE HUB having
+/// opened it.
+fn discover(games: Vec<Game>, procs: &[(u32, String)], sessions: &mut Vec<Session>) {
+    for game in games {
+        if sessions.iter().any(|s| s.game.installation == game.installation) {
+            continue;
+        }
+        let prefix = prefix_of(&game.dir);
+        if too_broad(&prefix) {
+            continue;
+        }
+        if let Some((pid, exe)) = procs.iter().find(|(_, e)| e.starts_with(&prefix)) {
+            log::info!("game running outside NATIVE HUB: installation {} ({exe})", game.installation);
+            sessions.push(Session { game, pid: *pid, prefix, started_ms: now_ms(), misses: 0 });
+        }
+    }
+}
+
 fn activity(s: &Session) -> Activity<'_> {
-    let l = &s.launch;
+    let l = &s.game;
     let mut a = Activity::new()
         .details(l.title.as_str())
         .activity_type(ActivityType::Playing)
@@ -161,8 +207,10 @@ fn activity(s: &Session) -> Activity<'_> {
     a
 }
 
-fn run(app: AppHandle, rx: Receiver<Msg>, status: Arc<Mutex<Status>>) {
+fn run(app: AppHandle, list: Lister, rx: Receiver<Msg>, status: Arc<Mutex<Status>>) {
     let mut sys = System::new();
+    // The first look happens a few seconds after start, once the app is up.
+    let mut last_scan = Instant::now() - SCAN + TICK;
     let mut sessions: Vec<Session> = Vec::new();
     let mut enabled = false;
     let mut app_id = String::new();
@@ -173,12 +221,12 @@ fn run(app: AppHandle, rx: Receiver<Msg>, status: Arc<Mutex<Status>>) {
     let mut last_problem: Option<String> = None;
 
     loop {
-        let wait = if sessions.is_empty() { Duration::from_secs(3600) } else { TICK };
+        let wait = if sessions.is_empty() { SCAN.saturating_sub(last_scan.elapsed()).max(Duration::from_millis(100)) } else { TICK };
         match rx.recv_timeout(wait) {
-            Ok(Msg::Launched(l)) => {
-                sessions.retain(|s| s.launch.installation != l.installation);
-                let prefix = prefix_of(&l.dir);
-                sessions.push(Session { launch: l, prefix, started_ms: now_ms(), misses: 0 });
+            Ok(Msg::Launched(Launch { game, pid })) => {
+                sessions.retain(|s| s.game.installation != game.installation);
+                let prefix = prefix_of(&game.dir);
+                sessions.push(Session { game, pid, prefix, started_ms: now_ms(), misses: 0 });
                 shown = None;
             }
             Ok(Msg::Config { enabled: e, app_id: id }) => {
@@ -195,11 +243,17 @@ fn run(app: AppHandle, rx: Receiver<Msg>, status: Arc<Mutex<Status>>) {
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,
         }
-        if !sessions.is_empty() {
-            check_alive(&mut sys, &mut sessions);
+        let scan = last_scan.elapsed() >= SCAN;
+        if !sessions.is_empty() || scan {
+            let procs = processes(&mut sys);
+            check_alive(&sys, &procs, &mut sessions);
+            if scan {
+                last_scan = Instant::now();
+                discover(list(), &procs, &mut sessions);
+            }
         }
 
-        let running: Vec<i64> = sessions.iter().map(|s| s.launch.installation).collect();
+        let running: Vec<i64> = sessions.iter().map(|s| s.game.installation).collect();
         if running != last_running {
             let _ = app.emit("games-running", json!(running));
             last_running = running;
@@ -225,12 +279,12 @@ fn run(app: AppHandle, rx: Receiver<Msg>, status: Arc<Mutex<Status>>) {
                 }
                 if let Some(c) = client.as_mut() {
                     let due = match shown {
-                        Some((id, ticks)) => id != s.launch.installation || ticks >= RESEND_EVERY,
+                        Some((id, ticks)) => id != s.game.installation || ticks >= RESEND_EVERY,
                         None => true,
                     };
                     if due {
                         match c.set_activity(activity(s)) {
-                            Ok(()) => shown = Some((s.launch.installation, 0)),
+                            Ok(()) => shown = Some((s.game.installation, 0)),
                             Err(e) => {
                                 log::warn!("discord set activity: {e}");
                                 let _ = c.close();
@@ -261,7 +315,7 @@ fn run(app: AppHandle, rx: Receiver<Msg>, status: Arc<Mutex<Status>>) {
         }
         let mut st = status.lock().expect("presence status");
         st.connected = client.is_some();
-        st.playing = shown.and_then(|(id, _)| sessions.iter().find(|s| s.launch.installation == id)).map(|s| s.launch.title.clone());
+        st.playing = shown.and_then(|(id, _)| sessions.iter().find(|s| s.game.installation == id)).map(|s| s.game.title.clone());
         st.problem = problem;
         st.running = last_running.clone();
     }
@@ -291,28 +345,85 @@ mod tests {
         assert_eq!(p, p.to_lowercase());
     }
 
-    /// A copy of `sleep` in its own folder stands in for a game.
+    /// Starts a copy of `sleep` in `dir`, which stands in for a game.
+    #[cfg(unix)]
+    fn fake_game(dir: &Path) -> std::process::Child {
+        let exe = dir.join("game");
+        std::fs::copy("/bin/sleep", &exe).unwrap();
+        // Another test forking while the copy is still open makes exec fail with "text file
+        // busy" for a moment.
+        for _ in 0..50 {
+            match std::process::Command::new(&exe).arg("30").spawn() {
+                Ok(child) => return child,
+                Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy => std::thread::sleep(Duration::from_millis(20)),
+                Err(e) => panic!("{e}"),
+            }
+        }
+        panic!("{} stayed busy", exe.display());
+    }
+
     #[cfg(unix)]
     #[test]
     fn tracks_a_game_until_its_processes_end() {
         let dir = std::env::temp_dir().join(format!("nh-presence-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let exe = dir.join("game");
-        std::fs::copy("/bin/sleep", &exe).unwrap();
-        let mut child = std::process::Command::new(&exe).arg("30").spawn().unwrap();
-        let launch = Launch { installation: 1, title: "Game".into(), subtitle: None, cover: None, pid: child.id(), dir: dir.clone() };
-        let mut sessions = vec![Session { prefix: prefix_of(&dir), launch, started_ms: now_ms(), misses: 0 }];
+        let mut child = fake_game(&dir);
+        let game = Game { installation: 1, title: "Game".into(), subtitle: None, cover: None, dir: dir.clone() };
+        let mut sessions = vec![Session { prefix: prefix_of(&dir), game, pid: child.id(), started_ms: now_ms(), misses: 0 }];
         let mut sys = System::new();
-        check_alive(&mut sys, &mut sessions);
+        let tick = |sys: &mut System, sessions: &mut Vec<Session>| {
+            let procs = processes(sys);
+            check_alive(sys, &procs, sessions);
+        };
+        tick(&mut sys, &mut sessions);
         assert_eq!(sessions.len(), 1);
         assert_eq!(sessions[0].misses, 0);
         child.kill().unwrap();
         child.wait().unwrap();
-        check_alive(&mut sys, &mut sessions);
+        tick(&mut sys, &mut sessions);
         assert_eq!(sessions.len(), 1, "one miss is not enough to end it");
-        check_alive(&mut sys, &mut sessions);
+        tick(&mut sys, &mut sessions);
         assert!(sessions.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A game opened outside NATIVE HUB is found by its folder, once.
+    #[cfg(unix)]
+    #[test]
+    fn finds_a_game_opened_elsewhere() {
+        let dir = std::env::temp_dir().join(format!("nh-discover-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut child = fake_game(&dir);
+        let game = Game { installation: 7, title: "Game".into(), subtitle: None, cover: None, dir: dir.clone() };
+        let other = Game { installation: 8, title: "Other".into(), subtitle: None, cover: None, dir: dir.join("missing") };
+        let mut sys = System::new();
+        let mut sessions = Vec::new();
+        // Right after spawn the child may not have switched to its own executable yet.
+        let mut procs = Vec::new();
+        for _ in 0..50 {
+            procs = processes(&mut sys);
+            discover(vec![game.clone(), other.clone()], &procs, &mut sessions);
+            if !sessions.is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions[0].game.installation, 7);
+        assert_eq!(sessions[0].pid, child.id());
+        discover(vec![game], &procs, &mut sessions);
+        assert_eq!(sessions.len(), 1, "a game already tracked is not added twice");
+        child.kill().unwrap();
+        child.wait().unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn broad_folders_are_not_watched() {
+        assert!(too_broad(r"c:\"));
+        assert!(too_broad("/home/"));
+        assert!(!too_broad(r"d:\fire emblem fortune's weave\"));
+        assert!(!too_broad("/home/deck/games/zelda/"));
     }
 
     #[test]
