@@ -4,7 +4,7 @@
 // las funciones en vivo (releases, escáner, token) solo existen en la app.
 
 import type { DiscordPresence,
-  Approval, Automation, CandidateList, DownloadItem, DownloadProgress, ImportCandidate, ImportMode, ImportPreview, InstallPlan, Installation, UserFileCheck, ProjectReleases, UpdatePlan, DiscoverFilter, DiscoverResult, GameDetail, Home, JobFinished, JobProgress,
+  Approval, Automation, CandidateList, DownloadItem, DownloadProgress, ImportCandidate, ImportMode, ImportPreview, InstallPlan, RescanResult, Installation, UserFileCheck, ProjectReleases, UpdatePlan, DiscoverFilter, DiscoverResult, GameDetail, Home, JobFinished, JobProgress,
   Platform, Project, RefreshResult, ReleasesStatus, Summary, UpdateEvent,
 } from './types'
 
@@ -91,6 +91,7 @@ export const api = {
   uninstall: (id: number, deleteFiles: boolean) => call<void>('installation_uninstall', { id, deleteFiles }),
   importPreview: (path: string) => call<ImportPreview>('installation_import_preview', { path }),
   importTarget: (slug: string) => call<ImportCandidate>('installation_import_target', { slug }),
+  rescan: () => call<RescanResult>('installation_rescan'),
   importFolder: (request: { source: string; project: string; mode: ImportMode; executable: string | null }) => call<Installation & { leftover: string | null }>('installation_import', { request }),
   checkUserFile: (slug: string, key: string, path: string, installation?: number) => call<UserFileCheck>('user_file_check', { slug, key, path, installation }),
 
