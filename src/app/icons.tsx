@@ -16,10 +16,13 @@ export const IconTheme = (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12
 export const IconOut = (p: P) => (<svg {...base} strokeWidth={2} {...p}><path d="M8 16L16 8M9 8h7v7" /></svg>)
 export const IconBack = (p: P) => (<svg {...base} strokeWidth={1.8} {...p}><path d="M14 6l-6 6 6 6" /></svg>)
 
+// The "pixel to native" N on a 5x5 grid, solid pixels snapped to 4 px so it stays sharp at 20 px.
+const MARK_PX: [number, number][] = [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [1, 1], [2, 2], [3, 3]]
 export const Mark = (p: P) => (
-  <svg viewBox="0 0 28 28" fill="none" {...p}>
-    <path d="M6 22V6l16 16V6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" />
-    <circle cx="22" cy="6" r="2.2" fill="var(--accent)" />
+  <svg viewBox="0 0 20 20" shapeRendering="crispEdges" {...p}>
+    {MARK_PX.map(([c, r]) => <rect key={`${c}${r}`} x={c * 4} y={r * 4} width="4" height="4" fill="currentColor" />)}
+    <rect x="16" y="4" width="4" height="16" fill="currentColor" />
+    <rect x="16" y="0" width="4" height="4" fill="var(--accent)" />
   </svg>
 )
 
