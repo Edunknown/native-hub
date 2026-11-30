@@ -439,6 +439,12 @@ export interface ImportPreview {
   warnings: string[]
 }
 
+export interface RescanResult {
+  added: { project: string; title: string; path: string; state: string }[]
+  unknown: { path: string; name: string }[]
+  failed: { path: string; error: string }[]
+}
+
 export interface UserFileCheck {
   ok: boolean
   size: number

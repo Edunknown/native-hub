@@ -173,3 +173,37 @@ fn no_mueve_carpetas_peligrosas_ni_pisa_nada() {
     assert!(src.join("Zelda64Recompiled.exe").is_file());
     assert_eq!(install::list(&conn).unwrap().len(), 0);
 }
+
+#[test]
+fn buscar_juegos_en_la_carpeta_de_juegos() {
+    let (conn, tmp) = setup();
+    let root = tmp.path().join("Juegos");
+    // Instalado por NATIVE HUB (se llama como el proyecto) pero fuera de la biblioteca.
+    let z = root.join("zelda64recomp");
+    fs::create_dir_all(&z).unwrap();
+    fs::write(z.join("Zelda64Recompiled.exe"), b"MZ").unwrap();
+    // Otra carpeta que no se llama como ningún proyecto: solo se propone.
+    let o = root.join("Ship of Harkinian");
+    fs::create_dir_all(&o).unwrap();
+    fs::write(o.join("soh.exe"), b"MZ").unwrap();
+    // Carpetas internas y vacías: se ignoran.
+    fs::create_dir_all(root.join(".native-hub").join("staging")).unwrap();
+    fs::create_dir_all(root.join("vacia")).unwrap();
+
+    let r = import::rescan(&conn, &root).unwrap();
+    assert_eq!(r["added"].as_array().unwrap().len(), 1, "{r}");
+    assert_eq!(r["added"][0]["project"], "zelda64recomp");
+    assert_eq!(r["added"][0]["state"], "ready");
+    assert_eq!(r["unknown"].as_array().unwrap().len(), 1, "{r}");
+    assert_eq!(r["unknown"][0]["name"], "Ship of Harkinian");
+    assert!(r["failed"].as_array().unwrap().is_empty());
+    // Nada se ha movido.
+    assert!(z.join("Zelda64Recompiled.exe").is_file() && o.join("soh.exe").is_file());
+    let list = install::list(&conn).unwrap();
+    assert_eq!(list.len(), 1);
+
+    // La segunda vez no hay nada nuevo.
+    let r = import::rescan(&conn, &root).unwrap();
+    assert!(r["added"].as_array().unwrap().is_empty());
+    assert_eq!(r["unknown"].as_array().unwrap().len(), 1);
+}

@@ -610,6 +610,66 @@ fn mode_name(m: Mode) -> &'static str {
     }
 }
 
+// ---------- Buscar juegos en la carpeta de juegos ----------
+
+/// Revisa las subcarpetas de la carpeta de juegos y añade a la biblioteca las que faltan.
+///
+/// Solo se añaden solas las que se llaman exactamente como un proyecto del catálogo: así es
+/// como NATIVE HUB nombra lo que instala (`<carpeta de juegos>/<proyecto>`), así que no hay
+/// nada que adivinar y se registran sin moverlas. Las demás se devuelven en `unknown` para
+/// que el usuario elija el proyecto con la importación normal. No se mueve ni se borra nada.
+pub fn rescan(conn: &Connection, root: &Path) -> Result<Value> {
+    let mut added = Vec::new();
+    let mut unknown = Vec::new();
+    let mut failed = Vec::new();
+    let Ok(rd) = fs::read_dir(root) else {
+        return Ok(json!({"added": added, "unknown": unknown, "failed": failed}));
+    };
+    let registered: Vec<PathBuf> = conn
+        .prepare("SELECT install_dir FROM installations")?
+        .query_map([], |r| r.get::<_, String>(0))?
+        .filter_map(|d| d.ok().and_then(|d| canon(Path::new(&d))))
+        .collect();
+    let mut dirs: Vec<PathBuf> = rd
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
+        .map(|e| e.path())
+        .collect();
+    dirs.sort();
+    for dir in dirs {
+        let Some(c) = canon(&dir) else { continue };
+        if registered.iter().any(|r| r == &c || r.starts_with(&c) || c.starts_with(r)) {
+            continue;
+        }
+        if fs::read_dir(&dir).map(|mut d| d.next().is_none()).unwrap_or(true) {
+            continue; // vacía
+        }
+        let name = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let known: Option<String> = conn
+            .query_row("SELECT data FROM projects WHERE slug = ?1", params![name], |r| r.get(0))
+            .optional()?;
+        let path = dir.to_string_lossy().to_string();
+        let installed = conn.query_row("SELECT 1 FROM installations WHERE project = ?1", params![name], |_| Ok(())).optional()?.is_some();
+        match known {
+            // Ese proyecto ya está en la biblioteca desde otra carpeta: esta sobra, no se toca.
+            Some(_) if installed => {}
+            Some(data) => {
+                let req = Request { source: path.clone(), project: name.clone(), mode: Mode::InPlace, executable: None };
+                match import(conn, &req, root) {
+                    Ok(inst) => {
+                        let title = serde_json::from_str::<Value>(&data).ok().and_then(|d| d["gameTitle"].as_str().map(str::to_owned)).unwrap_or_else(|| name.clone());
+                        added.push(json!({"project": name, "title": title, "path": path, "state": inst["state"]}));
+                    }
+                    Err(e) => failed.push(json!({"path": path, "error": e.to_string()})),
+                }
+            }
+            None => unknown.push(json!({"path": path, "name": name})),
+        }
+    }
+    Ok(json!({"added": added, "unknown": unknown, "failed": failed}))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
