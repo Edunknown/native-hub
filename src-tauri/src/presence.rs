@@ -154,7 +154,8 @@ fn activity(s: &Session) -> Activity<'_> {
     if let Some(sub) = &l.subtitle {
         a = a.state(sub.as_str());
     }
-    if let Some(cover) = &l.cover {
+    // Discord only shows images from a URL: a cover the user set on this computer has none.
+    if let Some(cover) = l.cover.as_ref().filter(|c| !native_hub_core::cover::is_custom(c)) {
         a = a.assets(Assets::new().large_image(native_hub_core::cover::url("t_cover_big", cover)).large_text(l.title.as_str()));
     }
     a

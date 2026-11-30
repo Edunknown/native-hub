@@ -15,8 +15,10 @@ export interface Game {
   title: string
   platform: string
   year: number | null
-  /** image_id de la portada en IGDB, si se conoce. */
+  /** image_id de la portada en IGDB, si se conoce, o el de la portada propia del usuario. */
   cover?: string | null
+  /** El usuario ha puesto su propia portada a este juego. */
+  customCover?: boolean
 }
 
 export type ProjectKind =

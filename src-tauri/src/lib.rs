@@ -162,6 +162,45 @@ fn covers_clear_cache(s: State<AppState>) -> Result<()> {
     cover::clear_cache(&s.covers_dir)
 }
 
+/// Pone como portada de un juego una imagen del equipo (JPEG, PNG o WebP). Se copia,
+/// reducida, a la carpeta de portadas; el archivo original no se toca.
+#[tauri::command]
+async fn game_cover_set(app: AppHandle, slug: String, path: String) -> Result<Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let s = app.state::<AppState>();
+        let file = PathBuf::from(&path);
+        let len = std::fs::metadata(&file).map_err(|e| Error::Invalid(e.to_string()))?.len();
+        if len > cover::CUSTOM_MAX_FILE {
+            return Err(Error::Invalid(native_hub_core::i18n::tr("la imagen pesa demasiado (máximo 40 MB)", "the image is too large (40 MB at most)").into()));
+        }
+        let bytes = std::fs::read(&file).map_err(|e| Error::Invalid(e.to_string()))?;
+        let id = cover::save_custom(&s.covers_dir, &bytes)?;
+        match s.with(|c| query::set_custom_cover(c, &slug, Some(&id))) {
+            Ok(old) => {
+                if let Some(old) = old {
+                    let _ = cover::remove_custom(&s.covers_dir, &old);
+                }
+            }
+            Err(e) => {
+                let _ = cover::remove_custom(&s.covers_dir, &id);
+                return Err(e);
+            }
+        }
+        s.with(|c| query::game(c, &slug))
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))?
+}
+
+/// Quita la portada propia de un juego: vuelve la de IGDB, o la tipográfica si no hay.
+#[tauri::command]
+fn game_cover_reset(s: State<AppState>, slug: String) -> Result<Value> {
+    if let Some(old) = s.with(|c| query::set_custom_cover(c, &slug, None))? {
+        let _ = cover::remove_custom(&s.covers_dir, &old);
+    }
+    s.with(|c| query::game(c, &slug))
+}
+
 // ---------- Releases en vivo (fase 3) ----------
 
 #[tauri::command]
@@ -858,12 +897,20 @@ fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Re
                 native_hub_core::steam::artwork_from_icon(icon_png)?,
             ),
             Some(id) => {
-                let (project, data): (String, Option<String>) = s.with(|c| {
-                    Ok(c.query_row("SELECT i.project, p.data FROM installations i LEFT JOIN projects p ON p.slug = i.project WHERE i.id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))?)
+                let (project, data, game_cover): (String, Option<String>, Option<String>) = s.with(|c| {
+                    Ok(c.query_row(
+                        &format!(
+                            "SELECT i.project, p.data, {} FROM installations i LEFT JOIN projects p ON p.slug = i.project LEFT JOIN games g ON g.slug = p.game WHERE i.id = ?1",
+                            query::EFFECTIVE_COVER
+                        ),
+                        [id],
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                    )?)
                 })?;
                 let data: Value = data.and_then(|d| serde_json::from_str(&d).ok()).unwrap_or(Value::Null);
                 let name = data["gameTitle"].as_str().unwrap_or(&project).to_owned();
-                let cover = data["cover"].as_str().and_then(|c| cover::get(&s.covers_dir, s.images.as_ref(), "t_cover_big_2x", c).ok());
+                // The game's cover (the user's own if they set one), else the one in the catalog entry.
+                let cover = game_cover.as_deref().or(data["cover"].as_str()).and_then(|c| cover::get(&s.covers_dir, s.images.as_ref(), "t_cover_big_2x", c).ok());
                 let art = match cover {
                     Some(bytes) => native_hub_core::steam::artwork_from_cover(&bytes)?,
                     None => native_hub_core::steam::artwork_from_icon(icon_png)?,
@@ -993,7 +1040,7 @@ fn installation_open_prefix(s: State<AppState>, id: i64) -> Result<()> {
 /// Title, subtitle, cover and folder of a launched game, for Discord.
 fn launch_info(c: &Connection, id: i64, exe: &std::path::Path) -> Result<(String, Option<String>, Option<String>, PathBuf)> {
     let (project, dir, name, title, cover, platform): (String, String, Option<String>, Option<String>, Option<String>, Option<String>) = c.query_row(
-        "SELECT i.project, i.install_dir, p.name, g.title, g.cover, COALESCE(pl.short, pl.name)
+        "SELECT i.project, i.install_dir, p.name, g.title, COALESCE((SELECT image FROM custom_covers cc WHERE cc.game = g.slug), g.cover), COALESCE(pl.short, pl.name)
          FROM installations i
          LEFT JOIN projects p ON p.slug = i.project
          LEFT JOIN games g ON g.slug = p.game
@@ -1482,6 +1529,8 @@ pub fn run() {
             catalog_remote_check,
             covers_cache_size,
             covers_clear_cache,
+            game_cover_set,
+            game_cover_reset,
             releases_status,
             refresh_project,
             refresh_stale,

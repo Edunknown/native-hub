@@ -12,7 +12,7 @@ import { ReleasePicker } from '../components/ReleasePicker'
 import { InstalledFacts, InstalledOptions, Pending, PlayActions } from '../components/Installed'
 import { UpdatePanel } from '../components/UpdatePanel'
 import { ErrorNote } from '../components/ErrorNote'
-import { api, openExternal } from '../lib/api'
+import { api, isTauri, openExternal, pickPath } from '../lib/api'
 import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, requirementsOf, summaryOf } from '../lib/format'
 import type { GameDetail } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
@@ -35,6 +35,8 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
   const [checking, setChecking] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [coverBusy, setCoverBusy] = useState(false)
+  const [coverErr, setCoverErr] = useState<string | null>(null)
   const ready = detail.status === 'ok'
 
   // With the controller, the page opens with the main action (Play / Download) focused.
@@ -67,6 +69,18 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
     } catch (e) { setMsg(String(e)) } finally { setChecking(false) }
   }
 
+  // Own cover: an image from the computer, for games without one (or to replace it).
+  const editCover = async (reset: boolean) => {
+    const path = reset ? null : await pickPath({ title: tr('Elige una imagen para la portada', 'Choose an image for the cover'), extensions: ['jpg', 'jpeg', 'png', 'webp'] })
+    if (!reset && !path) return
+    setCoverBusy(true); setCoverErr(null)
+    try {
+      const d = reset ? await api.resetGameCover(game.slug) : await api.setGameCover(game.slug, path!)
+      setFresh({ slug, detail: d })
+      lib.reload()
+    } catch (e) { setCoverErr(String(e)) } finally { setCoverBusy(false) }
+  }
+
   const a = selected ? preferredAsset(selected)?.asset ?? selected.windowsAsset : null
   const summary = selected ? summaryOf(selected) : null
   const req = selected?.requirementsText ? requirementsOf(selected) : null
@@ -76,7 +90,18 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
       {canGoBack && <button type="button" className="back" onClick={back} data-cancel-back><IconBack width={14} height={14} />{tr('Volver', 'Back')}</button>}
 
       <div className="game">
-        <CoverArt cover={game.cover} title={game.title} platform={plat?.name} className="game-cover" />
+        <div className="game-side">
+          <CoverArt cover={game.cover} title={game.title} platform={plat?.name} className="game-cover" />
+          {isTauri && (
+            <div className="cover-links">
+              <button type="button" className="link" disabled={coverBusy} onClick={() => editCover(false)}>
+                {coverBusy ? tr('Guardando…', 'Saving…') : game.cover ? tr('Cambiar portada', 'Change cover') : tr('Añadir portada', 'Add a cover')}
+              </button>
+              {game.customCover && !coverBusy && <button type="button" className="link" onClick={() => editCover(true)}>{tr('Quitar', 'Remove')}</button>}
+            </div>
+          )}
+          {coverErr && <p className="note-line">{coverErr}</p>}
+        </div>
 
         <div className="game-main">
           <p className="game-kicker">{plat?.name}{game.year ? ` · ${game.year}` : ''}</p>

@@ -776,14 +776,19 @@ pub fn list(conn: &Connection) -> Result<Vec<Value>> {
 
 fn list_where(conn: &Connection, w: &str, p: impl rusqlite::Params) -> Result<Vec<Value>> {
     let sql = format!(
-        "SELECT i.id, i.project, i.release_tag, i.install_dir, i.executable_path, i.state, i.installed_at, i.updated_at, i.config, p.data
-         FROM installations i LEFT JOIN projects p ON p.slug = i.project {w} ORDER BY i.installed_at DESC"
+        "SELECT i.id, i.project, i.release_tag, i.install_dir, i.executable_path, i.state, i.installed_at, i.updated_at, i.config, p.data, {}
+         FROM installations i LEFT JOIN projects p ON p.slug = i.project LEFT JOIN games g ON g.slug = p.game {w} ORDER BY i.installed_at DESC",
+        crate::query::EFFECTIVE_COVER
     );
     let mut st = conn.prepare(&sql)?;
     let rows = st.query_map(p, |r| {
         let config: Option<String> = r.get(8)?;
         let data: Option<String> = r.get(9)?;
-        let data: Value = data.and_then(|d| serde_json::from_str(&d).ok()).unwrap_or(Value::Null);
+        let mut data: Value = data.and_then(|d| serde_json::from_str(&d).ok()).unwrap_or(Value::Null);
+        // The game's cover, the user's own if they set one (same as the catalog queries).
+        if let (Value::Object(m), Some(cover)) = (&mut data, r.get::<_, Option<String>>(10)?) {
+            m.insert("cover".into(), json!(cover));
+        }
         let tag: Option<String> = r.get(2)?;
         let latest = data.pointer("/release/tag").and_then(Value::as_str).map(str::to_owned);
         Ok(json!({
