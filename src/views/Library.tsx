@@ -8,7 +8,7 @@ import { locale, tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
 import { ImportPanel } from '../components/ImportPanel'
 import { GameCard } from '../components/GameCard'
-import type { ImportPreview, Installation } from '../lib/types'
+import type { ImportPreview, Installation, RescanResult } from '../lib/types'
 
 type Filter = 'all' | 'updates' | 'name'
 
@@ -48,6 +48,48 @@ function ImportButton({ onPreview }: { onPreview: (p: ImportPreview) => void }) 
   )
 }
 
+/** Busca en la carpeta de juegos lo que falta en la biblioteca. */
+function RescanButton({ onResult }: { onResult: (r: RescanResult | null, err: string | null) => void }) {
+  const task = useTask()
+  const lib = useLibrary()
+  const [busy, setBusy] = useState(false)
+  const start = async () => {
+    setBusy(true)
+    onResult(null, null)
+    try {
+      const r = await task({ title: tr('Buscando juegos', 'Looking for games'), steps: [tr('Revisando la carpeta de juegos', 'Checking the games folder'), tr('Añadiendo los que faltan', 'Adding the missing ones')], minMs: 900 }, () => api.rescan())
+      if (r.added.length > 0) lib.reload()
+      onResult(r, null)
+    } catch (e) { onResult(null, String(e)) } finally { setBusy(false) }
+  }
+  return <button type="button" className="link strong" disabled={busy} onClick={start} title={tr('Busca en la carpeta de juegos los que aún no están en la biblioteca', 'Looks in the games folder for games not yet in the library')}>{tr('Actualizar', 'Refresh')}</button>
+}
+
+function RescanNote({ result, onImport, onClose }: { result: RescanResult; onImport: (path: string) => void; onClose: () => void }) {
+  const { added, unknown, failed } = result
+  const nothing = added.length === 0 && unknown.length === 0 && failed.length === 0
+  return (
+    <div className="rescan-note">
+      {nothing && <p className="muted">{tr('No hay juegos nuevos en la carpeta de juegos.', 'No new games in the games folder.')}</p>}
+      {added.length > 0 && (
+        <p className="yes">{added.length === 1 ? tr('Añadido a la biblioteca:', 'Added to the library:') : tr('Añadidos a la biblioteca:', 'Added to the library:')} {added.map((a) => a.title).join(', ')}</p>
+      )}
+      {unknown.length > 0 && (
+        <>
+          <p className="note-line">{tr('Estas carpetas no se llaman como ningún proyecto. Revísalas para decir qué juego es cada una:', 'These folders are not named after any project. Review them to say which game each one is:')}</p>
+          <ul className="rescan-list">
+            {unknown.map((u) => (
+              <li key={u.path}><button type="button" className="link" onClick={() => onImport(u.path)}>{u.name}</button></li>
+            ))}
+          </ul>
+        </>
+      )}
+      {failed.map((f) => <p key={f.path} className="warn">{f.path}: {f.error}</p>)}
+      <button type="button" className="link" onClick={onClose}>{tr('Cerrar', 'Close')}</button>
+    </div>
+  )
+}
+
 export function Library() {
   const lib = useLibrary()
   const { items } = lib
@@ -55,6 +97,17 @@ export function Library() {
   const { platformOf } = useCatalog()
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [rescan, setRescan] = useState<RescanResult | null>(null)
+  const [rescanErr, setRescanErr] = useState<string | null>(null)
+  const task = useTask()
+  const review = async (path: string) => {
+    setRescanErr(null)
+    try {
+      const p = await task({ title: tr('Mirando la carpeta', 'Looking at the folder'), steps: [tr('Contando los archivos', 'Counting the files'), tr('Buscando ejecutables', 'Finding executables'), tr('Buscando el proyecto en el catálogo', 'Finding the project in the catalog')], minMs: 1200 }, () => api.importPreview(path))
+      setRescan((r) => r && { ...r, unknown: r.unknown.filter((u) => u.path !== path) })
+      setPreview(p)
+    } catch (e) { setRescanErr(String(e)) }
+  }
   const updates = items.filter((i) => i.updateAvailable).length
   const time = (i: Installation) => i.lastPlayedAt ?? i.installedAt
   const shown = (filter === 'updates' ? items.filter((i) => i.updateAvailable) : items)
@@ -74,9 +127,12 @@ export function Library() {
               <button type="button" aria-pressed={filter === 'name'} onClick={() => setFilter('name')}>{tr('Por nombre', 'By name')}</button>
             </div>
           )}
+          {isTauri && <RescanButton onResult={(r, e) => { setRescan(r); setRescanErr(e) }} />}
           {isTauri && !preview && <ImportButton onPreview={setPreview} />}
         </div>
       </div>
+      {rescanErr && <ErrorNote error={rescanErr} />}
+      {rescan && !preview && <RescanNote result={rescan} onImport={review} onClose={() => setRescan(null)} />}
       {preview && <ImportPanel key={preview.source} preview={preview} onClose={() => setPreview(null)} />}
       {!isTauri && items.length === 0 ? (
         <p className="empty">{tr('La biblioteca solo funciona en la app de escritorio.', 'The library only works in the desktop app.')}</p>
