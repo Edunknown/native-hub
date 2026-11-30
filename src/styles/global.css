@@ -538,9 +538,21 @@ button.row:hover .game { color: var(--accent-ink); }
 .shelf-row {
   display: grid; grid-auto-flow: column; grid-auto-columns: 156px; gap: 22px;
   overflow-x: auto; overflow-y: hidden; padding: 6px 6px 14px; margin: -6px -6px 0;
-  scrollbar-width: thin; scroll-snap-type: x proximity; scroll-padding-inline: 6px;
+  scroll-snap-type: x proximity; scroll-padding-inline: 6px;
 }
 .shelf-row .gcard { scroll-snap-align: start; }
+/* Barra de las tiras horizontales (estanterías y capturas): una línea fina del color de
+   los separadores, sin flechas ni esquinas redondas. El tirador se aclara al pasar por la
+   tira y se pone en el color del texto al arrastrarlo; el lima queda para los estados. */
+.shelf-row::-webkit-scrollbar, .shots-strip::-webkit-scrollbar { height: 3px; background: var(--line); }
+.shelf-row::-webkit-scrollbar-track, .shots-strip::-webkit-scrollbar-track { background: var(--line); }
+.shelf-row::-webkit-scrollbar-button, .shots-strip::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.shelf-row::-webkit-scrollbar-thumb, .shots-strip::-webkit-scrollbar-thumb { background: var(--faint); border-radius: 0; }
+.shelf-row:hover::-webkit-scrollbar-thumb, .shots-strip:hover::-webkit-scrollbar-thumb { background: var(--muted); }
+.shelf-row::-webkit-scrollbar-thumb:active, .shots-strip::-webkit-scrollbar-thumb:active { background: var(--fg); }
+@supports not selector(::-webkit-scrollbar) {
+  .shelf-row, .shots-strip { scrollbar-width: thin; scrollbar-color: var(--faint) var(--line); }
+}
 .explore-grid { display: flex; flex-direction: column; gap: 18px; }
 .consoles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px 40px; }
 .console-fam ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
@@ -623,7 +635,8 @@ button.row:hover .game { color: var(--accent-ink); }
 .facts dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .facts-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; }
 /* Capturas del juego: tira de miniaturas y visor a pantalla completa */
-.shots-strip { list-style: none; margin: 0; padding: 0 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 20px) / 3); gap: 10px; overflow-x: auto; scrollbar-width: thin; }
+.shots-strip { list-style: none; margin: 0; padding: 0 0 14px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 20px) / 3); gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; }
+.shots-strip > li { scroll-snap-align: start; }
 .shot { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--surface); border-radius: 2px; overflow: hidden; }
 .shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .15s; }
 .shot:hover img { opacity: .85; }
