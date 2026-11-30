@@ -598,6 +598,23 @@ button.row:hover .game { color: var(--accent-ink); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .facts-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; }
+/* Capturas del juego: tira de miniaturas y visor a pantalla completa */
+.shots-strip { list-style: none; margin: 0; padding: 0 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 20px) / 3); gap: 10px; overflow-x: auto; scrollbar-width: thin; }
+.shot { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--surface); border-radius: 2px; overflow: hidden; }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .15s; }
+.shot:hover img { opacity: .85; }
+:root[data-input='pad'] .shot:focus { outline-offset: 2px; }
+.viewer {
+  position: fixed; inset: 0; z-index: 95; background: color-mix(in srgb, #000 96%, transparent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px var(--pad-x, 40px) 20px;
+  animation: nh-fade .15s ease both; opacity: 0;
+}
+.viewer-img { max-width: 100%; max-height: calc(100% - 44px); object-fit: contain; border-radius: 2px; cursor: pointer; }
+.viewer-bar { width: min(100%, 1280px); display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #E8E9E7; font-size: 13px; }
+.viewer-bar .link { color: #E8E9E7; display: inline-flex; align-items: center; }
+.viewer-nav { display: inline-flex; align-items: center; gap: 14px; }
+.viewer-src { color: #8E918D; font-size: 11.5px; }
+
 .more { display: flex; flex-direction: column; gap: 18px; border-top: 1px solid var(--line); padding-top: 18px; }
 
 /* ---------- Ajustes ---------- */

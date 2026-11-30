@@ -1,6 +1,6 @@
 //! Portadas de los juegos.
 //!
-//! El catálogo solo guarda el `image_id` de IGDB de cada juego. La imagen es pública
+//! El catálogo solo guarda el `image_id` de IGDB de cada juego (portada y capturas). La imagen es pública
 //! (images.igdb.com, sin clave): se descarga la primera vez que se muestra y se guarda en
 //! la carpeta de caché de la app, así que después funciona sin conexión.
 //!
@@ -22,8 +22,17 @@ const USER_AGENT: &str = concat!("NATIVE-HUB/", env!("CARGO_PKG_VERSION"));
 /// Una portada de IGDB pesa decenas de KB; más de esto no es una portada.
 const MAX_BYTES: u64 = 4 * 1024 * 1024;
 
-/// Tamaños de IGDB que usa la interfaz (miniatura de las listas y portada de la ficha).
-pub const SIZES: &[&str] = &["t_cover_small", "t_cover_small_2x", "t_cover_big", "t_cover_big_2x"];
+/// Tamaños de IGDB que usa la interfaz: miniatura de las listas y portada de la ficha, y las
+/// capturas del juego (miniatura de la galería y vista ampliada).
+pub const SIZES: &[&str] = &[
+    "t_cover_small",
+    "t_cover_small_2x",
+    "t_cover_big",
+    "t_cover_big_2x",
+    "t_screenshot_med",
+    "t_screenshot_big",
+    "t_1080p",
+];
 
 /// Un image_id de IGDB: minúsculas y dígitos. Se comprueba porque acaba en una ruta y una URL.
 pub fn valid_image_id(id: &str) -> bool {
@@ -245,6 +254,7 @@ mod tests {
     fn lee_la_ruta_de_la_peticion() {
         assert_eq!(parse_request_path("/t_cover_big%2Fco3pah"), Some(("t_cover_big", "co3pah".into())));
         assert_eq!(parse_request_path("/t_cover_small/co3pah.jpg"), Some(("t_cover_small", "co3pah".into())));
+        assert_eq!(parse_request_path("/t_screenshot_big%2Fsc6abc"), Some(("t_screenshot_big", "sc6abc".into())));
         assert_eq!(parse_request_path("/t_original/co3pah"), None);
         assert_eq!(parse_request_path("/t_cover_big/..%2F..%2Fx"), None);
         assert_eq!(parse_request_path("/"), None);

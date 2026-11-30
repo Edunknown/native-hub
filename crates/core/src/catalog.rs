@@ -40,6 +40,9 @@ pub struct Game {
     /// image_id de la portada en IGDB (scripts/fetch-covers.mjs).
     #[serde(default)]
     pub cover: Option<String>,
+    /// image_id de las capturas del juego en IGDB, en orden (scripts/fetch-covers.mjs).
+    #[serde(default)]
+    pub screenshots: Vec<String>,
 }
 
 pub fn parse(json: &str) -> Result<CatalogFile> {
@@ -93,15 +96,17 @@ pub fn import(conn: &mut Connection, cat: &CatalogFile) -> Result<()> {
     }
     {
         let mut st = tx.prepare(
-            "INSERT INTO games (slug, title, platform, year, igdb, search, cover) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+            "INSERT INTO games (slug, title, platform, year, igdb, search, cover, screenshots) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
              ON CONFLICT(slug) DO UPDATE SET title = excluded.title, platform = excluded.platform,
                year = excluded.year, igdb = excluded.igdb, search = excluded.search, cover = excluded.cover,
-               origin = 'catalog'",
+               screenshots = excluded.screenshots, origin = 'catalog'",
         )?;
         for g in &cat.games {
             // Solo se guardan identificadores válidos: el valor acaba en una URL.
             let cover = g.cover.as_deref().filter(|c| crate::cover::valid_image_id(c));
-            st.execute(params![g.slug, g.title, g.platform, g.year, g.igdb, fold(&g.title), cover])?;
+            let shots: Vec<&str> = g.screenshots.iter().map(String::as_str).filter(|c| crate::cover::valid_image_id(c)).collect();
+            let shots = (!shots.is_empty()).then(|| serde_json::to_string(&shots)).transpose()?;
+            st.execute(params![g.slug, g.title, g.platform, g.year, g.igdb, fold(&g.title), cover, shots])?;
         }
     }
     {

@@ -12,6 +12,7 @@ import { ReleasePicker } from '../components/ReleasePicker'
 import { InstalledFacts, InstalledOptions, Pending, PlayActions } from '../components/Installed'
 import { UpdatePanel } from '../components/UpdatePanel'
 import { ErrorNote } from '../components/ErrorNote'
+import { Screenshots } from '../components/Screenshots'
 import { api, isTauri, openExternal, pickPath } from '../lib/api'
 import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, requirementsOf, summaryOf } from '../lib/format'
 import type { GameDetail } from '../lib/types'
@@ -136,6 +137,8 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
           {selected && !inst && panel === 'install' && <InstallPanel slug={selected.slug} onClose={() => setPanel(null)} />}
           {selected && panel === 'pick' && <ReleasePicker slug={selected.slug} onClose={() => setPanel(null)} />}
           {inst && inst.state !== 'ready' && <Pending inst={inst} onChange={lib.reload} />}
+
+          <Screenshots key={game.slug} ids={game.screenshots} title={game.title} />
 
           {inst
             ? <InstalledOptions key={inst.id} inst={inst} openSaves={err === 'SAVES_CONFLICT'} />

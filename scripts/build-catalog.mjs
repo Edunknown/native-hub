@@ -57,6 +57,14 @@ for (const g of games.values()) {
   if (g.cover != null && !/^[a-z0-9]{1,40}$/.test(g.cover)) throw new Error(`Juego ${g.slug}: portada no válida ${g.cover}`)
 }
 
+// Capturas de IGDB (también de scripts/fetch-covers.mjs), solo image_id. `screenshots`
+// fijado a mano en manual.json manda; `screenshots: []` las quita a propósito.
+const igdbShots = (await readJson(join(ROOT, 'catalog/sources/igdb-screenshots.json'), { screenshots: {} })).screenshots
+for (const g of games.values()) {
+  if (!('screenshots' in g)) g.screenshots = (g.igdb && igdbShots[g.igdb]) || []
+  for (const s of g.screenshots) if (!/^[a-z0-9]{1,40}$/.test(s)) throw new Error(`Juego ${g.slug}: captura no válida ${s}`)
+}
+
 const key = (repo) => repo?.toLowerCase() ?? null
 const projects = new Map()
 for (const p of recomp.projects) {
