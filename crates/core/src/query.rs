@@ -24,7 +24,7 @@ pub const EFFECTIVE_COVER: &str = "COALESCE((SELECT image FROM custom_covers cc 
 const COVER: &str = "(SELECT COALESCE((SELECT image FROM custom_covers cc WHERE cc.game = g.slug), g.cover) FROM games g WHERE g.slug = projects.game) AS cover";
 
 /// Columnas que lee `game_json`.
-const GAME_SELECT: &str = "SELECT g.slug, g.title, g.platform, g.year, cc.image AS custom_cover,
+const GAME_SELECT: &str = "SELECT g.slug, g.title, g.platform, g.year, g.screenshots, cc.image AS custom_cover,
     COALESCE(cc.image, g.cover) AS cover FROM games g LEFT JOIN custom_covers cc ON cc.game = g.slug";
 
 fn game_json(row: &Row) -> rusqlite::Result<Value> {
@@ -35,6 +35,10 @@ fn game_json(row: &Row) -> rusqlite::Result<Value> {
         "year": row.get::<_, Option<i64>>("year")?,
         "cover": row.get::<_, Option<String>>("cover")?,
         "customCover": row.get::<_, Option<String>>("custom_cover")?.is_some(),
+        "screenshots": row
+            .get::<_, Option<String>>("screenshots")?
+            .and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok())
+            .unwrap_or_default(),
     }))
 }
 
@@ -280,7 +284,7 @@ mod tests {
         {"slug": "ps4", "name": "PlayStation 4", "short": "PS4", "family": "PlayStation"}
       ],
       "games": [
-        {"slug": "mm", "title": "The Legend of Zelda: Majora’s Mask", "platform": "n64", "year": 2000, "cover": "co3pah"},
+        {"slug": "mm", "title": "The Legend of Zelda: Majora’s Mask", "platform": "n64", "year": 2000, "cover": "co3pah", "screenshots": ["sc6abc", "../x", "sc6abd"]},
         {"slug": "pokopia", "title": "Pokémon Pokopia", "platform": "switch2", "year": 2026}
       ],
       "projects": [
@@ -310,7 +314,7 @@ mod tests {
         let s = summary(&conn).unwrap();
         assert_eq!(s["projectCount"], 3);
         assert_eq!(s["installableCount"], 2);
-        assert_eq!(s["schemaVersion"], 6);
+        assert_eq!(s["schemaVersion"], 7);
     }
 
     #[test]
@@ -331,6 +335,14 @@ mod tests {
         let names: Vec<_> = g["projects"].as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap()).collect();
         assert_eq!(names, ["Zelda64Recomp", "2 Ship 2 Harkinian"]);
         assert!(game(&conn, "no-existe").is_err());
+    }
+
+    #[test]
+    fn capturas_del_juego_en_la_ficha() {
+        let conn = setup();
+        // Las no válidas se descartan al importar; sin capturas, lista vacía.
+        assert_eq!(game(&conn, "mm").unwrap()["game"]["screenshots"], json!(["sc6abc", "sc6abd"]));
+        assert_eq!(game(&conn, "pokopia").unwrap()["game"]["screenshots"], json!([]));
     }
 
     #[test]

@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { convertFileSrc } from '@tauri-apps/api/core'
-import { isTauri } from '../lib/api'
+import { igdbSrc } from '../lib/images'
 
 // Portadas de IGDB. El catálogo guarda solo el image_id; en la app la imagen se pide al
 // protocolo cover://, que la sirve desde la caché local o la descarga una vez de
@@ -11,8 +10,7 @@ export type CoverSize = 'small' | 'big'
 const igdbSize = (size: CoverSize, retina: boolean) => `t_cover_${size}${retina ? '_2x' : ''}`
 
 function coverSrc(imageId: string, size: CoverSize, retina = false) {
-  const s = igdbSize(size, retina)
-  return isTauri ? convertFileSrc(`${s}/${imageId}`, 'cover') : `https://images.igdb.com/igdb/image/upload/${s}/${imageId}.jpg`
+  return igdbSrc(imageId, igdbSize(size, retina))
 }
 
 /**

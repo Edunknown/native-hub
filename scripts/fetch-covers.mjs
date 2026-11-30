@@ -1,8 +1,9 @@
-// Resuelve la portada de cada juego en IGDB y la guarda en catalog/sources/igdb-covers.json.
+// Resuelve la portada y las capturas de cada juego en IGDB y las guarda en
+// catalog/sources/igdb-covers.json y catalog/sources/igdb-screenshots.json.
 //
 // La app nunca lleva credenciales: aquí solo se obtiene el identificador de imagen de IGDB
-// (image_id) a partir del ID de IGDB que ya trae cada juego. La app descarga después la
-// imagen pública de images.igdb.com y la guarda en su caché.
+// (image_id) a partir del ID de IGDB que ya trae cada juego. La app descarga después las
+// imágenes públicas de images.igdb.com y las guarda en su caché.
 //
 // Requiere una aplicación de Twitch (dev.twitch.tv, tipo «Confidencial») en estas variables:
 //   IGDB_CLIENT_ID, IGDB_CLIENT_SECRET
@@ -11,7 +12,7 @@
 //   node scripts/fetch-covers.mjs           resuelve solo los juegos que aún no tienen entrada
 //   node scripts/fetch-covers.mjs --force   vuelve a consultarlos todos
 //
-// Después, `npm run catalog:build -- --offline` vuelca las portadas en catalog/catalog.json.
+// Después, `npm run catalog:build -- --offline` vuelca portadas y capturas en catalog/catalog.json.
 
 import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -21,6 +22,8 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const FORCE = process.argv.includes('--force')
 const OUT = join(ROOT, 'catalog/sources/igdb-covers.json')
+const OUT_SHOTS = join(ROOT, 'catalog/sources/igdb-screenshots.json')
+const MAX_SHOTS = 8 // capturas por juego que se guardan (IGDB las da en orden de subida)
 const BATCH = 500 // máximo de resultados por consulta en IGDB
 const MIN_INTERVAL_MS = 300 // IGDB admite 4 peticiones por segundo
 
@@ -44,7 +47,10 @@ for (const g of [...recomp.games, ...manual.games, ...Object.values(manual.gameO
 
 const prev = await readJson(OUT, { covers: {} })
 const covers = FORCE ? {} : { ...prev.covers }
-const todo = [...ids].filter((id) => !(String(id) in covers)).sort((a, b) => a - b)
+const prevShots = await readJson(OUT_SHOTS, { screenshots: {} })
+const shots = FORCE ? {} : { ...prevShots.screenshots }
+// Un juego se consulta si le falta la portada o las capturas (las capturas llegaron después).
+const todo = [...ids].filter((id) => !(String(id) in covers) || !(String(id) in shots)).sort((a, b) => a - b)
 console.log(`${ids.size} juegos con ID de IGDB · ${todo.length} por consultar`)
 
 // Token de aplicación (client credentials). Dura ~60 días; no se guarda en ningún sitio.
@@ -78,15 +84,20 @@ async function igdb(endpoint, body) {
 }
 
 let found = 0
+let foundShots = 0
 for (let i = 0; i < todo.length; i += BATCH) {
   const chunk = todo.slice(i, i + BATCH)
-  const rows = await igdb('games', `fields id, cover.image_id, cover.width, cover.height; where id = (${chunk.join(',')}); limit ${BATCH};`)
+  const rows = await igdb('games', `fields id, cover.image_id, cover.width, cover.height, screenshots.image_id; where id = (${chunk.join(',')}); limit ${BATCH};`)
   const byId = new Map(rows.map((r) => [r.id, r]))
   for (const id of chunk) {
     const c = byId.get(id)?.cover
     // null = consultado y sin portada en IGDB (no se vuelve a pedir salvo con --force).
     covers[id] = c?.image_id ? { imageId: c.image_id, width: c.width ?? null, height: c.height ?? null } : null
     if (c?.image_id) found++
+    // [] = consultado y sin capturas. Solo identificadores válidos: acaban en una URL.
+    const s = (byId.get(id)?.screenshots ?? []).map((x) => x.image_id).filter((x) => /^[a-z0-9]{1,40}$/.test(x ?? ''))
+    shots[id] = s.slice(0, MAX_SHOTS)
+    if (s.length) foundShots++
   }
   console.log(`  ${Math.min(i + BATCH, todo.length)} / ${todo.length}`)
 }
@@ -99,5 +110,15 @@ await writeFile(OUT, JSON.stringify({
   covers: sorted,
 }, null, 1) + '\n')
 
+const sortedShots = Object.fromEntries(Object.entries(shots).sort(([a], [b]) => Number(a) - Number(b)))
+await writeFile(OUT_SHOTS, JSON.stringify({
+  $comment: 'Generado por scripts/fetch-covers.mjs. Identificadores de capturas de IGDB (igdb.com) por ID de juego. Las imágenes no se incluyen: la app las descarga de images.igdb.com.',
+  source: { name: 'IGDB', url: 'https://www.igdb.com', terms: 'https://www.igdb.com/terms' },
+  fetchedAt: new Date().toISOString(),
+  screenshots: sortedShots,
+}, null, 1) + '\n')
+
 const total = Object.values(sorted).filter(Boolean).length
 console.log(`catalog/sources/igdb-covers.json · ${found} nuevas · ${total} juegos con portada · ${Object.keys(sorted).length - total} sin portada en IGDB`)
+const withShots = Object.values(sortedShots).filter((s) => s.length).length
+console.log(`catalog/sources/igdb-screenshots.json · ${foundShots} nuevos · ${withShots} juegos con capturas`)

@@ -4,14 +4,16 @@ import { useTask } from '../app/task'
 import { useNav } from '../app/nav'
 import { useLibrary } from '../app/library'
 import { useCatalog } from '../app/catalog'
-import { IconBack, IconOut } from '../app/icons'
-import { CompatSheet, DownloadButton, Notes, Playable, ProjectPicker } from '../components/GameFeature'
+import { IconBack, IconCalendar, IconDisk, IconLicense, IconOut, IconStar, IconTag } from '../app/icons'
+import { CompatSheet, DownloadButton, Notes, Playable, ProjectPicker, StatusBadge } from '../components/GameFeature'
 import { CoverArt } from '../components/GameCard'
 import { InstallPanel } from '../components/Install'
 import { ReleasePicker } from '../components/ReleasePicker'
 import { InstalledFacts, InstalledOptions, Pending, PlayActions } from '../components/Installed'
 import { UpdatePanel } from '../components/UpdatePanel'
 import { ErrorNote } from '../components/ErrorNote'
+import { Screenshots } from '../components/Screenshots'
+import { RichText } from '../components/RichText'
 import { api, isTauri, openExternal, pickPath } from '../lib/api'
 import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, requirementsOf, summaryOf } from '../lib/format'
 import type { GameDetail } from '../lib/types'
@@ -137,30 +139,35 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
           {selected && panel === 'pick' && <ReleasePicker slug={selected.slug} onClose={() => setPanel(null)} />}
           {inst && inst.state !== 'ready' && <Pending inst={inst} onChange={lib.reload} />}
 
+          <Screenshots key={game.slug} ids={game.screenshots} title={game.title} />
+
           {inst
             ? <InstalledOptions key={inst.id} inst={inst} openSaves={err === 'SAVES_CONFLICT'} />
             : selected && (
               <>
                 {selected && <Notes project={selected} platform={selected.platform} />}
-                {req && <div className="need"><p className="label">{tr('Necesitas', 'You need')}</p><p>{req}</p></div>}
+                {req && <div className="need"><p className="label">{tr('Necesitas', 'You need')}</p><RichText text={req} leadBold={false} /></div>}
                 {!selected.release && selected.listing !== 'library' && <p className="muted">{tr('Este proyecto todavía no ha publicado una versión que se pueda descargar.', 'This project has not published a downloadable version yet.')}</p>}
               </>
             )}
 
-          {summary && <div className="about"><p className="label">{tr('Sobre este proyecto', 'About this project')}</p><p>{summary}</p></div>}
+          {summary && <div className="about"><p className="label">{tr('Sobre este proyecto', 'About this project')}</p><RichText text={summary} /></div>}
         </div>
 
         {selected && (
           <aside className="game-facts" aria-label={tr('Detalles', 'Details')}>
             <p className="label">{tr('Detalles', 'Details')}</p>
+            <div className="fact-badges">
+              <StatusBadge project={selected} />
+              {selected.stars != null && <span className="badge" title={tr('Estrellas en el repositorio', 'Stars on the repository')}><IconStar className="star" />{fmtNum(selected.stars)}</span>}
+              {selected.abandoned && <span className="badge is-dev"><i />{tr('Abandonado', 'Abandoned')}</span>}
+            </div>
             <dl className="facts">
-              <div><dt>{tr('Estado', 'Status')}</dt><dd><Playable project={selected} /></dd></div>
               {inst && <InstalledFacts inst={inst} />}
-              <div><dt>{tr('Última versión', 'Latest version')}</dt><dd className="mono">{selected.release?.tag ?? '—'}</dd></div>
-              {selected.release?.publishedAt && <div><dt>{tr('Publicada', 'Published')}</dt><dd className="num">{fmtDate(selected.release.publishedAt)}</dd></div>}
-              {a?.size ? <div><dt>{tr('Tamaño', 'Size')}</dt><dd className="num">{fmtSize(a.size, a.sizeApprox)}</dd></div> : null}
-              {selected.license && <div><dt>{tr('Licencia', 'License')}</dt><dd className="mono">{selected.license}</dd></div>}
-              {selected.stars != null && <div><dt>{tr('Estrellas', 'Stars')}</dt><dd className="num">{fmtNum(selected.stars)}</dd></div>}
+              <div><dt><IconTag />{tr('Última versión', 'Latest version')}</dt><dd>{selected.release?.tag ? <span className="chip mono">{selected.release.tag}</span> : '—'}</dd></div>
+              {selected.release?.publishedAt && <div><dt><IconCalendar />{tr('Publicada', 'Published')}</dt><dd className="num">{fmtDate(selected.release.publishedAt)}</dd></div>}
+              {a?.size ? <div><dt><IconDisk />{tr('Tamaño', 'Size')}</dt><dd className="num">{fmtSize(a.size, a.sizeApprox)}</dd></div> : null}
+              {selected.license && <div><dt><IconLicense />{tr('Licencia', 'License')}</dt><dd><span className="chip mono">{selected.license}</span></dd></div>}
             </dl>
             <div className="facts-links">
               <button type="button" className="link" onClick={() => openExternal(selected.repoUrl)}>{tr('Ver el proyecto en', 'View the project on')} {selected.repo.host === 'gitlab' ? 'GitLab' : selected.repo.host === 'codeberg' ? 'Codeberg' : 'GitHub'}<IconOut /></button>

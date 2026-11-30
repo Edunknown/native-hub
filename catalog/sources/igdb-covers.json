@@ -5,7 +5,7 @@
   "url": "https://www.igdb.com",
   "terms": "https://www.igdb.com/terms"
  },
- "fetchedAt": "2026-11-27T18:56:51.848Z",
+ "fetchedAt": "2026-11-30T10:34:35.896Z",
  "covers": {
   "5": {
    "imageId": "co20gb",
@@ -5788,9 +5788,9 @@
    "height": 800
   },
   "72658": {
-   "imageId": "co5qwl",
-   "width": 640,
-   "height": 480
+   "imageId": "codjwz",
+   "width": 600,
+   "height": 800
   },
   "72891": {
    "imageId": "co3wyv",

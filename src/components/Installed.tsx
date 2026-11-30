@@ -16,7 +16,7 @@ import { AddToSteam } from './AddToSteam'
 import { SendToDeck } from './SendToDeck'
 import { SavesRow } from './Saves'
 import {
-  IconChevron, IconDeck, IconExe, IconFileCheck, IconFolder, IconPlay, IconSave, IconSteam, IconTrash, IconUndo, IconWine,
+  IconChevron, IconClock, IconDownload, IconTag, IconDeck, IconExe, IconFileCheck, IconFolder, IconPlay, IconSave, IconSteam, IconTrash, IconUndo, IconWine,
 } from '../app/icons'
 
 /** File filter of the executable picker: .exe on Windows; anything on Linux (AppImage, binary, script or .exe). */
@@ -224,10 +224,10 @@ export function InstalledOptions({ inst, openSaves }: { inst: Installation; open
 export function InstalledFacts({ inst }: { inst: Installation }) {
   return (
     <>
-      <div><dt>{tr('Tu versión', 'Your version')}</dt><dd className="mono">{inst.versionUnknown ? tr('desconocida', 'unknown') : (inst.releaseTag ?? '—')}{inst.updateAvailable && <> → <span className="yes-plain">{inst.latestTag}</span></>}</dd></div>
-      <div><dt>{tr('Instalado', 'Installed')}</dt><dd className="num">{fmtDateTime(inst.installedAt)}</dd></div>
-      {inst.lastPlayedAt && <div><dt>{tr('Última partida', 'Last played')}</dt><dd className="num">{fmtDateTime(inst.lastPlayedAt)}</dd></div>}
-      {inst.config.imported && <div><dt>{tr('Origen', 'Origin')}</dt><dd>{inst.config.imported.mode === 'in_place' ? tr('Su propia carpeta', 'Its own folder') : tr('Importado', 'Imported')}</dd></div>}
+      <div><dt><IconTag />{tr('Tu versión', 'Your version')}</dt><dd>{inst.versionUnknown ? tr('desconocida', 'unknown') : inst.releaseTag ? <span className="chip mono">{inst.releaseTag}</span> : '—'}{inst.updateAvailable && <><span className="muted chip-arrow">→</span><span className="chip mono is-new">{inst.latestTag}</span></>}</dd></div>
+      <div><dt><IconDownload />{tr('Instalado', 'Installed')}</dt><dd className="num">{fmtDateTime(inst.installedAt)}</dd></div>
+      {inst.lastPlayedAt && <div><dt><IconClock />{tr('Última partida', 'Last played')}</dt><dd className="num">{fmtDateTime(inst.lastPlayedAt)}</dd></div>}
+      {inst.config.imported && <div><dt><IconFolder />{tr('Origen', 'Origin')}</dt><dd>{inst.config.imported.mode === 'in_place' ? tr('Su propia carpeta', 'Its own folder') : tr('Importado', 'Imported')}</dd></div>}
     </>
   )
 }

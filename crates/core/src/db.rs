@@ -122,6 +122,10 @@ const MIGRATIONS: &[&str] = &[
     r#"
     CREATE TABLE custom_covers (game TEXT PRIMARY KEY, image TEXT NOT NULL, set_at TEXT NOT NULL);
     "#,
+    // v7 · capturas del juego: lista JSON de image_id de IGDB (las imágenes se cachean aparte).
+    r#"
+    ALTER TABLE games ADD COLUMN screenshots TEXT;
+    "#,
 ];
 
 pub fn open(path: &Path) -> Result<Connection> {
