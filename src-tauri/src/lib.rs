@@ -774,8 +774,9 @@ async fn installation_launch(app: AppHandle, id: i64) -> Result<()> {
         let mut child = cmd
             .spawn()
             .map_err(|e| Error::Invalid(native_hub_core::t!("no se pudo abrir {}: {e}", "could not open {}: {e}", exe.display())))?;
-        match s.with(|c| launch_info(c, id, &exe)) {
-            Ok((title, subtitle, cover, dir)) => s.presence.launched(presence::Launch { installation: id, title, subtitle, cover, pid: child.id(), dir }),
+        match s.with(|c| presence_games(c, Some(id))).map(|g| g.into_iter().next()) {
+            Ok(Some(game)) => s.presence.launched(presence::Launch { game, pid: child.id() }),
+            Ok(None) => log::warn!("discord presence: no data for installation {id}"),
             Err(e) => log::warn!("discord presence: no data for installation {id}: {e}"),
         }
         let data = savesync::data_dir(&s.db_path);
@@ -1041,28 +1042,32 @@ fn installation_open_prefix(s: State<AppState>, id: i64) -> Result<()> {
     tauri_plugin_opener::open_path(&dir, None::<&str>).map_err(|e| Error::Invalid(e.to_string()))
 }
 
-/// Title, subtitle, cover and folder of a launched game, for Discord.
-fn launch_info(c: &Connection, id: i64, exe: &std::path::Path) -> Result<(String, Option<String>, Option<String>, PathBuf)> {
-    let (project, dir, name, title, cover, platform): (String, String, Option<String>, Option<String>, Option<String>, Option<String>) = c.query_row(
-        "SELECT i.project, i.install_dir, p.name, g.title, COALESCE((SELECT image FROM custom_covers cc WHERE cc.game = g.slug), g.cover), COALESCE(pl.short, pl.name)
+/// What Discord shows for each installed game with an executable, and the folder its
+/// processes run from.
+fn presence_games(c: &Connection, only: Option<i64>) -> Result<Vec<presence::Game>> {
+    let mut st = c.prepare(
+        "SELECT i.id, i.project, i.install_dir, i.executable_path, p.name, g.title, COALESCE((SELECT image FROM custom_covers cc WHERE cc.game = g.slug), g.cover), COALESCE(pl.short, pl.name)
          FROM installations i
          LEFT JOIN projects p ON p.slug = i.project
          LEFT JOIN games g ON g.slug = p.game
          LEFT JOIN platforms pl ON pl.slug = g.platform
-         WHERE i.id = ?1",
-        [id],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+         WHERE i.executable_path IS NOT NULL AND (?1 IS NULL OR i.id = ?1)",
     )?;
-    let subtitle = match (name, platform) {
-        (Some(n), Some(p)) => Some(format!("{n} · {p}")),
-        (Some(n), None) => Some(n),
-        (None, p) => p,
-    };
-    // Games installed with their own installer may live outside their NATIVE HUB folder:
-    // then the executable's folder is what identifies the game's processes.
-    let dir = PathBuf::from(dir);
-    let dir = if exe.starts_with(&dir) { dir } else { exe.parent().map(|p| p.to_path_buf()).unwrap_or(dir) };
-    Ok((title.unwrap_or(project), subtitle, cover, dir))
+    let rows = st.query_map([only], |r| {
+        let (installation, project, dir, exe): (i64, String, String, String) = (r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?);
+        let (name, title, cover, platform): (Option<String>, Option<String>, Option<String>, Option<String>) = (r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?);
+        let subtitle = match (name, platform) {
+            (Some(n), Some(p)) => Some(format!("{n} · {p}")),
+            (Some(n), None) => Some(n),
+            (None, p) => p,
+        };
+        // Games installed with their own installer may live outside their NATIVE HUB folder:
+        // then the executable's folder is what identifies the game's processes.
+        let (dir, exe) = (PathBuf::from(dir), PathBuf::from(exe));
+        let dir = if exe.starts_with(&dir) { dir } else { exe.parent().map(|p| p.to_path_buf()).unwrap_or(dir) };
+        Ok(presence::Game { installation, title: title.unwrap_or(project), subtitle, cover, dir })
+    })?;
+    Ok(rows.collect::<std::result::Result<_, _>>()?)
 }
 
 /// Installations whose game is running now.
@@ -1071,8 +1076,20 @@ fn games_running(s: State<AppState>) -> Vec<i64> {
     s.presence.status().running
 }
 
+/// Installed games for the presence thread to look for among running processes.
+fn presence_lister(app: AppHandle) -> presence::Lister {
+    Box::new(move || {
+        let Some(s) = app.try_state::<AppState>() else { return Vec::new() };
+        s.with(|c| presence_games(c, None)).unwrap_or_else(|e| {
+            log::warn!("discord presence: cannot list games: {e}");
+            Vec::new()
+        })
+    })
+}
+
+/// On unless turned off in Settings: it only talks to the Discord app on this PC.
 fn discord_config(c: &Connection) -> (bool, String) {
-    let enabled = setting(c, "discord_presence").as_deref() == Some("on");
+    let enabled = setting(c, "discord_presence").as_deref() != Some("off");
     let id = setting(c, "discord_app_id").filter(|v| !v.is_empty()).unwrap_or_else(|| presence::BUILT_IN_APP_ID.to_owned());
     (enabled, id)
 }
@@ -1521,7 +1538,7 @@ pub fn run() {
                 covers_dir,
                 images: Arc::new(UreqImages::default()),
                 log_dir,
-                presence: presence::Presence::start(app.handle().clone()),
+                presence: presence::Presence::start(app.handle().clone(), presence_lister(app.handle().clone())),
             });
             {
                 let s = app.state::<AppState>();
