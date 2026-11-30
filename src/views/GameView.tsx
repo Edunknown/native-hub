@@ -1,66 +1,184 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLive } from '../app/live'
 import { useTask } from '../app/task'
 import { useNav } from '../app/nav'
-import { IconBack } from '../app/icons'
-import { GameFeature } from '../components/GameFeature'
-import { api } from '../lib/api'
-import { fmtDate, fmtDateTime, fmtNum } from '../lib/format'
+import { useLibrary } from '../app/library'
+import { useCatalog } from '../app/catalog'
+import { IconBack, IconOut } from '../app/icons'
+import { CompatSheet, DownloadButton, Notes, Playable, ProjectPicker } from '../components/GameFeature'
+import { CoverArt } from '../components/GameCard'
+import { InstallPanel } from '../components/Install'
+import { ReleasePicker } from '../components/ReleasePicker'
+import { InstalledFacts, InstalledOptions, Pending, PlayActions } from '../components/Installed'
+import { UpdatePanel } from '../components/UpdatePanel'
+import { ErrorNote } from '../components/ErrorNote'
+import { api, openExternal } from '../lib/api'
+import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, requirementsOf, summaryOf } from '../lib/format'
 import type { GameDetail } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { tr } from '../lib/i18n'
+import { preferredAsset } from '../lib/platform'
 
-export function GameView({ slug, project }: { slug: string; project?: string }) {
+export function GameView({ slug, project: initialProject }: { slug: string; project?: string }) {
   const { back, canGoBack } = useNav()
   const live = useLive()
   const task = useTask()
+  const lib = useLibrary()
+  const { platformOf } = useCatalog()
   const loaded = useAsync(() => api.game(slug), [slug, live.version])
   const [fresh, setFresh] = useState<{ slug: string; detail: GameDetail } | null>(null)
   const detail = fresh?.slug === slug ? { status: 'ok' as const, data: fresh.detail } : loaded
-  const live_ok = !live.status?.unsupported
-  const refresh = async (projectSlug: string) => {
-    const r = await task({ title: tr('Comprobando la release', 'Checking the release'), steps: [tr('Consultando el repositorio oficial', 'Querying the official repository'), tr('Leyendo la última release', 'Reading the latest release'), tr('Buscando el ejecutable Windows', 'Looking for the Windows executable')], minMs: 1800 }, () => api.refreshProject(projectSlug))
-    setFresh({ slug, detail: r.detail })
-    live.reload()
-    const ev = r.outcome.events
-    if (r.outcome.status === 'repo_missing') return tr('El repositorio ya no existe.', 'The repository no longer exists.')
-    if (r.outcome.status === 'no_release') return tr('El proyecto no tiene releases publicadas.', 'The project has no published releases.')
-    if (ev.includes('new_version')) return `${tr('Hay una versión nueva', 'A new version is available')}: ${r.outcome.tag}.`
-    return `${tr('Sin cambios: la última release sigue siendo', 'No changes: the latest release is still')} ${r.outcome.tag}.`
-  }
+  // The slug is kept, not the position: the order can change after a release check.
+  const [selSlug, setSelSlug] = useState(initialProject)
+  const [panel, setPanel] = useState<'update' | 'install' | 'pick' | null>(null)
+  const [more, setMore] = useState<'tech' | 'all' | null>(null)
+  const [checking, setChecking] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const ready = detail.status === 'ok'
+
+  // With the controller, the page opens with the main action (Play / Download) focused.
+  useEffect(() => {
+    if (!ready || document.documentElement.dataset.input !== 'pad') return
+    const t = setTimeout(() => document.querySelector<HTMLElement>('.main-actions button:not([disabled])')?.focus({ preventScroll: true }), 60)
+    return () => clearTimeout(t)
+  }, [ready, slug])
+
   if (detail.status === 'loading') return <main className="content"><p className="empty">{tr('Cargando…', 'Loading…')}</p></main>
   if (detail.status === 'error') return <main className="content"><p className="empty">{tr('No se encontró el juego en el catálogo.', 'Game not found in the catalog.')}</p></main>
-  const { projects } = detail.data
+  const { game, projects } = detail.data
+  const installedHere = projects.find((p) => lib.byProject(p.slug))
+  const selected = projects.find((p) => p.slug === selSlug) ?? installedHere ?? projects[0]
+  const inst = selected ? lib.byProject(selected.slug) : undefined
+  const plat = platformOf(game.platform)
+
+  const refresh = async () => {
+    if (!selected) return
+    setChecking(true); setMsg(null)
+    try {
+      const r = await task({ title: tr('Buscando versiones nuevas', 'Looking for new versions'), steps: [tr('Consultando el repositorio oficial', 'Querying the official repository'), tr('Leyendo la última versión', 'Reading the latest version')], minMs: 1600 }, () => api.refreshProject(selected.slug))
+      setFresh({ slug, detail: r.detail })
+      live.reload()
+      const o = r.outcome
+      setMsg(o.status === 'repo_missing' ? tr('El repositorio ya no existe.', 'The repository no longer exists.')
+        : o.status === 'no_release' ? tr('El proyecto todavía no ha publicado ninguna versión.', 'The project has not published any version yet.')
+        : o.events.includes('new_version') ? `${tr('Hay una versión nueva', 'A new version is available')}: ${o.tag}.`
+        : `${tr('Está al día', 'Up to date')}: ${o.tag}.`)
+    } catch (e) { setMsg(String(e)) } finally { setChecking(false) }
+  }
+
+  const a = selected ? preferredAsset(selected)?.asset ?? selected.windowsAsset : null
+  const summary = selected ? summaryOf(selected) : null
+  const req = selected?.requirementsText ? requirementsOf(selected) : null
 
   return (
-    <main className="content tight">
-      {canGoBack && (
-        <div><button type="button" className="link" onClick={back}><IconBack width={14} height={14} />{tr('Volver', 'Back')}</button></div>
-      )}
-      {/* key: reinicia el selector al cambiar de juego */}
-      <GameFeature key={`${slug}:${project ?? ''}`} detail={detail.data} eyebrow={tr('Ficha del juego', 'Game page')} initialProject={project}
-        onRefresh={live_ok ? refresh : undefined} />
+    <main className="content page-game">
+      {canGoBack && <button type="button" className="back" onClick={back} data-cancel-back><IconBack width={14} height={14} />{tr('Volver', 'Back')}</button>}
 
-      <section>
-        <div className="sec-head"><h2>{tr('Proyectos para este juego', 'Projects for this game')}</h2><span className="aside">{tr('Datos de GitHub', 'GitHub data')}</span></div>
-        <table className="table">
-          <thead>
-            <tr><th>{tr('Proyecto', 'Project')}</th><th>{tr('Repositorio', 'Repository')}</th><th>{tr('Última release', 'Latest release')}</th><th>{tr('Último commit', 'Last commit')}</th><th className="r">{tr('Estrellas', 'Stars')}</th><th className="r">{tr('Comprobado', 'Checked')}</th></tr>
-          </thead>
-          <tbody>
-            {projects.map((p) => (
-              <tr key={p.slug}>
-                <td>{p.name}{p.takedown && <span className="muted">{tr(' · retirado', ' · taken down')}</span>}{p.abandoned && <span className="muted">{tr(' · abandonado', ' · abandoned')}</span>}</td>
-                <td className="mono">{p.repoUrl.replace(/^https?:\/\/(github\.com\/)?/, '')}</td>
-                <td>{p.release ? <><span className="mono">{p.release.tag}</span> <span className="muted num">· {fmtDate(p.release.publishedAt)}</span></> : <span className="tbd">{tr('sin release', 'no release')}</span>}</td>
-                <td className="num">{fmtDate(p.pushedAt) ?? <span className="tbd">—</span>}</td>
-                <td className="r num">{p.stars != null ? fmtNum(p.stars) : <span className="tbd">—</span>}</td>
-                <td className="r num muted">{fmtDateTime(p.checkedAt) ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <div className="game">
+        <CoverArt cover={game.cover} title={game.title} platform={plat?.name} className="game-cover" />
+
+        <div className="game-main">
+          <p className="game-kicker">{plat?.name}{game.year ? ` · ${game.year}` : ''}</p>
+          <h1 className="game-title">{game.title}</h1>
+          {selected && (
+            <p className="game-sub">
+              {projects.length > 1 ? (selected.developers ? `${tr('Por', 'By')} ${selected.developers}` : selected.name) : `${selected.name}${selected.developers && selected.developers !== selected.name ? ` · ${selected.developers}` : ''}`}
+              {inst && (inst.versionUnknown || inst.releaseTag) && <> · {inst.versionUnknown ? tr('versión desconocida', 'unknown version') : `${tr('versión', 'version')} ${inst.releaseTag}`}</>}
+              {inst?.lastPlayedAt && <> · {tr('última partida', 'last played')} {fmtDateTime(inst.lastPlayedAt)}</>}
+            </p>
+          )}
+
+          {projects.length > 1 && (
+            <div className="versions">
+              <p className="label">{tr('Hay varias versiones de este juego. Elige una:', 'There are several versions of this game. Pick one:')}</p>
+              <ProjectPicker projects={projects} selected={Math.max(0, projects.indexOf(selected!))} gamePlatform={game.platform}
+                onSelect={(i) => { setSelSlug(projects[i].slug); setPanel(null); setMsg(null); setErr(null) }} />
+            </div>
+          )}
+
+          {selected && (
+            <div className="actions main-actions">
+              {inst
+                ? <PlayActions inst={inst} onUpdate={() => setPanel('update')} onError={setErr} />
+                : <DownloadButton project={selected} onInstall={() => setPanel('install')} onChoose={() => setPanel('pick')} />}
+            </div>
+          )}
+          {err === 'SAVES_CONFLICT'
+            ? <p className="flag-line">{tr('Las partidas de este juego han cambiado en el PC y en la Steam Deck. Elige abajo con cuál te quedas y vuelve a jugar.', 'The saves of this game changed on the PC and on the Steam Deck. Choose below which to keep and play again.')}</p>
+            : err && <ErrorNote error={err} />}
+          {inst && panel === 'update' && <UpdatePanel inst={inst} onClose={() => { setPanel(null); lib.reload() }} />}
+          {selected && !inst && panel === 'install' && <InstallPanel slug={selected.slug} onClose={() => setPanel(null)} />}
+          {selected && panel === 'pick' && <ReleasePicker slug={selected.slug} onClose={() => setPanel(null)} />}
+          {inst && inst.state !== 'ready' && <Pending inst={inst} onChange={lib.reload} />}
+
+          {inst
+            ? <InstalledOptions key={inst.id} inst={inst} openSaves={err === 'SAVES_CONFLICT'} />
+            : selected && (
+              <>
+                {selected && <Notes project={selected} platform={selected.platform} />}
+                {req && <div className="need"><p className="label">{tr('Necesitas', 'You need')}</p><p>{req}</p></div>}
+                {!selected.release && selected.listing !== 'library' && <p className="muted">{tr('Este proyecto todavía no ha publicado una versión que se pueda descargar.', 'This project has not published a downloadable version yet.')}</p>}
+              </>
+            )}
+
+          {summary && <div className="about"><p className="label">{tr('Sobre este proyecto', 'About this project')}</p><p>{summary}</p></div>}
+        </div>
+
+        {selected && (
+          <aside className="game-facts" aria-label={tr('Detalles', 'Details')}>
+            <p className="label">{tr('Detalles', 'Details')}</p>
+            <dl className="facts">
+              <div><dt>{tr('Estado', 'Status')}</dt><dd><Playable project={selected} /></dd></div>
+              {inst && <InstalledFacts inst={inst} />}
+              <div><dt>{tr('Última versión', 'Latest version')}</dt><dd className="mono">{selected.release?.tag ?? '—'}</dd></div>
+              {selected.release?.publishedAt && <div><dt>{tr('Publicada', 'Published')}</dt><dd className="num">{fmtDate(selected.release.publishedAt)}</dd></div>}
+              {a?.size ? <div><dt>{tr('Tamaño', 'Size')}</dt><dd className="num">{fmtSize(a.size, a.sizeApprox)}</dd></div> : null}
+              {selected.license && <div><dt>{tr('Licencia', 'License')}</dt><dd className="mono">{selected.license}</dd></div>}
+              {selected.stars != null && <div><dt>{tr('Estrellas', 'Stars')}</dt><dd className="num">{fmtNum(selected.stars)}</dd></div>}
+            </dl>
+            <div className="facts-links">
+              <button type="button" className="link" onClick={() => openExternal(selected.repoUrl)}>{tr('Ver el proyecto en', 'View the project on')} {selected.repo.host === 'gitlab' ? 'GitLab' : selected.repo.host === 'codeberg' ? 'Codeberg' : 'GitHub'}<IconOut /></button>
+              {selected.release && <button type="button" className="link" onClick={() => openExternal(selected.release!.url)}>{tr('Notas de la versión', 'Release notes')} {selected.release.tag}<IconOut /></button>}
+              {!live.status?.unsupported && selected.repoUrl && <button type="button" className="link" disabled={checking} onClick={refresh}>{checking ? tr('Buscando…', 'Checking…') : tr('Buscar versión nueva', 'Check for a new version')}</button>}
+              {msg && <span className="note-line">{msg}</span>}
+            </div>
+          </aside>
+        )}
+      </div>
+
+      {selected && (
+        <div className="more">
+          <div className="filters" role="group" aria-label={tr('Más información', 'More information')}>
+            <button type="button" aria-pressed={more === 'tech'} onClick={() => setMore(more === 'tech' ? null : 'tech')}>{tr('Detalles técnicos', 'Technical details')}</button>
+            <button type="button" aria-pressed={more === 'all'} onClick={() => setMore(more === 'all' ? null : 'all')}>{tr('Todos los proyectos', 'All projects')} · {projects.length}</button>
+          </div>
+          {more === 'tech' && (
+            <>
+              <p className="muted">{kindLabel[selected.kind]}{selected.toolchain ? ` · ${selected.toolchain}` : ''}{selected.checkedAt ? ` · ${tr('comprobado el', 'checked on')} ${fmtDateTime(selected.checkedAt)}` : ''}</p>
+              <CompatSheet project={selected} />
+            </>
+          )}
+          {more === 'all' && (
+            <table className="table">
+              <thead>
+                <tr><th>{tr('Proyecto', 'Project')}</th><th>{tr('Estado', 'Status')}</th><th>{tr('Última versión', 'Latest version')}</th><th>{tr('Último cambio', 'Last change')}</th><th className="r">{tr('Estrellas', 'Stars')}</th></tr>
+              </thead>
+              <tbody>
+                {projects.map((p) => (
+                  <tr key={p.slug}>
+                    <td><button type="button" className="link" onClick={() => setSelSlug(p.slug)}>{p.name}</button>{p.developers && <span className="muted"> · {p.developers}</span>}</td>
+                    <td><Playable project={p} />{p.abandoned && <span className="muted">{tr(' · abandonado', ' · abandoned')}</span>}</td>
+                    <td>{p.release ? <><span className="mono">{p.release.tag}</span> <span className="muted num">· {fmtDate(p.release.publishedAt)}</span></> : <span className="tbd">—</span>}</td>
+                    <td className="num">{fmtDate(p.pushedAt) ?? <span className="tbd">—</span>}</td>
+                    <td className="r num">{p.stars != null ? fmtNum(p.stars) : <span className="tbd">—</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
     </main>
   )
 }

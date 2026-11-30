@@ -22,3 +22,16 @@ export const Mark = (p: P) => (
     <circle cx="22" cy="6" r="2.2" fill="var(--accent)" />
   </svg>
 )
+
+export const IconPlay = (p: P) => (<svg viewBox="0 0 24 24" fill="currentColor" {...p}><path d="M7 5v14l12-7z" /></svg>)
+export const IconFolder = (p: P) => (<svg {...base} {...p}><path d="M3 7h6l2 2h10v10H3z" /></svg>)
+export const IconSave = (p: P) => (<svg {...base} {...p}><path d="M5 4h11l3 3v13H5z" /><path d="M8 4v5h7V4M8 20v-6h8v6" /></svg>)
+export const IconDeck = (p: P) => (<svg {...base} {...p}><rect x="2" y="7" width="20" height="10" rx="2" /><path d="M8 7v10M16 7v10" /></svg>)
+export const IconSteam = (p: P) => (<svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>)
+export const IconExe = (p: P) => (<svg {...base} {...p}><path d="M4 5h16v14H4zM4 9h16" /></svg>)
+export const IconFileCheck = (p: P) => (<svg {...base} {...p}><path d="M6 3h9l4 4v14H6z" /><path d="M9 13l2 2 4-4" /></svg>)
+export const IconTrash = (p: P) => (<svg {...base} {...p}><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" /></svg>)
+export const IconUndo = (p: P) => (<svg {...base} {...p}><path d="M9 7L4 12l5 5" /><path d="M4 12h10a6 6 0 0 1 0 12" /></svg>)
+export const IconWine = (p: P) => (<svg {...base} {...p}><path d="M8 3h8l-1 7a3 3 0 0 1-6 0zM12 13v8M8 21h8" /></svg>)
+export const IconChevron = (p: P) => (<svg {...base} strokeWidth={1.8} {...p}><path d="M10 6l6 6-6 6" /></svg>)
+export const IconInfo = (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8v.5" /></svg>)

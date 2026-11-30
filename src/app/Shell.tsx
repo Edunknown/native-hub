@@ -1,43 +1,38 @@
 import { tr } from '../lib/i18n'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useCatalog } from './catalog'
 import { AppUpdateBanner } from './appUpdate'
 import { useLive } from './live'
 import { useDownloads } from './downloads'
-import { fmtDateTime, fmtNum } from '../lib/format'
 import type { View } from '../lib/types'
 import { useNav } from './nav'
 import { GamepadNav } from './gamepad'
-import type { Theme } from './theme'
-import {
-  IconConsoles, IconDiscover, IconDownload, IconHome, IconLibrary, IconSearch, IconSettings, IconTheme, IconUpdates, Mark,
-} from './icons'
+import { IconSearch, IconSettings, Mark } from './icons'
 
-type Section = Exclude<View['name'], 'game' | 'search'>
+type Section = 'library' | 'discover' | 'downloads'
 
-const NAV: { name: Section; label: string; Icon: typeof IconHome }[] = [
-  { name: 'home', label: tr('Inicio', 'Home'), Icon: IconHome },
-  { name: 'library', label: tr('Biblioteca', 'Library'), Icon: IconLibrary },
-  { name: 'discover', label: tr('Descubrir', 'Discover'), Icon: IconDiscover },
-  { name: 'consoles', label: tr('Consolas', 'Consoles'), Icon: IconConsoles },
-  { name: 'updates', label: tr('Actualiz.', 'Updates'), Icon: IconUpdates },
-  { name: 'downloads', label: tr('Descargas', 'Downloads'), Icon: IconDownload },
+const TABS: { name: Section; label: string }[] = [
+  { name: 'library', label: tr('Biblioteca', 'Library') },
+  { name: 'discover', label: tr('Explorar', 'Explore') },
+  { name: 'downloads', label: tr('Descargas', 'Downloads') },
 ]
 
-function sectionOf(v: View): Section | null {
-  if (v.name === 'game' || v.name === 'search') return null
-  return v.name
+/** Tab a view belongs to (a game page opened from the library stays under Library). */
+function sectionOf(v: View, from: View | undefined): Section | null {
+  if (v.name === 'library' || v.name === 'home') return 'library'
+  if (v.name === 'discover' || v.name === 'consoles' || v.name === 'search' || v.name === 'review') return 'discover'
+  if (v.name === 'downloads') return 'downloads'
+  if (v.name === 'game' && from) return sectionOf(from, undefined)
+  return null
 }
 
-export function Shell({ children, theme, onToggleTheme }: { children: ReactNode; theme: Theme; onToggleTheme: () => void }) {
-  const { view, go, back } = useNav()
-  const active = sectionOf(view)
+export function Shell({ children }: { children: ReactNode }) {
+  const { view, go, back, stack } = useNav()
+  const origin = [...stack].reverse().find((v) => v.name !== 'game')
+  const active = sectionOf(view, origin)
   const q = view.name === 'search' ? view.query : ''
   const input = useRef<HTMLInputElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
-  const { summary } = useCatalog()
   const live = useLive()
-  const unseen = live.status?.unseenEvents ?? 0
   const dls = useDownloads()
   const running = dls.items.find((d) => d.state === 'running')
   const queued = dls.items.filter((d) => d.state === 'running' || d.state === 'queued').length
@@ -60,57 +55,41 @@ export function Shell({ children, theme, onToggleTheme }: { children: ReactNode;
     else if (view.name === 'search') back()
   }
 
-  const item = (name: Section, label: string, Icon: typeof IconHome) => (
-    <button key={name} type="button" className="nav-item" aria-current={active === name ? 'page' : undefined}
-      onClick={() => go({ name } as View)}>
-      <Icon />
-      {name === 'updates' && unseen > 0 && <span className="count num">{unseen > 99 ? '99+' : unseen}</span>}
-      {name === 'downloads' && queued > 0 && <span className="count num">{queued}</span>}
-      {label}
-    </button>
-  )
+  const job = live.progress
+    ? `${live.progress.job === 'scan' ? tr('Buscando proyectos', 'Searching for projects') : live.progress.job === 'sync' ? tr('Sincronizando', 'Syncing') : live.progress.job === 'catalog' ? tr('Actualizando el catálogo', 'Updating the catalog') : tr('Buscando versiones nuevas', 'Checking for new versions')} · ${live.progress.done}/${live.progress.total}`
+    : null
 
   return (
     <div className="app">
       <GamepadNav />
-      <aside className="rail" aria-label={tr('Navegación principal', 'Main navigation')}>
-        <Mark className="mark" aria-label="NATIVE HUB" />
-        <nav className="nav">{NAV.map((n) => item(n.name, n.label, n.Icon))}</nav>
-        <div className="spacer" />
-        {item('settings', tr('Ajustes', 'Settings'), IconSettings)}
-      </aside>
-
-      <div className="main">
-        <header className="top">
-          <button type="button" className="wordmark" onClick={() => go({ name: 'home' })}>NATIVE <span>HUB</span></button>
-          <label className="search" htmlFor="q">
-            <IconSearch />
-            <input id="q" ref={input} type="search" placeholder={tr('Buscar juego, proyecto o consola', 'Search games, projects or consoles')} autoComplete="off"
-              value={q} onChange={(e) => onSearch(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape') { if (view.name === 'search') back(); input.current?.blur() } }} />
-            <span className="kbd">Ctrl K</span>
-          </label>
-          <div className="top-actions">
-            <button type="button" onClick={onToggleTheme} aria-label={tr('Cambiar tema', 'Toggle theme')}>
-              <IconTheme />
-              <span className="lbl">{theme === 'dark' ? tr('Tema claro', 'Light theme') : tr('Tema oscuro', 'Dark theme')}</span>
+      <header className="top">
+        <button type="button" className="brand" onClick={() => go({ name: 'library' })} aria-label="NATIVE HUB">
+          <Mark className="mark" />
+          <span className="wordmark">NATIVE HUB</span>
+        </button>
+        <nav className="tabs" aria-label={tr('Navegación principal', 'Main navigation')}>
+          {TABS.map((t) => (
+            <button key={t.name} type="button" className="tab" aria-current={active === t.name ? 'page' : undefined} onClick={() => go({ name: t.name })}>
+              {t.label}
+              {t.name === 'downloads' && queued > 0 && <span className="count num">{rPct != null ? `${rPct} %` : queued}</span>}
             </button>
-          </div>
-        </header>
-
-        <div className="phase-note">
-          <b>{tr('Fase 7 · expansión.', 'Phase 7 · expansion.')}</b> {tr('El catálogo crece desde Recompendium, GitHub y GitLab, siempre con tu revisión.', 'The catalog grows from Recompendium, GitHub and GitLab, always with your review.')}
-        </div>
-        <AppUpdateBanner />
-
-        <div className="scroll" ref={scroller}>{children}</div>
-
-        <footer className="status" aria-label={tr('Estado', 'Status')}>
-          <span>{live.progress ? `${live.progress.job === 'scan' ? tr('Buscando proyectos', 'Searching for projects') : live.progress.job === 'sync' ? tr('Sincronizando con Recompendium', 'Syncing with Recompendium') : live.progress.job === 'catalog' ? tr('Actualizando el catálogo', 'Updating the catalog') : tr('Comprobando releases', 'Checking releases')} · ${live.progress.done}/${live.progress.total}` : running ? `${tr('Descargando', 'Downloading')} ${running.projectName ?? running.project}${rPct != null ? ` · ${rPct} %` : ''}` : tr('Sin descargas en curso', 'No downloads in progress')}</span>
-          <span className="num">{fmtNum(summary.projectCount)} {tr('proyectos', 'projects')} · {fmtNum(summary.installableCount)} {tr('con ejecutable Windows', 'with a Windows executable')}</span>
-          <span className="push">{tr('Catálogo: última comprobación', 'Catalog: last checked')} <span className="num">{fmtDateTime(summary.generatedAt)}</span></span>
-        </footer>
-      </div>
+          ))}
+        </nav>
+        {job && <span className="job muted" title={job}>{job}</span>}
+        <label className="search" htmlFor="q">
+          <IconSearch />
+          <input id="q" ref={input} type="search" placeholder={tr('Buscar un juego', 'Search for a game')} autoComplete="off"
+            value={q} onChange={(e) => onSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') { if (view.name === 'search') back(); input.current?.blur() } }} />
+          <span className="kbd">Ctrl K</span>
+        </label>
+        <button type="button" className="gear" aria-label={tr('Ajustes', 'Settings')} title={tr('Ajustes', 'Settings')}
+          aria-current={view.name === 'settings' || view.name === 'updates' ? 'page' : undefined} onClick={() => go({ name: 'settings' })}>
+          <IconSettings />
+        </button>
+      </header>
+      <AppUpdateBanner />
+      <div className="scroll" ref={scroller}>{children}</div>
     </div>
   )
 }

@@ -14,7 +14,7 @@ import { isTauri } from '../lib/api'
 import type { View } from '../lib/types'
 import { nearest, type Dir } from '../lib/spatial'
 
-const SECTIONS: View['name'][] = ['home', 'library', 'discover', 'consoles', 'updates', 'downloads', 'settings']
+const SECTIONS: View['name'][] = ['library', 'discover', 'downloads']
 
 const FOCUSABLE = 'button:not([disabled]), a[href], a.link, input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea, [role=radio], [tabindex]:not([tabindex="-1"])'
 

@@ -10,10 +10,10 @@ import { NavProvider, useNav } from './app/nav'
 import { Shell } from './app/Shell'
 import { Welcome } from './app/Welcome'
 import { useTheme } from './app/theme'
-import { Consoles } from './views/Consoles'
+import { Review } from './views/Review'
+import { tr } from './lib/i18n'
 import { Discover } from './views/Discover'
 import { GameView } from './views/GameView'
-import { Home } from './views/Home'
 import { Downloads } from './views/Downloads'
 import { Library } from './views/Library'
 import { Updates } from './views/Updates'
@@ -23,10 +23,10 @@ import { Settings } from './views/Settings'
 function Router({ theme, setTheme }: ReturnType<typeof useTheme>) {
   const { view } = useNav()
   switch (view.name) {
-    case 'home': return <Home />
-    case 'library': return <Library />
-    case 'discover': return <Discover />
-    case 'consoles': return <Consoles platform={view.platform} />
+    case 'home': case 'library': return <Library />
+    case 'discover': return <Discover key={view.platform ?? ''} platform={view.platform} />
+    case 'consoles': return <Discover key={view.platform ?? ''} platform={view.platform} />
+    case 'review': return <main className="content"><div className="page-head"><h1 className="page-title">{tr('Proyectos por revisar', 'Projects to review')}</h1></div><Review /></main>
     case 'updates': return <Updates />
     case 'downloads': return <Downloads />
     case 'settings': return <Settings theme={theme} setTheme={setTheme} />
@@ -51,7 +51,7 @@ export default function App() {
       <DownloadsProvider>
       <LibraryProvider>
       <NavProvider>
-        <Shell theme={t.theme} onToggleTheme={t.toggle}>
+        <Shell>
           <Router {...t} />
         </Shell>
         <Welcome theme={t.theme} setTheme={t.setTheme} />
