@@ -38,6 +38,16 @@ fn importa_el_catalogo_real() {
         assert_eq!(rust, js, "{}: Linux build differs between Rust and scripts/linux-asset.mjs", p["slug"]);
     }
 
+    // Mods de Recompendium: todos se importan y los que van sobre una recompilación del
+    // catálogo apuntan a un proyecto que existe.
+    let mods = native_hub_core::mods::list(&conn, None).unwrap();
+    assert_eq!(mods.len(), cat.mods.len());
+    for m in &mods {
+        if let Some(base) = m["baseProject"].as_str() {
+            assert!(cat.projects.iter().any(|p| p["slug"] == base), "{}: base {base} no está en el catálogo", m["slug"]);
+        }
+    }
+
     assert!(!query::search(&conn, "pokopia", 50).unwrap().is_empty());
     let switch2 = query::platform_projects(&conn, "switch2").unwrap();
     assert!(switch2.iter().any(|p| p["gameTitle"] == "Fire Emblem: Fortune’s Weave"));

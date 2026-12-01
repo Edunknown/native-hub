@@ -334,6 +334,13 @@ Flujo: `npm run catalog:update` = importar Recompendium → unir con `manual.jso
 - **Adaptadores nuevos:** DevilutionX (Diablo) y gen1recomp (Pokémon), revisados con su documentación. `when: "manual"` marca archivos que el juego no pide y que copia el usuario (NATIVE HUB nunca copia archivos del juego).
 - `node scripts/apply-adapters.mjs` copia los adaptadores a `catalog.json` sin regenerarlo entero; la comprobación del catálogo falla si no coinciden.
 
+## 17 bis. Mods (1.4)
+
+- **Origen.** `scripts/import-recompendium.mjs` lee `src/data/mods/*.yaml` de Recompendium (mods, editores y gestores de mods) y `build-catalog.mjs` los publica en `catalog.json` → `mods`. `base` («recomps/zelda-majoras-mask») se traduce al slug del proyecto de NATIVE HUB (`baseProject`); si la ficha base no está en el catálogo, queda `baseSource` sin proyecto. No se inventa nada: solo hay los mods que tiene Recompendium.
+- **Base de datos.** Migración v8, tabla `mods` (se reescribe en cada importación del catálogo). Las apps anteriores ignoran `mods`.
+- **Aviso de recompilación.** Si `baseProject` no está instalado, la ficha lo dice y «Descargar» lleva a la recompilación en lugar de descargar. `mods::enqueue` lo vuelve a comprobar y devuelve `NEEDS_BASE`.
+- **Descarga.** Solo archivos de las releases del repositorio oficial del mod (misma comprobación de origen que los proyectos), con SHA-256 si GitHub lo publica, en `descargas/mods/<slug>/<versión>/`. La fila de la descarga es `mod:<slug>` y nunca se instala sola.
+
 ## 18. Estado real de cada función
 
 | Función | Estado |
@@ -361,3 +368,6 @@ Flujo: `npm run catalog:update` = importar Recompendium → unir con `manual.jso
 | Primer arranque guiado | Hecho (1.0) |
 | Pruebas automáticas de instalación de adaptadores; estado probado en la ficha | Hecho (1.0) |
 | Adaptadores jugados con archivos reales del juego | Pendiente: requiere a alguien con los archivos del juego |
+| Etiqueta de plataforma sobre cada portada y número de mods del juego | Hecho (1.4) |
+| Mods de Recompendium: lista, ficha, mods en la ficha del juego y descarga de su release oficial; no se descarga si falta la recompilación base | Hecho (1.4) |
+| Colocar un mod dentro del juego (adaptadores de mods) | Pendiente: el archivo queda en la carpeta de descargas y se coloca a mano |

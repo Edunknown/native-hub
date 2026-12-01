@@ -2,7 +2,7 @@
 // sobre catalog/catalog.json. Solo se carga fuera de Tauri (npm run dev).
 
 import catalogJson from '../../catalog/catalog.json'
-import type { DiscoverFilter, Game, Platform, Project } from './types'
+import type { DiscoverFilter, Game, Mod, Platform, Project } from './types'
 import { discoverProjects, fold } from './discover'
 import { tr } from './i18n'
 
@@ -13,6 +13,7 @@ interface CatalogFile {
   platforms: Omit<Platform, 'projectCount' | 'installableCount'>[]
   games: Game[]
   projects: Project[]
+  mods?: Mod[]
 }
 
 const cat = catalogJson as unknown as CatalogFile
@@ -97,12 +98,44 @@ function demoInstallations() {
   })
 }
 
+// Mods with the same live fields as crates/core/src/mods.rs (the base counts as installed
+// when the ?demo library has it).
+function modView(m: Mod): Mod {
+  const base = m.baseProject ? cat.projects.find((p) => p.slug === m.baseProject) : undefined
+  const g = m.game ? gameMap.get(m.game) : undefined
+  return {
+    ...m,
+    cover: g?.cover ?? m.cover ?? null,
+    baseProject: base ? base.slug : null,
+    baseName: base?.name ?? m.baseName,
+    baseGame: base?.game ?? null,
+    baseInstalled: Boolean(base && demoInstallations().some((i) => i.project === base.slug)),
+  }
+}
+const allMods = () => (cat.mods ?? []).map(modView)
+
 const desktopOnly = () => { throw new Error(tr('Disponible solo en la app de escritorio (npm run tauri dev).', 'Only available in the desktop app (npm run tauri dev).')) }
 Object.assign(handlers, {
   catalog_games_lookup: ({ q }: Record<string, unknown>) => {
     const t = fold(String(q))
     return cat.games.filter((g) => fold(g.title).includes(t)).slice(0, 20).map(({ slug, title, platform }) => ({ slug, title, platform }))
   },
+  mods_list: ({ q }: Record<string, unknown>) => {
+    const terms = fold(String(q ?? '')).split(' ').filter(Boolean)
+    return allMods().filter((m) => terms.every((t) => fold(`${m.name} ${m.gameTitle ?? ''} ${m.gameLabel ?? ''} ${m.developers ?? ''} ${m.baseName ?? ''}`).includes(t)))
+  },
+  mod_get: ({ slug }: Record<string, unknown>) => {
+    const m = allMods().find((x) => x.slug === slug)
+    if (!m) throw new Error(`no encontrado: mod ${String(slug)}`)
+    return m
+  },
+  mods_for_game: ({ game }: Record<string, unknown>) => allMods().filter((m) => m.games.includes(String(game))),
+  mods_count_by_game: () => {
+    const out: Record<string, number> = {}
+    for (const m of cat.mods ?? []) for (const g of m.games) out[g] = (out[g] ?? 0) + 1
+    return out
+  },
+  mod_releases: desktopOnly, mod_download: desktopOnly,
   releases_status: () => ({ projectsWithRepo: 0, checkedLast24h: 0, neverChecked: 0, lastLiveCheck: null, rateLimit: null, unseenEvents: 0, busy: false, tokenConfigured: false, unsupported: true }),
   update_events: () => [],
   mark_events_seen: () => 0,

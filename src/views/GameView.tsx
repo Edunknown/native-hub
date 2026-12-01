@@ -14,6 +14,7 @@ import { UpdatePanel } from '../components/UpdatePanel'
 import { ErrorNote } from '../components/ErrorNote'
 import { Screenshots } from '../components/Screenshots'
 import { RichText } from '../components/RichText'
+import { ModRow } from '../components/ModRow'
 import { api, isTauri, openExternal, pickPath } from '../lib/api'
 import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, requirementsOf, summaryOf } from '../lib/format'
 import type { GameDetail } from '../lib/types'
@@ -28,6 +29,7 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
   const lib = useLibrary()
   const { platformOf } = useCatalog()
   const loaded = useAsync(() => api.game(slug), [slug, live.version])
+  const mods = useAsync(() => api.modsForGame(slug), [slug, live.version])
   const [fresh, setFresh] = useState<{ slug: string; detail: GameDetail } | null>(null)
   const detail = fresh?.slug === slug ? { status: 'ok' as const, data: fresh.detail } : loaded
   // The slug is kept, not the position: the order can change after a release check.
@@ -164,6 +166,13 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
             )}
 
           {summary && <div className="about"><p className="label">{tr('Sobre este proyecto', 'About this project')}</p><RichText text={summary} /></div>}
+
+          {mods.status === 'ok' && mods.data.length > 0 && (
+            <section className="game-mods">
+              <div className="sec-head"><h2>Mods</h2><span className="aside">{tr('de Recompendium', 'from Recompendium')} · {mods.data.length}</span></div>
+              <ul className="list">{mods.data.map((m) => <ModRow key={m.slug} mod={m} />)}</ul>
+            </section>
+          )}
         </div>
 
         {selected && (

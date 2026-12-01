@@ -335,6 +335,14 @@ Flow: `npm run catalog:update` = import Recompendium → merge with `manual.json
 - **New adapters:** DevilutionX (Diablo) and gen1recomp (Pokémon), reviewed against their docs. `when: "manual"` marks files the game does not ask for, which the user copies (NATIVE HUB never copies game files).
 - `node scripts/apply-adapters.mjs` copies the adapters into `catalog.json` without a full rebuild; the catalog check fails if the copies drift.
 
+## 17b. Mods (1.4)
+
+- **Source.** `scripts/import-recompendium.mjs` reads Recompendium's `src/data/mods/*.yaml` (mods, editors and mod managers) and `build-catalog.mjs` publishes them in `catalog.json` → `mods`. `base` ("recomps/zelda-majoras-mask") is mapped to the NATIVE HUB project slug (`baseProject`); when the base entry is not in the catalog only `baseSource` is kept. Nothing is made up: only the mods Recompendium lists.
+- **Database.** Migration v8, `mods` table (rewritten on every catalog import). Older apps ignore `mods`.
+- **Recompilation warning.** When `baseProject` is not installed, the page says so and "Download" leads to the recompilation instead of downloading. `mods::enqueue` checks again and returns `NEEDS_BASE`.
+- **Download.** Only files from the mod's official repository releases (same origin check as projects), with SHA-256 when GitHub publishes it, into `downloads/mods/<slug>/<version>/`. The download row is `mod:<slug>` and is never installed automatically. Placing a mod inside the game is not implemented yet.
+- **Covers.** Every cover shows the platform on a thin strip at the top, and how many mods the game has.
+
 ## 18. Actual status of each feature
 
 | Feature | Status |

@@ -711,3 +711,36 @@ button.row:hover .game { color: var(--accent-ink); }
 .repo-checks .is-fail { color: #E5484D; }
 .repo-checks .is-later::before { content: '·'; color: var(--faint); }
 .repo-field { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: 16px; font-size: 13px; color: var(--muted); }
+/* ---------- Etiqueta de plataforma sobre la portada ----------
+   Franja fina arriba con el nombre de la consola, en el color del texto sobre el fondo de
+   la app (no un color por consola: el lima queda para los estados). Abajo, cuántos mods hay. */
+.art-label {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 1;
+  padding: 4px 8px 3px; background: color-mix(in srgb, var(--bg) 86%, transparent);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4;
+}
+.art.has-label .art-fallback { padding-top: 30px; }
+.art-mods {
+  position: absolute; right: 6px; bottom: 6px; z-index: 1; padding: 1px 6px; border-radius: 2px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); color: var(--fg);
+  font-family: var(--font-mono); font-size: 10px; line-height: 1.6;
+}
+
+/* ---------- Mods ---------- */
+.mods-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 30px; font-size: 14px; }
+.mods-q {
+  background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: inherit;
+  padding: 2px 0 4px; min-width: 240px;
+}
+.mods-q:focus-visible { outline: none; border-bottom-color: var(--accent-ink); }
+.mod-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.mod-thumb { width: 44px; aspect-ratio: 3 / 4; height: auto; border-radius: 2px; overflow: hidden; position: relative; background: var(--surface); }
+.mod-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mod-plat { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--fg); }
+.mod-need { font-size: 12.5px; white-space: nowrap; }
+.mod-need.missing { color: var(--warn); }
+.need-base { border-left: 2px solid var(--warn); padding: 4px 0 4px 16px; display: flex; flex-direction: column; gap: 10px; }
+.need-base.ok { border-left-color: var(--accent); }
+.need-base p { max-width: 66ch; }
+.game-mods .list { border-top: 1px solid var(--line); }
