@@ -170,8 +170,27 @@ button.row:hover .game { color: var(--accent-ink); }
   padding: 10px 40px 10px var(--pad-x); font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line);
 }
 .phase-note b { color: var(--fg); font-weight: 500; }
-.phase-note.app-update { border-left: 2px solid var(--accent); }
-.phase-note.app-update .link { font-size: 12px; }
+/* New version of NATIVE HUB: the one full lime bar in the app, it asks for an action. */
+.update-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; padding: 9px 24px 9px var(--pad-x);
+  background: var(--accent); color: var(--on-accent); font-size: 13px; animation: nh-pop .2s ease both;
+}
+.update-msg { display: inline-flex; align-items: baseline; gap: 12px; }
+.update-msg b { font-weight: 600; }
+.update-ver { font-size: 12px; opacity: .7; }
+.update-actions { display: inline-flex; align-items: center; gap: 18px; }
+.update-btn { background: var(--on-accent); color: var(--accent); font-weight: 600; font-size: 12.5px; padding: 5px 14px; border-radius: 4px; transition: opacity .15s; }
+.update-btn:hover { opacity: .88; }
+.update-btn:focus-visible, .update-link:focus-visible, .update-close:focus-visible { outline-color: var(--on-accent); }
+.update-link { color: var(--on-accent); opacity: .75; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.update-link:hover { opacity: 1; }
+.update-progress { display: inline-flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.update-track { width: 140px; height: 2px; background: color-mix(in srgb, var(--on-accent) 25%, transparent); position: relative; }
+.update-track i { position: absolute; inset: 0 auto 0 0; background: var(--on-accent); transition: width .2s; }
+.update-err { font-weight: 500; }
+.update-close { margin-left: auto; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; color: var(--on-accent); opacity: .6; }
+.update-close:hover { opacity: 1; }
+.update-close svg { width: 16px; height: 16px; }
 
 @media (max-width: 1180px) {
   .feature { grid-template-columns: 220px minmax(0, 1fr); gap: 36px; }
