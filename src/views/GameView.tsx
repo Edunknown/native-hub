@@ -15,6 +15,7 @@ import { ErrorNote } from '../components/ErrorNote'
 import { Screenshots } from '../components/Screenshots'
 import { RichText } from '../components/RichText'
 import { ModRow } from '../components/ModRow'
+import { SupportAuthor } from '../components/SupportAuthor'
 import { api, isTauri, openExternal, pickPath } from '../lib/api'
 import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, requirementsOf, summaryOf } from '../lib/format'
 import type { GameDetail } from '../lib/types'
@@ -126,6 +127,7 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
               {projects.length > 1 ? (selected.developers ? `${tr('Por', 'By')} ${selected.developers}` : selected.name) : `${selected.name}${selected.developers && selected.developers !== selected.name ? ` · ${selected.developers}` : ''}`}
               {inst && (inst.versionUnknown || inst.releaseTag) && <> · {inst.versionUnknown ? tr('versión desconocida', 'unknown version') : `${tr('versión', 'version')} ${inst.releaseTag}`}</>}
               {inst?.lastPlayedAt && <> · {tr('última partida', 'last played')} {fmtDateTime(inst.lastPlayedAt)}</>}
+              {selected.funding?.length ? <> · <SupportAuthor links={selected.funding} /></> : null}
             </p>
           )}
 

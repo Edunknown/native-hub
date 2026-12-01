@@ -57,6 +57,15 @@ for (const p of catalog.projects) {
   }
 }
 
+// Donation links (FUNDING.yml): HTTPS only, from scripts/fetch-funding.mjs.
+for (const item of [...catalog.projects, ...(catalog.mods ?? [])]) {
+  if (item.funding == null) continue
+  if (!Array.isArray(item.funding) || !item.funding.length) fail(`${item.slug}: funding must be null or a non-empty list`)
+  else for (const f of item.funding) {
+    if (typeof f.kind !== 'string' || typeof f.url !== 'string' || !/^https:\/\/[^\s/]+\.[^\s]+$/.test(f.url)) fail(`${item.slug}: invalid funding link ${JSON.stringify(f)}`)
+  }
+}
+
 // The app downloads this file from main: a catalog built without checking releases
 // (for example `build-catalog.mjs --offline` on a clean clone) would empty the library.
 const library = catalog.projects.filter((p) => p.listing === 'library').length

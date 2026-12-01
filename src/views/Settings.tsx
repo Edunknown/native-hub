@@ -20,6 +20,8 @@ import { AddToSteam } from '../components/AddToSteam'
 import { DeckLinkSetting, DeckReceiverSetting } from '../components/SendToDeck'
 import { SavesSetting } from '../components/Saves'
 import { AddRepoSetting } from '../components/AddRepo'
+import { APP_SUPPORT_URL } from '../lib/about'
+import { IconOut } from '../app/icons'
 
 function CoverCacheSetting() {
   const [size, setSize] = useState<number | null>(null)
@@ -402,6 +404,20 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
         </div>
       </dl>
       </section>
+      {APP_SUPPORT_URL?.startsWith('https://') && (
+        <section className="set-group">
+          <h2>{tr('Acerca de', 'About')}</h2>
+        <dl className="settings">
+          <div>
+            <dt>{tr('Apoyar NATIVE HUB', 'Support NATIVE HUB')}</dt>
+            <dd>
+              <button type="button" className="link" onClick={() => openExternal(APP_SUPPORT_URL!)}>{tr('Apoyar el desarrollo de NATIVE HUB', 'Support the development of NATIVE HUB')}<IconOut /></button>
+              <p className="note-line">{tr('Los enlaces «Apoyar al autor» de cada ficha van a quienes hacen cada recompilación.', 'The «Support the author» links on each game page go to the people who make each recompilation.')}</p>
+            </dd>
+          </div>
+        </dl>
+        </section>
+      )}
     </main>
   )
 }
