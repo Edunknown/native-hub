@@ -20,7 +20,7 @@ export function NavProvider({ children }: { children: ReactNode }) {
   const go = useCallback((v: View) => setHist(({ stack: s }) => {
     const top = s[s.length - 1]
     // A tab starts its own history: going back from it leaves the app where it was.
-    if (v.name === 'library' || v.name === 'discover' || v.name === 'downloads') return { stack: [v], ahead: [] }
+    if (v.name === 'library' || v.name === 'discover' || v.name === 'mods' || v.name === 'downloads') return { stack: [v], ahead: [] }
     // La búsqueda se reemplaza en sitio para no llenar el historial con cada tecla.
     if (top.name === 'search' && v.name === 'search') return { stack: [...s.slice(0, -1), v], ahead: [] }
     return { stack: [...s, v], ahead: [] }

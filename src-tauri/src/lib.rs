@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use native_hub_core::http::UreqFetcher;
 use native_hub_core::cover::{self, UreqImages};
-use native_hub_core::{Error, Result, catalog, db, download, import, install, proton, query, releases, remote, scanner, sync, update};
+use native_hub_core::{Error, Result, catalog, db, download, import, install, mods, proton, query, releases, remote, scanner, sync, update};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -553,6 +553,10 @@ fn after_download(app: &AppHandle, conn: &rusqlite::Connection, id: i64, state: 
         )
         .ok();
     let Some((slug, name, tag)) = row else { return AfterDownload::Nothing };
+    // Los mods se quedan en la carpeta de descargas: cada uno se coloca a su manera.
+    if slug.starts_with(native_hub_core::mods::DOWNLOAD_PREFIX) {
+        return AfterDownload::Nothing;
+    }
     let installed = conn.query_row("SELECT 1 FROM installations WHERE project = ?1", [&slug], |_| Ok(())).is_ok();
     if installed {
         return AfterDownload::Nothing;
@@ -643,6 +647,56 @@ async fn download_asset(app: AppHandle, slug: String, url: String) -> Result<i64
     })
     .await
     .map_err(|e| Error::Invalid(e.to_string()))??;
+    ensure_download_worker(&app);
+    Ok(id)
+}
+
+// ---------- Mods (Recompendium) ----------
+
+#[tauri::command]
+fn mods_list(s: State<AppState>, q: Option<String>) -> Result<Vec<Value>> {
+    s.with(|c| mods::list(c, q.as_deref()))
+}
+
+#[tauri::command]
+fn mod_get(s: State<AppState>, slug: String) -> Result<Value> {
+    s.with(|c| mods::get(c, &slug))
+}
+
+#[tauri::command]
+fn mods_for_game(s: State<AppState>, game: String) -> Result<Vec<Value>> {
+    s.with(|c| mods::for_game(c, &game))
+}
+
+#[tauri::command]
+fn mods_count_by_game(s: State<AppState>) -> Result<Value> {
+    s.with(mods::count_by_game)
+}
+
+#[tauri::command]
+async fn mod_releases(app: AppHandle, slug: String) -> Result<Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let s = app.state::<AppState>();
+        let conn = s.job_conn()?;
+        mods::releases(&conn, s.fetcher().as_ref(), &slug, 10)
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))?
+}
+
+/// Descarga un archivo de una release oficial del mod (comprobado contra sus releases). Si
+/// el mod necesita una recompilación que no está instalada, no descarga nada.
+#[tauri::command]
+async fn mod_download(app: AppHandle, slug: String, url: String) -> Result<i64> {
+    let app2 = app.clone();
+    let id = tauri::async_runtime::spawn_blocking(move || {
+        let s = app2.state::<AppState>();
+        let conn = s.job_conn()?;
+        mods::enqueue(&conn, s.fetcher().as_ref(), &s.downloads_dir, &slug, &url)
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))??;
+    log::info!("download {id} queued for a mod");
     ensure_download_worker(&app);
     Ok(id)
 }
@@ -1569,6 +1623,12 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             catalog_summary,
+            mods_list,
+            mod_get,
+            mods_for_game,
+            mods_count_by_game,
+            mod_releases,
+            mod_download,
             catalog_platforms,
             catalog_platform_projects,
             catalog_game,

@@ -18,16 +18,17 @@ export function byGame(items: Project[]) {
 
 export function ProjectCard({ project: p, showStatus }: { project: Project; showStatus?: boolean }) {
   const { go } = useNav()
-  const { platformOf } = useCatalog()
+  const { platformOf, modCount } = useCatalog()
   const lib = useLibrary()
   const installed = lib.byProject(p.slug)
   const plat = platformOf(p.platform)
   const meta = installed
     ? <span className="yes-plain">✓ {tr('En tu biblioteca', 'In your library')}</span>
     : showStatus && !installableHere(p)
-      ? <>{plat?.short ?? p.platform} · <span className="faint">{p.takedown ? tr('retirado', 'taken down') : tr('en desarrollo', 'in development')}</span></>
-      : plat?.name ?? p.platform
-  return <GameCard cover={p.cover} title={p.gameTitle} platform={plat?.short} meta={meta} onOpen={() => go({ name: 'game', slug: p.game, project: p.slug })} />
+      ? <span className="faint">{p.takedown ? tr('retirado', 'taken down') : tr('en desarrollo', 'in development')}</span>
+      // The console is on the cover strip; below it, which project this card opens.
+      : p.name
+  return <GameCard cover={p.cover} title={p.gameTitle} platform={plat?.short} label={plat?.name ?? p.platform} mods={modCount(p.game)} meta={meta} onOpen={() => go({ name: 'game', slug: p.game, project: p.slug })} />
 }
 
 /** Loads a catalog query page by page and shows it as a grid of covers. */

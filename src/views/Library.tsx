@@ -94,7 +94,7 @@ export function Library() {
   const lib = useLibrary()
   const { items } = lib
   const { go } = useNav()
-  const { platformOf } = useCatalog()
+  const { platformOf, modCount } = useCatalog()
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [rescan, setRescan] = useState<RescanResult | null>(null)
@@ -148,6 +148,7 @@ export function Library() {
             const p = i.projectData
             return (
               <GameCard key={i.id} cover={p?.cover} title={p?.gameTitle ?? i.project} platform={platformOf(p?.platform ?? '')?.short}
+                label={p ? platformOf(p.platform)?.name ?? p.platform : null} mods={p ? modCount(p.game) : 0}
                 meta={cardMeta(i, lib.isRunning(i.id))}
                 onOpen={() => go({ name: 'game', slug: p?.game ?? i.project, project: i.project })} />
             )

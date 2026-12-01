@@ -170,7 +170,25 @@ async function checkRepo(repo) {
   return { repoExists: true, release: { tag, url: `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`, publishedAt, prerelease: null, assets } }
 }
 
-const ghRepos = [...projects.values()].filter((p) => p.repo).map((p) => p.repo)
+// Mods de Recompendium: mismo repositorio no se repite y el `base` (ficha de Recompendium)
+// se traduce al slug del proyecto de NATIVE HUB, si está en el catálogo.
+// (Una ficha descartada por repetir repositorio apunta al proyecto que se quedó.)
+const projectBySource = new Map(recomp.projects.map((p) => [p.sourceId, projects.get(key(manual.repoMoves[p.repo] ?? p.repo) ?? key(p.repoUrl))]).filter(([, v]) => v))
+const mods = []
+const usedModSlugs = new Set()
+for (const m of recomp.mods ?? []) {
+  const base = m.base ? projectBySource.get(m.base) ?? null : null
+  if (m.base && !base) console.warn(`mod ${m.sourceId}: la ficha base ${m.base} no está en el catálogo`)
+  const raw = (m.repo ?? m.repoUrl?.replace(/^https?:\/\/[^/]+\//, '') ?? m.sourceId.split('/')[1]).toLowerCase()
+  const baseSlug = raw.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  let slug = baseSlug, n = 2
+  while (usedModSlugs.has(slug)) slug = `${baseSlug}-${n++}`
+  usedModSlugs.add(slug)
+  const modGames = m.games.filter((g) => games.has(g))
+  mods.push({ ...m, slug, games: modGames, baseProject: base?.slug ?? null, baseName: base?.name ?? null })
+}
+
+const ghRepos = [...[...projects.values()].filter((p) => p.repo).map((p) => p.repo), ...mods.filter((m) => m.repo).map((m) => m.repo)]
 const todo = OFFLINE ? [] : ghRepos.filter((r) => FORCE || !cache[r] || Date.now() - Date.parse(cache[r].checkedAt) > MAX_AGE_MS)
 console.log(`${projects.size} proyectos · ${ghRepos.length} en GitHub · ${todo.length} por comprobar`)
 
@@ -264,7 +282,51 @@ for (const p of projects.values()) {
 }
 out.sort((a, b) => a.slug.localeCompare(b.slug))
 
-const usedGames = new Set(out.flatMap((p) => p.games))
+const modsOut = mods.map((m) => {
+  const c = m.repo ? cache[m.repo] : null
+  const release = c?.release ?? null
+  const windowsAsset = pickWindowsAsset({}, release?.assets)
+  const g = games.get(m.games[0])
+  return {
+    slug: m.slug,
+    sourceId: m.sourceId,
+    name: m.name,
+    kind: m.kind,
+    platform: platformSlugs.has(m.platform) ? m.platform : 'other',
+    game: m.games[0] ?? null,
+    gameTitle: g?.title ?? null,
+    gameLabel: m.gameLabel ?? null,
+    gameLabelEn: m.gameLabelEn ?? null,
+    cover: g?.cover ?? null,
+    games: m.games,
+    baseSource: m.base ?? null,
+    baseProject: m.baseProject,
+    baseName: m.baseName,
+    developers: m.developers ?? null,
+    devStatus: m.devStatus,
+    abandoned: m.abandoned,
+    takedown: m.takedown,
+    forkOf: m.forkOf ?? null,
+    repoUrl: m.repo ? `https://github.com/${m.repo}` : m.repoUrl ?? null,
+    homepage: m.homepage ?? null,
+    links: m.links ?? [],
+    repoExists: c ? c.repoExists : null,
+    release,
+    windowsAsset,
+    summary: m.summary ?? null,
+    summaryEn: m.summaryEn ?? null,
+    requirementsText: m.requirementsText ?? null,
+    requirementsTextEn: m.requirementsTextEn ?? null,
+    tags: m.tags ?? [],
+    stars: m.stars ?? null,
+    pushedAt: m.pushedAt ?? null,
+    license: m.license ?? null,
+    source: 'recompendium',
+    checkedAt: c?.checkedAt ?? null,
+  }
+}).sort((a, b) => a.name.localeCompare(b.name))
+
+const usedGames = new Set([...out.flatMap((p) => p.games), ...modsOut.flatMap((m) => m.games)])
 const catalog = {
   $comment: 'Generado por scripts/build-catalog.mjs. No editar a mano. Datos de Recompendium bajo CC BY-SA 4.0.',
   // Catalog format. Bump it only for changes older apps cannot read (they then ignore the
@@ -280,12 +342,14 @@ const catalog = {
   platforms,
   games: [...games.values()].filter((g) => usedGames.has(g.slug)).sort((a, b) => a.title.localeCompare(b.title)),
   projects: out,
+  // Mods, editores y gestores de mods de Recompendium. Las apps anteriores lo ignoran.
+  mods: modsOut,
 }
 await writeFile(join(ROOT, 'catalog/catalog.json'), JSON.stringify(catalog) + '\n')
 
 const lib = out.filter((p) => p.listing === 'library').length
 const unchecked = out.filter((p) => p.checkedAt == null).length
-console.log(`catalog/catalog.json · ${catalog.games.length} juegos · ${out.length} proyectos · ${lib} con ejecutable Windows · ${unchecked} sin comprobar · ${failed} errores`)
+console.log(`catalog/catalog.json · ${catalog.games.length} juegos · ${out.length} proyectos · ${lib} con ejecutable Windows · ${unchecked} sin comprobar · ${modsOut.length} mods · ${failed} errores`)
 
 /** owner/name of a GitLab or Codeberg repository (GitLab owners can include subgroups). */
 function repoFromUrl(url) {

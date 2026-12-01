@@ -184,15 +184,25 @@ pub fn enqueue_asset(conn: &Connection, downloads_dir: &Path, slug: &str, chosen
             p.pointer("/release/tag").and_then(Value::as_str).unwrap_or("sin-version").to_owned(),
         ),
     };
-    let url = url.as_str();
     let repo_url = p["repoUrl"].as_str().unwrap_or_default();
+    let chosen = ChosenAsset { url, name: raw_name, size, sha256: sha, tag };
+    queue_file(conn, &downloads_dir.join(slug), slug, repo_url, chosen)
+}
+
+/// Pone en cola un archivo de release ya elegido. `key` va a `downloads.project` (el slug del
+/// proyecto, o `mod:<slug>` para un mod) y el archivo se guarda en `dir/<versión>/<nombre>`.
+/// La URL tiene que ser HTTPS, de un host permitido y de las releases de `repo_url`.
+pub fn queue_file(conn: &Connection, dir: &Path, key: &str, repo_url: &str, chosen: ChosenAsset) -> Result<i64> {
+    let ChosenAsset { url, name: raw_name, size, sha256: sha, tag } = chosen;
+    let url = url.as_str();
     if !url.starts_with("https://") || !host_allowed(url) || !url_belongs_to_repo(url, repo_url) {
         return Err(Error::Invalid(crate::t!("origen no permitido para la descarga: {url}", "download origin not allowed: {url}")));
     }
     let name = safe_file_name(&raw_name).ok_or_else(|| Error::Invalid(crate::i18n::tr("nombre de archivo no válido", "invalid file name").into()))?;
     let tag = tag.as_str();
     let tag_dir = safe_file_name(tag).unwrap_or_else(|| "version".into());
-    let dest = downloads_dir.join(slug).join(tag_dir).join(&name);
+    let dest = dir.join(tag_dir).join(&name);
+    let slug = key;
 
     // Ya en cola, en curso o descargado: no duplicar.
     if let Some(id) = conn
@@ -401,8 +411,9 @@ pub fn list(conn: &Connection) -> Result<Vec<Value>> {
     let mut st = conn.prepare(
         "SELECT d.id, d.project, d.url, d.dest_path, d.bytes_done, d.bytes_total, d.state, d.sha256_expected,
                 d.sha256_local, d.error, d.started_at, d.finished_at, d.asset_name, d.release_tag, d.queued_at,
-                p.name, p.data
+                COALESCE(p.name, m.name), COALESCE(p.data, m.data), m.slug
          FROM downloads d LEFT JOIN projects p ON p.slug = d.project
+         LEFT JOIN mods m ON d.project = 'mod:' || m.slug
          ORDER BY d.state = 'running' DESC, d.state = 'queued' DESC, d.queued_at DESC, d.id DESC",
     )?;
     let rows = st.query_map([], |r| {
@@ -437,6 +448,8 @@ pub fn list(conn: &Connection) -> Result<Vec<Value>> {
             "projectName": r.get::<_, Option<String>>(15)?,
             "gameTitle": game,
             "gameSlug": game_slug,
+            // Descarga de un mod: la interfaz lleva a su ficha y no ofrece instalarlo.
+            "modSlug": r.get::<_, Option<String>>(17)?,
         }))
     })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)

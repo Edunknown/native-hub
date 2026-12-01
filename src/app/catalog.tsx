@@ -8,6 +8,8 @@ interface CatalogCtx {
   summary: Summary
   platforms: Platform[]
   platformOf: (slug: string) => Platform | undefined
+  /** Number of Recompendium mods for each game (slug). */
+  modCount: (game: string) => number
 }
 
 const Ctx = createContext<CatalogCtx | null>(null)
@@ -21,14 +23,14 @@ export function CatalogProvider({ children, onReady }: { children: ReactNode; on
     onCatalogUpdated(() => setVersion((v) => v + 1)).then((u) => { off = u })
     return () => off?.()
   }, [])
-  const state = useAsync(() => api.setLanguage(lang).catch(() => {}).then(() => Promise.all([api.summary(), api.platforms()])), [version])
+  const state = useAsync(() => api.setLanguage(lang).catch(() => {}).then(() => Promise.all([api.summary(), api.platforms(), api.modsCountByGame().catch(() => ({} as Record<string, number>))])), [version])
   // useAsync keeps the previous data until the new query resolves, so nothing flickers.
   const shown = state
   const value = useMemo(() => {
     if (shown.status !== 'ok') return null
-    const [summary, platforms] = shown.data
+    const [summary, platforms, mods] = shown.data
     const map = new Map(platforms.map((p) => [p.slug, p]))
-    return { summary, platforms, platformOf: (s: string) => map.get(s) }
+    return { summary, platforms, platformOf: (s: string) => map.get(s), modCount: (g: string) => mods[g] ?? 0 }
   }, [shown])
 
   useEffect(() => { if (shown.status !== 'loading') onReady?.() }, [shown.status, onReady])

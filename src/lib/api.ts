@@ -5,7 +5,7 @@
 
 import type { DiscordPresence,
   Approval, Automation, CandidateList, DownloadItem, DownloadProgress, ImportCandidate, ImportMode, ImportPreview, InstallPlan, RescanResult, Installation, UserFileCheck, ProjectReleases, UpdatePlan, DiscoverFilter, DiscoverResult, GameDetail, Home, JobFinished, JobProgress,
-  Platform, Project, RefreshResult, ReleasesStatus, Summary, UpdateEvent,
+  Mod, ModReleases, Platform, Project, RefreshResult, ReleasesStatus, Summary, UpdateEvent,
 } from './types'
 
 import { errorText } from './errors'
@@ -43,6 +43,12 @@ export const api = {
   search: (q: string, limit = 100) => call<Project[]>('catalog_search', { q, limit }),
   discover: (filter: DiscoverFilter) => call<DiscoverResult>('catalog_discover', { filter }),
   home: () => call<Home>('catalog_home'),
+  mods: (q?: string) => call<Mod[]>('mods_list', { q: q ?? null }),
+  mod: (slug: string) => call<Mod>('mod_get', { slug }),
+  modsForGame: (game: string) => call<Mod[]>('mods_for_game', { game }),
+  modsCountByGame: () => call<Record<string, number>>('mods_count_by_game'),
+  modReleases: (slug: string) => call<ModReleases>('mod_releases', { slug }),
+  modDownload: (slug: string, url: string) => call<number>('mod_download', { slug, url }),
   gamesLookup: (q: string) => call<{ slug: string; title: string; platform: string }[]>('catalog_games_lookup', { q }),
 
   coversCacheSize: () => call<number>('covers_cache_size'),

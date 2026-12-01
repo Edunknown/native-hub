@@ -19,6 +19,8 @@ import { Library } from './views/Library'
 import { Updates } from './views/Updates'
 import { Search } from './views/Search'
 import { Settings } from './views/Settings'
+import { Mods } from './views/Mods'
+import { ModView } from './views/ModView'
 
 function Router({ theme, setTheme }: ReturnType<typeof useTheme>) {
   const { view } = useNav()
@@ -32,6 +34,8 @@ function Router({ theme, setTheme }: ReturnType<typeof useTheme>) {
     case 'settings': return <Settings theme={theme} setTheme={setTheme} />
     case 'game': return <GameView slug={view.slug} project={view.project} />
     case 'search': return <Search query={view.query} />
+    case 'mods': return <Mods key={view.game ?? ''} game={view.game} />
+    case 'mod': return <ModView slug={view.slug} />
   }
 }
 
