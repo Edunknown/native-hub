@@ -182,6 +182,8 @@ pub struct DiscoverFilter {
     pub q: Option<String>,
     pub listing: Option<String>,
     pub kind: Option<String>,
+    /// Several project kinds; any of them (added to `kind` when both are given).
+    pub kinds: Vec<String>,
     pub platform: Option<String>,
     /// Console family (Nintendo, PlayStation…).
     pub family: Option<String>,
@@ -213,6 +215,15 @@ pub fn discover(conn: &Connection, f: &DiscoverFilter) -> Result<Value> {
             args.push(v.to_owned());
             clauses.push(format!("{column} = ?{}", args.len()));
         }
+    }
+    let kinds: Vec<&String> = f.kinds.iter().filter(|k| !k.is_empty()).collect();
+    if !kinds.is_empty() {
+        let mut marks = Vec::with_capacity(kinds.len());
+        for k in kinds {
+            args.push(k.clone());
+            marks.push(format!("?{}", args.len()));
+        }
+        clauses.push(format!("pr.kind IN ({})", marks.join(", ")));
     }
     let status: Vec<&str> = f.status.iter().map(String::as_str).filter(|s| STATUSES.contains(s)).collect();
     if !status.is_empty() {
@@ -398,6 +409,13 @@ mod tests {
         assert_eq!(r["items"].as_array().unwrap().len(), 1);
         let r = discover(&conn, &DiscoverFilter { kind: Some("static_recomp".into()), platform: Some("switch2".into()), limit: 50, ..Default::default() }).unwrap();
         assert_eq!(r["total"], 1);
+        // Several kinds: any of them.
+        let total = |f: DiscoverFilter| discover(&conn, &DiscoverFilter { limit: 50, ..f }).unwrap()["total"].as_i64().unwrap();
+        let one = total(DiscoverFilter { kinds: vec!["static_recomp".into()], ..Default::default() });
+        let other = total(DiscoverFilter { kinds: vec!["decomp_port".into()], ..Default::default() });
+        let both = total(DiscoverFilter { kinds: vec!["static_recomp".into(), "decomp_port".into()], ..Default::default() });
+        assert!(one > 0 && both == one + other);
+        assert_eq!(total(DiscoverFilter { kinds: vec!["x' OR 1=1 --".into()], ..Default::default() }), 0);
     }
 
     #[test]

@@ -2,61 +2,86 @@ import { useState } from 'react'
 import { useCatalog } from '../app/catalog'
 import { useNav } from '../app/nav'
 import { CatalogGrid, Shelf } from '../components/CatalogGrid'
-import { familyLabel, fmtNum, kindLabel, statusLabel } from '../lib/format'
-import type { DevStatus, DiscoverFilter, Listing, ProjectKind, SortOrder } from '../lib/types'
+import { ConsolePicker } from '../components/ConsolePicker'
+import { FilterManager } from '../components/FilterManager'
+import { advancedCount, KINDS, STATUSES, type Advanced, type Sort } from '../lib/filters'
+import { familyLabel, fmtNum } from '../lib/format'
+import type { DiscoverFilter, Listing } from '../lib/types'
 import { tr } from '../lib/i18n'
 
 const KEY = 'nh-explore'
-const KINDS: ProjectKind[] = ['static_recomp', 'decomp_port', 'native_layer', 'engine_reimpl', 'source_port', 'fan_remake', 'decompilation', 'other']
-const STATUSES: DevStatus[] = ['complete', 'stable', 'playable', 'beta', 'experimental', 'unknown']
 
-interface State {
+interface State extends Advanced {
   listing?: Listing
   platform?: string
   family?: string
-  kind?: ProjectKind
-  status?: DevStatus
-  hideInactive?: boolean
-  /** Grid of everything instead of shelves, in this order. */
-  sort?: SortOrder | 'title'
+  /** Grid of everything instead of shelves. */
   all?: boolean
 }
 
 const DEFAULT: State = { listing: 'library' }
 
+/** Filters survive a visit to Settings or a game and a restart (kept per computer). */
 function load(): State {
-  try { const v = JSON.parse(sessionStorage.getItem(KEY) ?? 'null'); if (v && typeof v === 'object') return v } catch { /* no storage */ }
-  return DEFAULT
+  let v: unknown = null
+  try { v = JSON.parse(localStorage.getItem(KEY) ?? sessionStorage.getItem(KEY) ?? 'null') } catch { /* no storage */ }
+  if (!v || typeof v !== 'object') return DEFAULT
+  const o = v as Omit<State, 'listing'> & { listing?: string | null; kind?: string; status?: string; sort?: string }
+  // Earlier versions kept a single kind and status.
+  const kinds = (o.kinds ?? (o.kind ? [o.kind] : [])).filter((k) => (KINDS as string[]).includes(k))
+  const statuses = (o.statuses ?? (o.status ? [o.status] : [])).filter((x) => (STATUSES as string[]).includes(x))
+  return {
+    // «Everything» is saved as null (JSON drops undefined).
+    listing: o.listing === 'library' || o.listing === 'in_development' ? o.listing : o.listing === null ? undefined : 'library',
+    platform: o.platform || undefined,
+    family: o.family || undefined,
+    kinds: kinds.length ? kinds as State['kinds'] : undefined,
+    statuses: statuses.length ? statuses as State['statuses'] : undefined,
+    hideInactive: o.hideInactive || undefined,
+    sort: (['stars', 'newest', 'title'] as string[]).includes(o.sort ?? '') ? o.sort as Sort : undefined,
+    all: o.all || undefined,
+  }
+}
+
+function save(s: State) {
+  try { localStorage.setItem(KEY, JSON.stringify({ ...s, listing: s.listing ?? null })) } catch { /* no storage */ }
 }
 
 export function Discover({ platform }: { platform?: string }) {
   const { platforms, summary, platformOf } = useCatalog()
   const { go } = useNav()
-  const [s, setS] = useState<State>(() => (platform ? { ...load(), platform, family: undefined, all: true } : load()))
-  const [advanced, setAdvanced] = useState(Boolean(s.kind || s.status || s.hideInactive))
+  const [s, setS] = useState<State>(() => {
+    if (!platform) return load()
+    const next = { ...load(), platform, family: undefined, all: true }
+    save(next)
+    return next
+  })
   const set = (patch: Partial<State>) => setS((prev) => {
     const next = { ...prev, ...patch }
-    try { sessionStorage.setItem(KEY, JSON.stringify(next)) } catch { /* no storage */ }
+    save(next)
     return next
   })
 
-  const base: DiscoverFilter = { listing: s.listing, platform: s.platform, family: s.family, kind: s.kind, status: s.status ? [s.status] : undefined, hideInactive: s.hideInactive || undefined }
-  const grid = Boolean(s.all || s.platform || s.family || s.kind || s.status || s.hideInactive)
+  const base: DiscoverFilter = { listing: s.listing, platform: s.platform, family: s.family, kinds: s.kinds, status: s.statuses, hideInactive: s.hideInactive || undefined }
+  const filtered = Boolean(s.platform || s.family || advancedCount(s))
+  const grid = Boolean(s.all || filtered)
   const showStatus = s.listing !== 'library'
   const plat = s.platform ? platformOf(s.platform) : undefined
   const count = (p: { projectCount: number; installableCount: number }) => (s.listing === 'library' ? p.installableCount : s.listing === 'in_development' ? p.projectCount - p.installableCount : p.projectCount)
+  const clear = () => set({ platform: undefined, family: undefined, kinds: undefined, statuses: undefined, hideInactive: undefined, sort: undefined, all: undefined })
 
   const LISTINGS: { id: Listing | undefined; label: string }[] = [
     { id: 'library', label: tr('Se pueden jugar', 'Playable') },
     { id: 'in_development', label: tr('En desarrollo', 'In development') },
     { id: undefined, label: tr('Todo', 'Everything') },
   ]
-  const SORTS: { id: State['sort']; label: string }[] = [
-    { id: 'updated', label: tr('Novedades', 'Latest') },
-    { id: 'stars', label: tr('Más populares', 'Most popular') },
-    { id: 'newest', label: tr('Recién llegados', 'Just added') },
-    { id: 'title', label: tr('Por nombre', 'By name') },
-  ]
+  const SORT_LABEL: Record<Sort, string> = {
+    updated: tr('Novedades', 'Latest'),
+    stars: tr('Más populares', 'Most popular'),
+    newest: tr('Recién llegados', 'Just added'),
+    title: tr('Por nombre', 'By name'),
+  }
+  const sort = s.sort ?? 'updated'
 
   return (
     <main className="content">
@@ -64,69 +89,26 @@ export function Discover({ platform }: { platform?: string }) {
         <div className="seg-text" role="group" aria-label={tr('Mostrar', 'Show')}>
           {LISTINGS.map((o) => <button key={o.label} type="button" aria-pressed={s.listing === o.id} onClick={() => set({ listing: o.id })}>{o.label}</button>)}
         </div>
-        <label className="pick-inline">
-          <span>{tr('Consola', 'Console')}</span>
-          <select value={s.platform ?? (s.family ? `family:${s.family}` : '')} onChange={(e) => {
-            const v = e.target.value
-            set(v.startsWith('family:') ? { family: v.slice(7), platform: undefined } : { platform: v || undefined, family: undefined })
-          }}>
-            <option value="">{tr('Todas', 'All')}</option>
-            {summary.families.map((fam) => (
-              <optgroup key={fam} label={familyLabel(fam)}>
-                <option value={`family:${fam}`}>{tr('Todo', 'All of')} {familyLabel(fam)}</option>
-                {platforms.filter((p) => p.family === fam && p.projectCount > 0).map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        {grid && (
-          <label className="pick-inline">
-            <span>{tr('Orden', 'Sort')}</span>
-            <select value={s.sort ?? 'updated'} onChange={(e) => set({ sort: e.target.value as State['sort'] })}>
-              {SORTS.map((o) => <option key={o.label} value={o.id}>{o.label}</option>)}
-            </select>
-          </label>
-        )}
-        <button type="button" className="link" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>{advanced ? tr('Menos filtros', 'Fewer filters') : tr('Más filtros', 'More filters')}</button>
+        <ConsolePicker platform={s.platform} family={s.family} count={count} onPick={(v) => set({ platform: v.platform, family: v.family })} />
+        <div className="explore-tools">
+          <FilterManager value={s} onChange={(patch) => set({ ...patch, ...('sort' in patch && patch.sort ? { all: true } : {}) })} onReview={() => go({ name: 'review' })} />
+          <button type="button" className="link clear-link" disabled={!filtered && !s.all && !s.sort} onClick={clear}>{tr('Limpiar filtros', 'Clear filters')}</button>
+        </div>
         <span className="explore-count muted num">{fmtNum(s.listing === 'library' ? summary.installableCount : summary.projectCount)} {s.listing === 'library' ? tr('se pueden jugar', 'playable') : tr('en el catálogo', 'in the catalog')}</span>
       </div>
-
-      {advanced && (
-        <div className="explore-bar sub">
-          <label className="pick-inline">
-            <span>{tr('Tipo', 'Type')}</span>
-            <select value={s.kind ?? ''} onChange={(e) => set({ kind: (e.target.value || undefined) as ProjectKind | undefined })}>
-              <option value="">{tr('Todos', 'All')}</option>
-              {KINDS.map((k) => <option key={k} value={k}>{kindLabel[k]}</option>)}
-            </select>
-          </label>
-          <label className="pick-inline">
-            <span>{tr('Estado', 'Status')}</span>
-            <select value={s.status ?? ''} onChange={(e) => set({ status: (e.target.value || undefined) as DevStatus | undefined })}>
-              <option value="">{tr('Cualquiera', 'Any')}</option>
-              {STATUSES.map((x) => <option key={x} value={x}>{statusLabel[x]}</option>)}
-            </select>
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={Boolean(s.hideInactive)} onChange={(e) => set({ hideInactive: e.target.checked || undefined })} />
-            <span>{tr('Ocultar abandonados y retirados', 'Hide abandoned and taken down')}</span>
-          </label>
-          <button type="button" className="link" onClick={() => go({ name: 'review' })}>{tr('Proyectos por revisar', 'Projects to review')} ›</button>
-        </div>
-      )}
 
       {grid ? (
         <section className="explore-grid">
           <div className="shelf-head">
-            <h2>{plat?.name ?? (s.family ? familyLabel(s.family) : SORTS.find((o) => o.id === (s.sort ?? 'updated'))?.label)}</h2>
-            <button type="button" className="link" onClick={() => set({ all: false, platform: undefined, family: undefined, kind: undefined, status: undefined, hideInactive: undefined })}>{tr('Volver a Explorar', 'Back to Explore')}</button>
+            <h2>{plat?.name ?? (s.family ? familyLabel(s.family) : filtered ? tr('Resultados', 'Results') : SORT_LABEL[sort])}{(plat || s.family || filtered) && s.sort ? <span className="h2-sub"> · {SORT_LABEL[sort]}</span> : null}</h2>
+            <button type="button" className="link" onClick={clear}>{tr('Volver a Explorar', 'Back to Explore')}</button>
           </div>
-          <CatalogGrid filter={{ ...base, sort: s.sort === 'title' ? undefined : (s.sort ?? 'updated') }} showStatus={showStatus}
+          <CatalogGrid filter={{ ...base, sort }} showStatus={showStatus}
             empty={tr('No hay juegos con estos filtros.', 'No games match these filters.')} />
         </section>
       ) : (
         <>
-          <Shelf title={tr('Novedades', 'Latest')} filter={{ ...base, sort: 'updated' }} showStatus={showStatus} onAll={() => set({ all: true, sort: 'updated' })} />
+          <Shelf title={tr('Novedades', 'Latest')} filter={{ ...base, sort: 'updated' }} showStatus={showStatus} onAll={() => set({ all: true, sort: undefined })} />
           <Shelf title={tr('Lo más popular', 'Most popular')} filter={{ ...base, sort: 'stars' }} showStatus={showStatus} onAll={() => set({ all: true, sort: 'stars' })} />
           <Shelf title={tr('Recién llegados', 'Just added')} filter={{ ...base, sort: 'newest' }} showStatus={showStatus} onAll={() => set({ all: true, sort: 'newest' })} />
           <section className="shelf">
@@ -140,7 +122,7 @@ export function Discover({ platform }: { platform?: string }) {
                     <p className="label">{familyLabel(fam)}</p>
                     <ul>
                       {list.map((p) => (
-                        <li key={p.slug}><button type="button" className="console-link" onClick={() => set({ platform: p.slug, family: undefined, sort: s.sort ?? 'updated' })}>
+                        <li key={p.slug}><button type="button" className="console-link" onClick={() => set({ platform: p.slug, family: undefined })}>
                           {p.name} <span className="muted num">{fmtNum(count(p))}</span>
                         </button></li>
                       ))}

@@ -44,3 +44,5 @@ export const IconCalendar = (p: P) => (<svg {...base} {...p}><path d="M4 6h16v14
 export const IconDisk = (p: P) => (<svg {...base} {...p}><path d="M4 7l8-4 8 4v10l-8 4-8-4z" /><path d="M4 7l8 4 8-4M12 11v10" /></svg>)
 export const IconLicense = (p: P) => (<svg {...base} {...p}><path d="M12 4v16M5 20h14M5 8h14M5 8l-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z" /></svg>)
 export const IconClock = (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg>)
+export const IconFilter = (p: P) => (<svg {...base} strokeWidth={1.8} {...p}><path d="M4 7h16M7 12h10M10 17h4" /></svg>)
+export const IconDown = (p: P) => (<svg {...base} strokeWidth={1.8} {...p}><path d="M7 10l5 5 5-5" /></svg>)

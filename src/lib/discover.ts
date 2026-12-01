@@ -15,10 +15,12 @@ const desc = (a: string | null | undefined, b: string | null | undefined) =>
 export function discoverProjects(projects: Project[], platforms: Map<string, Plat>, f: DiscoverFilter): DiscoverResult {
   const terms = fold(f.q ?? '').split(' ').filter(Boolean)
   const status = new Set(f.status ?? [])
+  const kinds = new Set(f.kinds ?? [])
   const all = projects.filter((p) => {
     const pl = platforms.get(p.platform)
     if (f.listing && p.listing !== f.listing) return false
     if (f.kind && p.kind !== f.kind) return false
+    if (kinds.size && !kinds.has(p.kind)) return false
     if (f.platform && p.platform !== f.platform) return false
     if (f.family && pl?.family !== f.family) return false
     if (status.size && !status.has(p.devStatus ?? 'unknown')) return false
@@ -47,5 +49,5 @@ export function discoverProjects(projects: Project[], platforms: Map<string, Pla
 
 /** True if any filter other than text, paging and sort is set. */
 export function hasFilters(f: DiscoverFilter) {
-  return Boolean(f.listing || f.kind || f.platform || f.family || f.status?.length || f.hideInactive)
+  return Boolean(f.listing || f.kind || f.kinds?.length || f.platform || f.family || f.status?.length || f.hideInactive)
 }

@@ -160,6 +160,8 @@ export interface DiscoverFilter {
   q?: string
   listing?: Listing
   kind?: ProjectKind
+  /** Several kinds; any of them. */
+  kinds?: ProjectKind[]
   platform?: string
   family?: string
   status?: DevStatus[]
