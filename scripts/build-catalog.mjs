@@ -65,6 +65,16 @@ for (const g of games.values()) {
   for (const s of g.screenshots) if (!/^[a-z0-9]{1,40}$/.test(s)) throw new Error(`Juego ${g.slug}: captura no válida ${s}`)
 }
 
+// Enlaces de donación del FUNDING.yml de cada repositorio (scripts/fetch-funding.mjs).
+const fundingRepos = (await readJson(join(ROOT, 'catalog/sources/funding.json'), { repos: {} })).repos
+const fundingOf = (repo) => {
+  const f = repo ? fundingRepos[repo] : null
+  // copyOf: el FUNDING.yml es el del proyecto original, no de este autor.
+  const links = (f && !f.copyOf && f.links) || []
+  const ok = links.filter((l) => typeof l.kind === 'string' && /^https:\/\//.test(l.url ?? '')).map(({ kind, url }) => ({ kind, url }))
+  return ok.length ? ok : null
+}
+
 const key = (repo) => repo?.toLowerCase() ?? null
 const projects = new Map()
 for (const p of recomp.projects) {
@@ -259,6 +269,7 @@ for (const p of projects.values()) {
     repoUrl: p.repo ? `https://github.com/${p.repo}` : p.repoUrl,
     repoMovedFrom: p.repoMovedFrom ?? null,
     homepage: p.homepage ?? null,
+    funding: fundingOf(p.repo),
     repoExists: c ? c.repoExists : null,
     release,
     windowsAsset,
@@ -309,6 +320,7 @@ const modsOut = mods.map((m) => {
     forkOf: m.forkOf ?? null,
     repoUrl: m.repo ? `https://github.com/${m.repo}` : m.repoUrl ?? null,
     homepage: m.homepage ?? null,
+    funding: fundingOf(m.repo),
     links: m.links ?? [],
     repoExists: c ? c.repoExists : null,
     release,

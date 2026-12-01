@@ -17,6 +17,7 @@ import { fmtDate, fmtNum, fmtSize, requirementsOf, statusLabel, summaryOf } from
 import { lang, tr } from '../lib/i18n'
 import type { Mod, ModReleases } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
+import { SupportAuthor } from '../components/SupportAuthor'
 
 const NEEDS_BASE = 'NEEDS_BASE: '
 
@@ -62,6 +63,7 @@ function ModPage({ mod: m }: { mod: Mod }) {
           {m.developers && <>{tr('Por', 'By')} {m.developers}</>}
           {m.developers && game && ' · '}
           {game && <>{tr('para', 'for')} {m.game ? <button type="button" className="link" onClick={() => go({ name: 'game', slug: m.game! })}>{game}</button> : game}</>}
+          {m.funding?.length ? <>{(m.developers || game) && ' · '}<SupportAuthor links={m.funding} /></> : null}
         </p>
 
         {base === 'missing' && (

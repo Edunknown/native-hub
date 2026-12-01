@@ -52,6 +52,13 @@ export interface Requirements {
   manualBuild: boolean | null
 }
 
+/** A donation link from the FUNDING.yml of the repository (scripts/fetch-funding.mjs). */
+export interface FundingLink {
+  /** github, patreon, ko_fi… or custom. */
+  kind: string
+  url: string
+}
+
 export interface Project {
   slug: string
   game: string
@@ -72,6 +79,8 @@ export interface Project {
   repoUrl: string
   repoMovedFrom: string | null
   homepage: string | null
+  /** Where to support the author, if they publish it. Older catalogs do not have it. */
+  funding?: FundingLink[] | null
   repoExists: boolean | null
   release: Release | null
   windowsAsset: Asset | null
@@ -591,6 +600,7 @@ export interface Mod {
   forkOf: string | null
   repoUrl: string | null
   homepage: string | null
+  funding?: FundingLink[] | null
   links: { label: string | null; labelEn?: string | null; url: string }[]
   release: Release | null
   windowsAsset: Asset | null

@@ -61,6 +61,7 @@ npm run tauri build         # NSIS installer in target\release\bundle\nsis
 npm run catalog:update      # re-import Recompendium and check releases on GitHub
 npm run catalog:build       # only merge sources and check entries not reviewed in 12 h
 npm run catalog:covers      # resolve IGDB covers and screenshots (needs IGDB_CLIENT_ID / IGDB_CLIENT_SECRET)
+npm run catalog:funding     # donation links from each repository's FUNDING.yml ("Support the author")
 npm test                    # Rust core tests
 npm run test:web            # frontend tests (Vitest)
 ```

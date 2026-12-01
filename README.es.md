@@ -59,6 +59,7 @@ npm run tauri build         # instalador NSIS en target\release\bundle\nsis
 npm run catalog:update      # reimporta Recompendium y comprueba releases en GitHub
 npm run catalog:build       # solo une fuentes y comprueba lo no revisado en 12 h
 npm run catalog:covers      # resuelve portadas y capturas de IGDB (necesita IGDB_CLIENT_ID / IGDB_CLIENT_SECRET)
+npm run catalog:funding     # enlaces de donación del FUNDING.yml de cada repositorio («Apoyar al autor»)
 npm test                    # pruebas del núcleo en Rust
 npm run test:web            # pruebas de la interfaz (Vitest)
 ```
