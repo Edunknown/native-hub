@@ -177,8 +177,11 @@ export function InstalledOptions({ inst, openSaves }: { inst: Installation; open
             <SendToDeck installation={inst.id} />
           </Option>
         )}
-        {ready && isLinux() && isTauri && (
-          <Option icon={<IconSteam />} label={tr('Añadir a Steam', 'Add to Steam')} hint={tr('Con portada e icono, para abrirlo desde el modo Juego', 'With cover and icon, to open it from game mode')}
+        {ready && isTauri && (
+          <Option icon={<IconSteam />} label={tr('Añadir a Steam', 'Add to Steam')}
+            hint={isLinux()
+              ? tr('Con portada e icono, para abrirlo desde el modo Juego', 'With cover and icon, to open it from game mode')
+              : tr('Con portada, cabecera e icono, para abrirlo desde tu Biblioteca de Steam o Big Picture', 'With cover, header and icon, to open it from your Steam Library or Big Picture')}
             open={open === 'steam'} onToggle={toggle('steam')}>
             <AddToSteam installation={inst.id} />
           </Option>

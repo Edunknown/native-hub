@@ -856,10 +856,10 @@ fn game_mode() -> bool {
 
 #[tauri::command]
 fn steam_status() -> Value {
-    let roots = proton::steam_roots(&home());
+    let roots = native_hub_core::steam::steam_roots(&home());
     let users: usize = roots.iter().map(|r| native_hub_core::steam::user_dirs(r).len()).sum();
     json!({
-        "supported": native_hub_core::platform::is_linux(),
+        "supported": cfg!(any(windows, target_os = "linux")),
         "steamFound": !roots.is_empty(),
         "users": users,
         "running": native_hub_core::steam::steam_running(),
@@ -891,7 +891,7 @@ async fn steam_add(app: AppHandle, installation: Option<i64>, restart: bool) -> 
 fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Result<Value> {
     {
         let s = app.state::<AppState>();
-        let root = proton::steam_roots(&home()).into_iter().next().ok_or_else(|| Error::Invalid(native_hub_core::i18n::tr("no se ha encontrado Steam en este equipo", "Steam was not found on this computer").into()))?;
+        let root = native_hub_core::steam::steam_roots(&home()).into_iter().next().ok_or_else(|| Error::Invalid(native_hub_core::i18n::tr("no se ha encontrado Steam en este equipo", "Steam was not found on this computer").into()))?;
         let users = native_hub_core::steam::user_dirs(&root);
         let exe = own_executable()?;
         let start_dir = exe.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
@@ -902,22 +902,27 @@ fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Re
                 native_hub_core::steam::artwork_from_icon(icon_png)?,
             ),
             Some(id) => {
-                let (project, data, game_cover): (String, Option<String>, Option<String>) = s.with(|c| {
+                let (project, data, game_cover, screenshots): (String, Option<String>, Option<String>, Option<String>) = s.with(|c| {
                     Ok(c.query_row(
                         &format!(
-                            "SELECT i.project, p.data, {} FROM installations i LEFT JOIN projects p ON p.slug = i.project LEFT JOIN games g ON g.slug = p.game WHERE i.id = ?1",
+                            "SELECT i.project, p.data, {}, g.screenshots FROM installations i LEFT JOIN projects p ON p.slug = i.project LEFT JOIN games g ON g.slug = p.game WHERE i.id = ?1",
                             query::EFFECTIVE_COVER
                         ),
                         [id],
-                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
                     )?)
                 })?;
                 let data: Value = data.and_then(|d| serde_json::from_str(&d).ok()).unwrap_or(Value::Null);
                 let name = data["gameTitle"].as_str().unwrap_or(&project).to_owned();
                 // The game's cover (the user's own if they set one), else the one in the catalog entry.
                 let cover = game_cover.as_deref().or(data["cover"].as_str()).and_then(|c| cover::get(&s.covers_dir, s.images.as_ref(), "t_cover_big_2x", c).ok());
+                // First screenshot (IGDB), for the wide capsule and the hero at the top of the game's page.
+                let scene = screenshots
+                    .and_then(|j| serde_json::from_str::<Vec<String>>(&j).ok())
+                    .and_then(|ids| ids.into_iter().find(|i| cover::valid_image_id(i)))
+                    .and_then(|i| cover::get(&s.covers_dir, s.images.as_ref(), "t_1080p", &i).ok());
                 let art = match cover {
-                    Some(bytes) => native_hub_core::steam::artwork_from_cover(&bytes)?,
+                    Some(bytes) => native_hub_core::steam::artwork_from_cover(&bytes, scene.as_deref())?,
                     None => native_hub_core::steam::artwork_from_icon(icon_png)?,
                 };
                 (native_hub_core::steam::Shortcut { name, exe: exe.clone(), start_dir, launch_options: format!("--launch {project}"), icon: None }, art)
@@ -935,7 +940,10 @@ fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Re
                 ).into()));
             }
             log::info!("closing Steam to add a shortcut");
-            let _ = std::process::Command::new("steam").arg("-shutdown").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+            let _ = native_hub_core::steam::hidden(std::process::Command::new(native_hub_core::steam::steam_program(&root)).arg("-shutdown"))
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn();
             if !wait_steam_closed(40) {
                 return Err(Error::Invalid(native_hub_core::i18n::tr("Steam no se ha cerrado; ciérralo tú y vuelve a probar", "Steam did not close; close it yourself and try again").into()));
             }
@@ -943,7 +951,7 @@ fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Re
         let id = native_hub_core::steam::add(&users, &shortcut, &art)?;
         log::info!("added to Steam: {} ({id}) for {} user(s)", shortcut.name, users.len());
         if was_running {
-            let _ = std::process::Command::new("steam").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+            let _ = std::process::Command::new(native_hub_core::steam::steam_program(&root)).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
         }
         Ok(json!({ "id": id, "name": shortcut.name, "users": users.len(), "restarted": was_running, "appImage": std::env::var_os("APPIMAGE").is_some() }))
     }

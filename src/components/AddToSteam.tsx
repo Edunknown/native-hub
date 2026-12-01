@@ -1,5 +1,5 @@
-// «Add to Steam» (Linux / Steam Deck): adds NATIVE HUB or an installed game to Steam as a
-// non-Steam game, with artwork, so it opens from game mode.
+// «Add to Steam» (Windows, Linux, Steam Deck): adds NATIVE HUB or an installed game to Steam as
+// a non-Steam game, with artwork (cover, header, icon), so it opens from the Steam Library.
 
 import { useState } from 'react'
 import { api } from '../lib/api'
@@ -39,7 +39,7 @@ export function AddToSteam({ installation, label }: { installation?: number; lab
       )}
       {phase.kind === 'done' && (
         <span className="note-line yes">
-          {tr('Añadido a Steam con sus imágenes. Está en la Biblioteca de Steam, en «No de Steam».', 'Added to Steam with its artwork. It is in the Steam Library, under "Non-Steam".')}
+          {tr('Añadido a Steam con su portada, cabecera e icono. Está en la Biblioteca de Steam, en «No de Steam».', 'Added to Steam with its cover, header and icon. It is in the Steam Library, under "Non-Steam".')}
           {phase.restarted ? ` ${tr('Steam se ha vuelto a abrir.', 'Steam has been opened again.')}` : ` ${tr('Lo verás la próxima vez que abras Steam.', 'You will see it the next time you open Steam.')}`}
         </span>
       )}

@@ -1,12 +1,14 @@
-//! «Add to Steam» (Linux / Steam Deck): adds NATIVE HUB, or a game installed with it, to Steam
-//! as a non-Steam game, with artwork, so it can be opened from game mode.
+//! «Add to Steam» (Windows, Linux and Steam Deck): adds NATIVE HUB, or a game installed with
+//! it, to Steam as a non-Steam game, with artwork, so it can be opened from the Steam Library,
+//! Big Picture or the Steam Deck game mode.
 //!
 //! - The shortcut goes into `userdata/<user>/config/shortcuts.vdf` (Steam's binary VDF).
 //!   Steam rewrites that file while it runs, so it is only written with Steam closed.
 //! - Artwork goes into `userdata/<user>/config/grid`, named after the shortcut's id: portrait
 //!   capsule (`<id>p`), wide capsule (`<id>`), hero (`<id>_hero`), logo (`<id>_logo`) and icon
-//!   (`<id>_icon`). For games it is made from the catalog cover (IGDB); for NATIVE HUB, from
-//!   its icon.
+//!   (`<id>_icon`). For games it is made from the cover (the user's own or IGDB's) and, when the
+//!   game has screenshots, the first one for the wide capsule and the hero; for NATIVE HUB,
+//!   from its icon.
 //! - A game's shortcut opens NATIVE HUB with `--launch <project>`: it starts the game the same
 //!   way the Launch button does (native or Proton) and stays until the game closes, so Steam
 //!   knows when it is running.
@@ -262,10 +264,93 @@ pub fn user_dirs(steam_root: &Path) -> Vec<PathBuf> {
     all
 }
 
-/// Whether Steam is running (a process named `steam`). Linux only.
+/// Steam installs on this computer. Linux: the usual folders (native, Flatpak). Windows: the
+/// folder in the registry (`HKCU\Software\Valve\Steam\SteamPath`, then the machine-wide
+/// `InstallPath`) and `Program Files (x86)\Steam`. Only folders with `userdata` or the program
+/// count.
+pub fn steam_roots(home: &Path) -> Vec<PathBuf> {
+    #[cfg(windows)]
+    {
+        let _ = home;
+        let mut candidates: Vec<PathBuf> = Vec::new();
+        for (key, name) in [
+            (r"HKCU\Software\Valve\Steam", "SteamPath"),
+            (r"HKLM\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+            (r"HKLM\SOFTWARE\Valve\Steam", "InstallPath"),
+        ] {
+            let out = hidden(std::process::Command::new("reg").args(["query", key, "/v", name])).output();
+            if let Ok(o) = out
+                && let Some(v) = parse_reg_value(&String::from_utf8_lossy(&o.stdout), name)
+            {
+                candidates.push(PathBuf::from(v.replace('/', "\\")));
+            }
+        }
+        for var in ["ProgramFiles(x86)", "ProgramFiles"] {
+            if let Some(pf) = std::env::var_os(var) {
+                candidates.push(PathBuf::from(pf).join("Steam"));
+            }
+        }
+        // Not canonicalized: that gives `\\?\C:\…` paths, which would end up in shortcuts.vdf.
+        let mut out: Vec<PathBuf> = Vec::new();
+        for c in candidates {
+            let key = |p: &Path| p.to_string_lossy().trim_end_matches('\\').to_lowercase();
+            if (c.join("steam.exe").is_file() || c.join("userdata").is_dir()) && !out.iter().any(|o| key(o) == key(&c)) {
+                out.push(c);
+            }
+        }
+        out
+    }
+    #[cfg(not(windows))]
+    {
+        crate::proton::steam_roots(home)
+    }
+}
+
+/// The value `name` in the output of `reg query <key> /v <name>`:
+/// `    SteamPath    REG_SZ    c:/program files (x86)/steam`.
+pub fn parse_reg_value(output: &str, name: &str) -> Option<String> {
+    output.lines().find_map(|l| {
+        let l = l.trim();
+        let rest = l.strip_prefix(name)?.trim_start();
+        let rest = rest.strip_prefix("REG_SZ").or_else(|| rest.strip_prefix("REG_EXPAND_SZ"))?;
+        let v = rest.trim();
+        (!v.is_empty()).then(|| v.to_owned())
+    })
+}
+
+/// Hides the console window of a helper program (Windows; NATIVE HUB has no console).
+pub fn hidden(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd
+}
+
+/// The Steam program, to close it (`-shutdown`) and open it again.
+pub fn steam_program(root: &Path) -> PathBuf {
+    if cfg!(windows) { root.join("steam.exe") } else { PathBuf::from("steam") }
+}
+
+/// Whether `tasklist /FO CSV /NH` output lists steam.exe.
+pub fn tasklist_has_steam(output: &str) -> bool {
+    output.lines().any(|l| l.trim_start().to_ascii_lowercase().starts_with("\"steam.exe\""))
+}
+
+/// Whether Steam is running (a process named `steam`, `steam.exe` on Windows).
 pub fn steam_running() -> bool {
-    let Ok(rd) = fs::read_dir("/proc") else { return false };
-    rd.flatten().any(|e| fs::read_to_string(e.path().join("comm")).is_ok_and(|c| c.trim() == "steam"))
+    #[cfg(windows)]
+    {
+        hidden(std::process::Command::new("tasklist").args(["/FI", "IMAGENAME eq steam.exe", "/FO", "CSV", "/NH"]))
+            .output()
+            .is_ok_and(|o| tasklist_has_steam(&String::from_utf8_lossy(&o.stdout)))
+    }
+    #[cfg(not(windows))]
+    {
+        let Ok(rd) = fs::read_dir("/proc") else { return false };
+        rd.flatten().any(|e| fs::read_to_string(e.path().join("comm")).is_ok_and(|c| c.trim() == "steam"))
+    }
 }
 
 // ---------- Artwork ----------
@@ -305,14 +390,23 @@ pub struct Artwork {
     pub icon: DynamicImage,
 }
 
-/// Artwork for a game from its cover (portrait, as in the catalog).
-pub fn artwork_from_cover(cover: &[u8]) -> Result<Artwork> {
+/// Artwork for a game from its cover (portrait, as in the catalog) and, if it has one, a
+/// screenshot (`scene`), which becomes the hero and the background of the wide capsule. An
+/// unreadable screenshot is ignored.
+pub fn artwork_from_cover(cover: &[u8], scene: Option<&[u8]>) -> Result<Artwork> {
     let img = image::load_from_memory(cover).map_err(|e| Error::Invalid(crate::t!("portada no válida: {e}", "invalid cover: {e}")))?;
+    let scene = scene.and_then(|b| image::load_from_memory(b).ok());
     let portrait = fill(&img, 600, 900);
-    let mut wide = backdrop(&img, 920, 430);
+    let mut wide = match &scene {
+        Some(sc) => fill(sc, 920, 430).to_rgba8(),
+        None => backdrop(&img, 920, 430),
+    };
     let front = img.resize(920, 390, FilterType::Lanczos3);
     overlay_centered(&mut wide, &front, (920 - front.width() as i64) - 40);
-    let hero = DynamicImage::ImageRgba8(backdrop(&img, 1920, 620));
+    let hero = match &scene {
+        Some(sc) => fill(sc, 1920, 620),
+        None => DynamicImage::ImageRgba8(backdrop(&img, 1920, 620)),
+    };
     let (w, h) = img.dimensions();
     let side = w.min(h);
     let icon = img.crop_imm((w - side) / 2, (h - side) / 4, side, side).resize_exact(256, 256, FilterType::Lanczos3);
@@ -377,8 +471,13 @@ pub fn add(users: &[PathBuf], sc: &Shortcut, art: &Artwork) -> Result<u32> {
         let existing = fs::read(&file).ok();
         let new = upsert_shortcut(existing.as_deref(), &sc)?;
         if let Some(old) = &existing {
-            // One backup of the previous file, just in case.
-            let _ = fs::write(config.join("shortcuts.vdf.native-hub.bak"), old);
+            // Backups: the file as it was before NATIVE HUB first touched it (kept for good)
+            // and as it was just before this change.
+            let first = config.join("shortcuts.vdf.native-hub-original.bak");
+            if !first.exists() {
+                fs::write(&first, old).map_err(|e| Error::Invalid(crate::t!("no se pudo hacer la copia de shortcuts.vdf: {e}", "could not back up shortcuts.vdf: {e}")))?;
+            }
+            fs::write(config.join("shortcuts.vdf.native-hub.bak"), old).map_err(|e| Error::Invalid(crate::t!("no se pudo hacer la copia de shortcuts.vdf: {e}", "could not back up shortcuts.vdf: {e}")))?;
         }
         let tmp = config.join("shortcuts.vdf.native-hub.tmp");
         fs::write(&tmp, &new).and_then(|_| fs::rename(&tmp, &file)).map_err(|e| Error::Invalid(crate::t!("no se pudo escribir shortcuts.vdf: {e}", "could not write shortcuts.vdf: {e}")))?;
