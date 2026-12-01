@@ -22,7 +22,8 @@ export function fmtNum(n: number) {
 export function fmtSize(bytes: number | null | undefined, approx = false): string | null {
   if (bytes == null) return null
   const mb = (bytes / 1024 / 1024).toFixed(1)
-  const t = bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${tr(mb.replace('.', ','), mb)} MB`
+  const gb = (bytes / 1024 / 1024 / 1024).toFixed(1)
+  const t = bytes >= 10 * 1024 * 1024 * 1024 ? `${tr(gb.replace('.', ','), gb)} GB` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${tr(mb.replace('.', ','), mb)} MB`
   return approx ? `≈ ${t}` : t
 }
 

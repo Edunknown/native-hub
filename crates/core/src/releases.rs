@@ -145,6 +145,11 @@ fn rate_limited(resp: &http::Response) -> bool {
     (resp.status == 403 || resp.status == 429) && resp.rate.is_none_or(|r| r.remaining == 0)
 }
 
+/// Error claro si GitHub agotó la cuota o respondió con un fallo (un 404 se deja pasar).
+pub(crate) fn check_response(resp: &http::Response, url: &str) -> Result<()> {
+    check(resp, url)
+}
+
 fn check(resp: &http::Response, url: &str) -> Result<()> {
     if rate_limited(resp) {
         return Err(Error::Http(crate::i18n::tr("límite de consultas de GitHub agotado; vuelve a intentarlo más tarde o añade un token", "GitHub request limit reached; try again later or add a token").into()));

@@ -22,7 +22,7 @@ import { tr } from '../lib/i18n'
 import { preferredAsset } from '../lib/platform'
 
 export function GameView({ slug, project: initialProject }: { slug: string; project?: string }) {
-  const { back, canGoBack } = useNav()
+  const { back, canGoBack, go } = useNav()
   const live = useLive()
   const task = useTask()
   const lib = useLibrary()
@@ -69,6 +69,17 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
         : o.events.includes('new_version') ? `${tr('Hay una versión nueva', 'A new version is available')}: ${o.tag}.`
         : `${tr('Está al día', 'Up to date')}: ${o.tag}.`)
     } catch (e) { setMsg(String(e)) } finally { setChecking(false) }
+  }
+
+  // A project added by hand from Settings can be taken off the list (while it is not installed).
+  const removeManual = async () => {
+    if (!selected) return
+    try {
+      await task({ title: `${tr('Quitando', 'Removing')} ${selected.name}`, steps: [tr('Quitando el proyecto de la lista', 'Taking the project off the list')], minMs: 1000, done: tr('Quitado', 'Removed') }, () => api.repoRemove(selected.slug))
+      live.reload()
+      if (projects.length > 1) setSelSlug(projects.find((p) => p.slug !== selected.slug)?.slug)
+      else go({ name: 'settings' })
+    } catch (e) { setMsg(String(e)) }
   }
 
   // Own cover: an image from the computer, for games without one (or to replace it).
@@ -131,6 +142,7 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
                 : <DownloadButton project={selected} onInstall={() => setPanel('install')} onChoose={() => setPanel('pick')} />}
             </div>
           )}
+          {selected?.source === 'manual' && <p className="warn">{tr('Añadido a mano desde GitHub. NATIVE HUB no lo ha revisado: no sabe si funciona, qué archivos del juego necesita ni si tu copia sirve.', 'Added by hand from GitHub. NATIVE HUB has not reviewed it: it does not know whether it works, which game files it needs or whether your copy will do.')}</p>}
           {err === 'SAVES_CONFLICT'
             ? <p className="flag-line">{tr('Las partidas de este juego han cambiado en el PC y en la Steam Deck. Elige abajo con cuál te quedas y vuelve a jugar.', 'The saves of this game changed on the PC and on the Steam Deck. Choose below which to keep and play again.')}</p>
             : err && <ErrorNote error={err} />}
@@ -173,6 +185,7 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
               <button type="button" className="link" onClick={() => openExternal(selected.repoUrl)}>{tr('Ver el proyecto en', 'View the project on')} {selected.repo.host === 'gitlab' ? 'GitLab' : selected.repo.host === 'codeberg' ? 'Codeberg' : 'GitHub'}<IconOut /></button>
               {selected.release && <button type="button" className="link" onClick={() => openExternal(selected.release!.url)}>{tr('Notas de la versión', 'Release notes')} {selected.release.tag}<IconOut /></button>}
               {!live.status?.unsupported && selected.repoUrl && <button type="button" className="link" disabled={checking} onClick={refresh}>{checking ? tr('Buscando…', 'Checking…') : tr('Buscar versión nueva', 'Check for a new version')}</button>}
+              {selected.source === 'manual' && !inst && <button type="button" className="link" onClick={removeManual}>{tr('Quitar de la lista', 'Remove from the list')}</button>}
               {msg && <span className="note-line">{msg}</span>}
             </div>
           </aside>
