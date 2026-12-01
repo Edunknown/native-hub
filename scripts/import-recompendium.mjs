@@ -91,6 +91,49 @@ for (const folder of ['recomps', 'ports', 'decomps']) {
   }
 }
 
+// Mods, editores y gestores de mods (src/data/mods). `base` apunta a la ficha del port o la
+// recompilación sobre la que funciona («recomps/zelda-majoras-mask»): la app avisa de que hay
+// que instalarla antes. Sin `base`, el mod va sobre el juego original (casi siempre de PC).
+const MOD_STATUS = { usable: 'playable', stable: 'stable', beta: 'beta', experimental: 'experimental' }
+const baseGames = async (base) => {
+  try { return parse(await readFile(join(DATA, `${base}.yaml`), 'utf8'))?.games ?? [] } catch { return [] }
+}
+const mods = []
+for (const file of (await readdir(join(DATA, 'mods'))).filter((f) => /\.ya?ml$/.test(f)).sort()) {
+  const y = parse(await readFile(join(DATA, 'mods', file), 'utf8'))
+  if (!y || (!y.repo && !y.repoUrl && !y.homepage)) continue
+  const base = y.base ? String(y.base).replace(/\.ya?ml$/, '') : null
+  const modGames = (y.games?.length ? y.games : base ? await baseGames(base) : []).filter((g) => gamesYaml[g])
+  mods.push({
+    sourceId: `mods/${file.replace(/\.ya?ml$/, '')}`,
+    name: y.name,
+    kind: y.kind ?? 'mod',
+    platform: y.console ?? 'pc',
+    games: modGames,
+    gameLabel: es(y.game),
+    gameLabelEn: en(y.game),
+    base,
+    repo: y.repo ?? null,
+    repoUrl: y.repoUrl ?? null,
+    homepage: y.homepage ?? null,
+    developers: y.author ?? (y.repo ? y.repo.split('/')[0] : null),
+    devStatus: MOD_STATUS[y.status] ?? 'unknown',
+    abandoned: Boolean(y.abandoned),
+    takedown: Boolean(y.takedown),
+    forkOf: y.forkOf?.label ?? stats[y.repo]?.fork ?? null,
+    summary: es(y.desc),
+    summaryEn: en(y.desc),
+    requirementsText: es(y.requirements),
+    requirementsTextEn: en(y.requirements),
+    tags: y.tags ?? [],
+    links: (y.links ?? []).filter((l) => /^https:\/\//.test(l?.url ?? '')).map((l) => ({ label: es(l.label), labelEn: en(l.label), url: l.url })),
+    stars: stats[y.repo]?.stars ?? null,
+    pushedAt: stats[y.repo]?.pushedAt ?? null,
+    license: stats[y.repo]?.license ?? null,
+  })
+  for (const g of modGames) usedGames.add(g)
+}
+
 const games = [...usedGames]
   .filter((slug) => gamesYaml[slug])
   .sort()
@@ -110,7 +153,8 @@ const out = {
   },
   games,
   projects,
+  mods,
 }
 await mkdir(join(ROOT, 'catalog', 'sources'), { recursive: true })
 await writeFile(join(ROOT, 'catalog', 'sources', 'recompendium.json'), JSON.stringify(out, null, 1) + '\n')
-console.log(`Recompendium ${commit.slice(0, 7)} (${commitDate}) · ${games.length} juegos · ${projects.length} proyectos`)
+console.log(`Recompendium ${commit.slice(0, 7)} (${commitDate}) · ${games.length} juegos · ${projects.length} proyectos · ${mods.length} mods`)

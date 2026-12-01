@@ -126,6 +126,15 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE games ADD COLUMN screenshots TEXT;
     "#,
+    // v8 · mods de Recompendium (los reescribe cada importación del catálogo). `base_project`
+    // es la recompilación que hay que instalar antes; `games`, lista JSON de slugs de juego.
+    r#"
+    CREATE TABLE mods (
+        slug TEXT PRIMARY KEY, name TEXT NOT NULL, platform TEXT, base_project TEXT,
+        games TEXT NOT NULL, search TEXT NOT NULL, data TEXT NOT NULL
+    );
+    CREATE INDEX mods_base ON mods(base_project);
+    "#,
 ];
 
 pub fn open(path: &Path) -> Result<Connection> {

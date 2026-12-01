@@ -1,6 +1,6 @@
 [package]
 name = "native-hub"
-version = "1.3.3"
+version = "1.3.4"
 description = "NATIVE HUB: launcher de recompilaciones y ports nativos"
 authors = ["Eduardo"]
 license = "MIT"
@@ -30,7 +30,7 @@ rusqlite = "0.43.0"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 discord-rich-presence = "1.1.0"
-sysinfo = { version = "0.38", default-features = false, features = ["system"] }
+sysinfo = { version = "0.38", default-features = false, features = ["system", "disk"] }
 
 # GitHub token store: Windows Credential Manager; on Linux the Secret Service (KWallet on the
 # Steam Deck desktop, GNOME Keyring...). Without one the token simply is not remembered.

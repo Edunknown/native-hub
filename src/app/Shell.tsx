@@ -8,11 +8,12 @@ import { useNav } from './nav'
 import { GamepadNav } from './gamepad'
 import { IconSearch, IconSettings, Mark } from './icons'
 
-type Section = 'library' | 'discover' | 'downloads'
+type Section = 'library' | 'discover' | 'mods' | 'downloads'
 
 const TABS: { name: Section; label: string }[] = [
   { name: 'library', label: tr('Biblioteca', 'Library') },
   { name: 'discover', label: tr('Explorar', 'Explore') },
+  { name: 'mods', label: 'Mods' },
   { name: 'downloads', label: tr('Descargas', 'Downloads') },
 ]
 
@@ -21,6 +22,7 @@ function sectionOf(v: View, from: View | undefined): Section | null {
   if (v.name === 'library' || v.name === 'home') return 'library'
   if (v.name === 'discover' || v.name === 'consoles' || v.name === 'search' || v.name === 'review') return 'discover'
   if (v.name === 'downloads') return 'downloads'
+  if (v.name === 'mods' || v.name === 'mod') return 'mods'
   if (v.name === 'game' && from) return sectionOf(from, undefined)
   return null
 }

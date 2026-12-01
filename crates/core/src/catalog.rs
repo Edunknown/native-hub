@@ -20,6 +20,9 @@ pub struct CatalogFile {
     pub games: Vec<Game>,
     /// Se guardan tal cual (JSON) además de las columnas que se consultan.
     pub projects: Vec<Value>,
+    /// Mods de Recompendium. Los catálogos anteriores no los traen.
+    #[serde(default)]
+    pub mods: Vec<Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -161,6 +164,7 @@ pub fn import(conn: &mut Connection, cat: &CatalogFile) -> Result<()> {
             }
         }
     }
+    crate::mods::import(&tx, &cat.mods)?;
     crate::releases::reapply_live_state(&tx)?;
     tx.execute(
         "INSERT INTO settings (key, value) VALUES ('catalog_generated_at', ?1)

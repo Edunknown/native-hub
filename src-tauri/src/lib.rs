@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use native_hub_core::http::UreqFetcher;
 use native_hub_core::cover::{self, UreqImages};
-use native_hub_core::{Error, Result, catalog, db, download, import, install, proton, query, releases, remote, scanner, sync, update};
+use native_hub_core::{Error, Result, catalog, db, download, import, install, manual, mods, proton, query, releases, remote, scanner, sync, update};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -553,6 +553,10 @@ fn after_download(app: &AppHandle, conn: &rusqlite::Connection, id: i64, state: 
         )
         .ok();
     let Some((slug, name, tag)) = row else { return AfterDownload::Nothing };
+    // Los mods se quedan en la carpeta de descargas: cada uno se coloca a su manera.
+    if slug.starts_with(native_hub_core::mods::DOWNLOAD_PREFIX) {
+        return AfterDownload::Nothing;
+    }
     let installed = conn.query_row("SELECT 1 FROM installations WHERE project = ?1", [&slug], |_| Ok(())).is_ok();
     if installed {
         return AfterDownload::Nothing;
@@ -643,6 +647,106 @@ async fn download_asset(app: AppHandle, slug: String, url: String) -> Result<i64
     })
     .await
     .map_err(|e| Error::Invalid(e.to_string()))??;
+    ensure_download_worker(&app);
+    Ok(id)
+}
+
+// ---------- Añadir un repositorio de GitHub a mano ----------
+
+/// Espacio libre en la unidad donde se guardan las descargas (la de punto de montaje más largo
+/// que contiene la carpeta). `None` si el sistema no lo dice.
+fn free_space(dir: &std::path::Path) -> Option<u64> {
+    let dir = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    let disks = sysinfo::Disks::new_with_refreshed_list();
+    disks
+        .list()
+        .iter()
+        .filter(|d| dir.starts_with(d.mount_point()))
+        .max_by_key(|d| d.mount_point().as_os_str().len())
+        .map(|d| d.available_space())
+}
+
+#[tauri::command]
+async fn repo_preview(app: AppHandle, input: String) -> Result<Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let s = app.state::<AppState>();
+        let conn = s.job_conn()?;
+        manual::preview(&conn, s.fetcher().as_ref(), &input, free_space(&s.downloads_dir))
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))?
+}
+
+/// Crea el proyecto y pone en la cola el archivo elegido. No se ejecuta nada: al terminar, la
+/// descarga se instala como cualquier otra (un instalador solo se registra).
+#[tauri::command]
+async fn repo_add(app: AppHandle, request: manual::AddRequest) -> Result<Value> {
+    let app2 = app.clone();
+    let out = tauri::async_runtime::spawn_blocking(move || {
+        let s = app2.state::<AppState>();
+        let free = free_space(&s.downloads_dir);
+        let added = s.with_mut(|c| manual::add(c, s.fetcher().as_ref(), &request, free))?;
+        let id = s.with(|c| download::enqueue_asset(c, &s.downloads_dir, &added.slug, Some(added.chosen)))?;
+        log::info!("manual add: {} (download {id})", added.slug);
+        Ok::<_, Error>(json!({ "slug": added.slug, "game": added.game, "downloadId": id }))
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))??;
+    ensure_download_worker(&app);
+    Ok(out)
+}
+
+#[tauri::command]
+fn repo_remove(s: State<AppState>, slug: String) -> Result<()> {
+    s.with_mut(|c| manual::remove(c, &slug))
+}
+
+// ---------- Mods (Recompendium) ----------
+
+#[tauri::command]
+fn mods_list(s: State<AppState>, q: Option<String>) -> Result<Vec<Value>> {
+    s.with(|c| mods::list(c, q.as_deref()))
+}
+
+#[tauri::command]
+fn mod_get(s: State<AppState>, slug: String) -> Result<Value> {
+    s.with(|c| mods::get(c, &slug))
+}
+
+#[tauri::command]
+fn mods_for_game(s: State<AppState>, game: String) -> Result<Vec<Value>> {
+    s.with(|c| mods::for_game(c, &game))
+}
+
+#[tauri::command]
+fn mods_count_by_game(s: State<AppState>) -> Result<Value> {
+    s.with(mods::count_by_game)
+}
+
+#[tauri::command]
+async fn mod_releases(app: AppHandle, slug: String) -> Result<Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let s = app.state::<AppState>();
+        let conn = s.job_conn()?;
+        mods::releases(&conn, s.fetcher().as_ref(), &slug, 10)
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))?
+}
+
+/// Descarga un archivo de una release oficial del mod (comprobado contra sus releases). Si
+/// el mod necesita una recompilación que no está instalada, no descarga nada.
+#[tauri::command]
+async fn mod_download(app: AppHandle, slug: String, url: String) -> Result<i64> {
+    let app2 = app.clone();
+    let id = tauri::async_runtime::spawn_blocking(move || {
+        let s = app2.state::<AppState>();
+        let conn = s.job_conn()?;
+        mods::enqueue(&conn, s.fetcher().as_ref(), &s.downloads_dir, &slug, &url)
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))??;
+    log::info!("download {id} queued for a mod");
     ensure_download_worker(&app);
     Ok(id)
 }
@@ -856,10 +960,10 @@ fn game_mode() -> bool {
 
 #[tauri::command]
 fn steam_status() -> Value {
-    let roots = proton::steam_roots(&home());
+    let roots = native_hub_core::steam::steam_roots(&home());
     let users: usize = roots.iter().map(|r| native_hub_core::steam::user_dirs(r).len()).sum();
     json!({
-        "supported": native_hub_core::platform::is_linux(),
+        "supported": cfg!(any(windows, target_os = "linux")),
         "steamFound": !roots.is_empty(),
         "users": users,
         "running": native_hub_core::steam::steam_running(),
@@ -891,7 +995,7 @@ async fn steam_add(app: AppHandle, installation: Option<i64>, restart: bool) -> 
 fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Result<Value> {
     {
         let s = app.state::<AppState>();
-        let root = proton::steam_roots(&home()).into_iter().next().ok_or_else(|| Error::Invalid(native_hub_core::i18n::tr("no se ha encontrado Steam en este equipo", "Steam was not found on this computer").into()))?;
+        let root = native_hub_core::steam::steam_roots(&home()).into_iter().next().ok_or_else(|| Error::Invalid(native_hub_core::i18n::tr("no se ha encontrado Steam en este equipo", "Steam was not found on this computer").into()))?;
         let users = native_hub_core::steam::user_dirs(&root);
         let exe = own_executable()?;
         let start_dir = exe.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
@@ -902,22 +1006,27 @@ fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Re
                 native_hub_core::steam::artwork_from_icon(icon_png)?,
             ),
             Some(id) => {
-                let (project, data, game_cover): (String, Option<String>, Option<String>) = s.with(|c| {
+                let (project, data, game_cover, screenshots): (String, Option<String>, Option<String>, Option<String>) = s.with(|c| {
                     Ok(c.query_row(
                         &format!(
-                            "SELECT i.project, p.data, {} FROM installations i LEFT JOIN projects p ON p.slug = i.project LEFT JOIN games g ON g.slug = p.game WHERE i.id = ?1",
+                            "SELECT i.project, p.data, {}, g.screenshots FROM installations i LEFT JOIN projects p ON p.slug = i.project LEFT JOIN games g ON g.slug = p.game WHERE i.id = ?1",
                             query::EFFECTIVE_COVER
                         ),
                         [id],
-                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
                     )?)
                 })?;
                 let data: Value = data.and_then(|d| serde_json::from_str(&d).ok()).unwrap_or(Value::Null);
                 let name = data["gameTitle"].as_str().unwrap_or(&project).to_owned();
                 // The game's cover (the user's own if they set one), else the one in the catalog entry.
                 let cover = game_cover.as_deref().or(data["cover"].as_str()).and_then(|c| cover::get(&s.covers_dir, s.images.as_ref(), "t_cover_big_2x", c).ok());
+                // First screenshot (IGDB), for the wide capsule and the hero at the top of the game's page.
+                let scene = screenshots
+                    .and_then(|j| serde_json::from_str::<Vec<String>>(&j).ok())
+                    .and_then(|ids| ids.into_iter().find(|i| cover::valid_image_id(i)))
+                    .and_then(|i| cover::get(&s.covers_dir, s.images.as_ref(), "t_1080p", &i).ok());
                 let art = match cover {
-                    Some(bytes) => native_hub_core::steam::artwork_from_cover(&bytes)?,
+                    Some(bytes) => native_hub_core::steam::artwork_from_cover(&bytes, scene.as_deref())?,
                     None => native_hub_core::steam::artwork_from_icon(icon_png)?,
                 };
                 (native_hub_core::steam::Shortcut { name, exe: exe.clone(), start_dir, launch_options: format!("--launch {project}"), icon: None }, art)
@@ -935,7 +1044,10 @@ fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Re
                 ).into()));
             }
             log::info!("closing Steam to add a shortcut");
-            let _ = std::process::Command::new("steam").arg("-shutdown").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+            let _ = native_hub_core::steam::hidden(std::process::Command::new(native_hub_core::steam::steam_program(&root)).arg("-shutdown"))
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn();
             if !wait_steam_closed(40) {
                 return Err(Error::Invalid(native_hub_core::i18n::tr("Steam no se ha cerrado; ciérralo tú y vuelve a probar", "Steam did not close; close it yourself and try again").into()));
             }
@@ -943,7 +1055,7 @@ fn add_to_steam(app: &AppHandle, installation: Option<i64>, restart: bool) -> Re
         let id = native_hub_core::steam::add(&users, &shortcut, &art)?;
         log::info!("added to Steam: {} ({id}) for {} user(s)", shortcut.name, users.len());
         if was_running {
-            let _ = std::process::Command::new("steam").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+            let _ = std::process::Command::new(native_hub_core::steam::steam_program(&root)).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
         }
         Ok(json!({ "id": id, "name": shortcut.name, "users": users.len(), "restarted": was_running, "appImage": std::env::var_os("APPIMAGE").is_some() }))
     }
@@ -1569,6 +1681,12 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             catalog_summary,
+            mods_list,
+            mod_get,
+            mods_for_game,
+            mods_count_by_game,
+            mod_releases,
+            mod_download,
             catalog_platforms,
             catalog_platform_projects,
             catalog_game,
@@ -1591,6 +1709,9 @@ pub fn run() {
             candidates,
             approve_candidate,
             reject_candidate,
+            repo_preview,
+            repo_add,
+            repo_remove,
             sync_recompendium,
             approve_suggested,
             approve_all_suggested,

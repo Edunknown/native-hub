@@ -5,7 +5,8 @@
   "data": "https://github.com/Nio03/unricopie",
   "license": "CC BY-SA 4.0",
   "commit": "b18630603c44c89dc7e814c9df5a1e47e6735cf9",
-  "commitDate": "2026-11-26T15:38:43Z"
+  "commitDate": "2026-11-26T15:38:43Z",
+  "modsCommit": "a876dd806fdb9fd57975bde67ab04f0bb9828249"
  },
  "games": [
   {
@@ -319,6 +320,16 @@
    "igdb": 327
   },
   {
+   "slug": "age-of-wonders",
+   "title": "Age of Wonders",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 1999,
+   "igdb": 589
+  },
+  {
    "slug": "alice-in-wonderland",
    "title": "Alice in Wonderland",
    "platform": "wii",
@@ -327,6 +338,16 @@
    ],
    "year": 2010,
    "igdb": 4666
+  },
+  {
+   "slug": "alice-madness-returns",
+   "title": "Alice: Madness Returns",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2011,
+   "igdb": 1040
   },
   {
    "slug": "alien-resurrection",
@@ -397,6 +418,16 @@
    ],
    "year": 1997,
    "igdb": 1175
+  },
+  {
+   "slug": "american-mcgees-alice",
+   "title": "American McGee's Alice",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2000,
+   "igdb": 337
   },
   {
    "slug": "amped-2",
@@ -700,6 +731,26 @@
    "igdb": 5
   },
   {
+   "slug": "baldurs-gate-enhanced-edition",
+   "title": "Baldur's Gate: Enhanced Edition",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2012,
+   "igdb": 1880
+  },
+  {
+   "slug": "baldurs-gate-ii-enhanced-edition",
+   "title": "Baldur's Gate II: Enhanced Edition",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2013,
+   "igdb": 5613
+  },
+  {
    "slug": "baldurs-gate-ii-shadows-of-amn",
    "title": "Baldur's Gate II: Shadows of Amn",
    "platform": "pc",
@@ -760,6 +811,16 @@
    ],
    "year": 2006,
    "igdb": 3794
+  },
+  {
+   "slug": "batman-arkham-city",
+   "title": "Batman: Arkham City",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2011,
+   "igdb": 501
   },
   {
    "slug": "battle-arena-toshinden",
@@ -1204,6 +1265,16 @@
    "igdb": 94750
   },
   {
+   "slug": "bugs-bunny-lost-in-time",
+   "title": "Bugs Bunny: Lost in Time",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 1999,
+   "igdb": 3053
+  },
+  {
    "slug": "buriki-one",
    "title": "Buriki One",
    "platform": "arcade",
@@ -1263,6 +1334,16 @@
    ],
    "year": 1993,
    "igdb": 80723
+  },
+  {
+   "slug": "buzz-lightyear-of-star-command",
+   "title": "Buzz Lightyear of Star Command",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2000,
+   "igdb": 19675
   },
   {
    "slug": "c-dogs",
@@ -2451,6 +2532,16 @@
    "igdb": 38527
   },
   {
+   "slug": "dino-crisis",
+   "title": "Dino Crisis",
+   "platform": "ps1",
+   "platforms": [
+    "ps1"
+   ],
+   "year": 1999,
+   "igdb": 3027
+  },
+  {
    "slug": "dinosaur-planet",
    "title": "Dinosaur Planet",
    "platform": "n64",
@@ -2499,6 +2590,16 @@
    ],
    "year": 1997,
    "igdb": 9814
+  },
+  {
+   "slug": "disneys-party-time-with-winnie-the-pooh",
+   "title": "Disney's Party Time with Winnie the Pooh",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2002,
+   "igdb": 43724
   },
   {
    "slug": "disneys-piglets-big-game",
@@ -3152,6 +3253,16 @@
    ],
    "year": 1997,
    "igdb": 1360
+  },
+  {
+   "slug": "emperor-battle-for-dune",
+   "title": "Emperor: Battle for Dune",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2001,
+   "igdb": 89
   },
   {
    "slug": "enchanted-arms",
@@ -4501,6 +4612,16 @@
    "igdb": 6637
   },
   {
+   "slug": "hitman-blood-money",
+   "title": "Hitman: Blood Money",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2006,
+   "igdb": 1048
+  },
+  {
    "slug": "hogs-of-war",
    "title": "Hogs of War",
    "platform": "ps1",
@@ -4619,6 +4740,16 @@
    ],
    "year": 2000,
    "igdb": 753
+  },
+  {
+   "slug": "icewind-dale-enhanced-edition",
+   "title": "Icewind Dale: Enhanced Edition",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2014,
+   "igdb": 36240
   },
   {
    "slug": "icewind-dale-ii",
@@ -5883,6 +6014,16 @@
    "igdb": 1309
   },
   {
+   "slug": "medieval-ii-total-war",
+   "title": "Medieval II: Total War",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2006,
+   "igdb": 440
+  },
+  {
    "slug": "medievil",
    "title": "MediEvil",
    "platform": "ps1",
@@ -6884,6 +7025,16 @@
    ],
    "year": 2006,
    "igdb": 214
+  },
+  {
+   "slug": "neverwinter-nights-enhanced-edition",
+   "title": "Neverwinter Nights: Enhanced Edition",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2018,
+   "igdb": 23719
   },
   {
    "slug": "new-play-control-pikmin",
@@ -8933,6 +9084,16 @@
    "igdb": 330
   },
   {
+   "slug": "simcity-2000-special-edition",
+   "title": "SimCity 2000 Special Edition",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 1995,
+   "igdb": 46631
+  },
+  {
    "slug": "sin-and-punishment",
    "title": "Sin & Punishment",
    "platform": "n64",
@@ -9667,6 +9828,16 @@
    ],
    "year": 1999,
    "igdb": 154
+  },
+  {
+   "slug": "star-wars-episode-i-the-phantom-menace",
+   "title": "Star Wars Episode I: The Phantom Menace",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 1999,
+   "igdb": 158
   },
   {
    "slug": "star-wars-episode-iii-revenge-of-the-sith",
@@ -11337,6 +11508,16 @@
    "igdb": 2767
   },
   {
+   "slug": "the-temple-of-elemental-evil",
+   "title": "The Temple of Elemental Evil",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2003,
+   "igdb": 5631
+  },
+  {
    "slug": "the-terminator-future-shock",
    "title": "The Terminator: Future Shock",
    "platform": "dos",
@@ -11867,6 +12048,16 @@
    ],
    "year": 1995,
    "igdb": 5502
+  },
+  {
+   "slug": "trials-evolution-gold-edition",
+   "title": "Trials Evolution: Gold Edition",
+   "platform": "pc",
+   "platforms": [
+    "pc"
+   ],
+   "year": 2013,
+   "igdb": 20748
   },
   {
    "slug": "tribal-trouble",
@@ -63435,6 +63626,1316 @@
    "forkOf": null,
    "summaryEn": "In-progress matching decompilation of Xenogears for PS1. It targets the US release (SLUS 006.64), with other releases planned later. Its project structure is adapted from the Silent Hill decompilation.",
    "requirementsTextEn": null
+  }
+ ],
+ "mods": [
+  {
+   "sourceId": "mods/age-of-wonders-unofficial-patch",
+   "name": "Age of Wonders unofficial patch",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "age-of-wonders"
+   ],
+   "gameLabel": "Age of Wonders 1.36 (PC)",
+   "gameLabelEn": "Age of Wonders 1.36 (PC)",
+   "base": null,
+   "repo": "int19h/aow-patch",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "int19h",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Parche no oficial para Age of Wonders 1.36 que arregla, de forma provisional, el error «Exception during MapViewer.ShowScene» que sale en Windows 8 y posteriores o con Wine en Linux. No arregla ningún otro error. A cambio deja pequeños defectos gráficos en la fila superior de casillas del mapa y en los objetos que la tocan, algo esperado que no debe notificarse como fallo. La v3 (14 de diciembre de 2022) se rehízo con ayuda de narzoul y pas-de-2 para no dejar artefactos molestos en los bordes del mapa; la v2 (2019) lo aplica de forma más genérica y admite versiones no inglesas del juego. Es un programa que se ejecuta y se apunta a Ilpack.dll, en la carpeta de Age of Wonders. No lo hizo ni lo respalda Triumph Studios.",
+   "summaryEn": "An unofficial patch for Age of Wonders 1.36 that tentatively fixes the “Exception during MapViewer.ShowScene” error seen on Windows 8 and later or under Wine on Linux. It fixes no other errors. The trade-off is minor graphical artifacts in the topmost row of map tiles and any objects overlapping it, which is expected and shouldn’t be reported as a bug. v3 (December 14, 2022) was reworked with help from narzoul and pas-de-2 to avoid annoying glitches at the edges of the map; v2 (2019) applies it more generically and supports non-English versions of the game. It is a program you run and point at Ilpack.dll in the Age of Wonders folder. It is not made or supported by Triumph Studios.",
+   "requirementsText": "Tu propia copia de Age of Wonders 1.36 para PC. El parche te pide la ubicación de Ilpack.dll, en la carpeta del juego; intenta encontrarla por el registro, pero puede fallar con las instalaciones de Steam y GOG. Windows 8 o posterior, o Wine en Linux.",
+   "requirementsTextEn": "Your own copy of Age of Wonders 1.36 for PC. The patcher asks for the location of Ilpack.dll in the game folder; it tries to find it through the registry, which may not work for Steam and GOG installs. Windows 8 or later, or Wine on Linux.",
+   "tags": [
+    "patch",
+    "reverse-engineering"
+   ],
+   "links": [],
+   "stars": 45,
+   "pushedAt": "2022-12-14T02:08:19Z",
+   "license": "Unlicense"
+  },
+  {
+   "sourceId": "mods/bblit-remaster",
+   "name": "BBLIT Remaster",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "bugs-bunny-lost-in-time"
+   ],
+   "gameLabel": "Bugs Bunny: Lost in Time (PC, 1999)",
+   "gameLabelEn": "Bugs Bunny: Lost in Time (PC, 1999)",
+   "base": null,
+   "repo": "InLineR495/BBLIT-Remaster",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "InLineR495",
+   "devStatus": "beta",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Mod que dibuja Bugs Bunny: Lost in Time (PC, 1999) con un renderizador moderno y deja intactos la lógica, los niveles, la física y las partidas guardadas. Es un único ddraw.dll más un remaster.ini, que se copian a la carpeta BIN junto a bugs.exe; no modifica archivos del juego y borrar ddraw.dll devuelve el juego original. Mantiene la lógica a 30 ticks por segundo y dibuja cuadros intermedios interpolando el movimiento de personajes, cámara y animaciones, así que funciona a 60, 90, 120 o 144 Hz a la velocidad correcta. Añade pantalla ancha, el doble de distancia de dibujo, bruma en el suelo y mandos modernos. La 1.0-beta2 (19 de octubre) se probó en Linux con Steam y Proton (Legion Go 2 y Bazzite): los niveles de la primera era se probaron a fondo y el resto por encima; en Windows debería funcionar, pero no se ha probado en equipos reales. 28 de sus 31 commits llevan a Claude como coautor.",
+   "summaryEn": "A mod that draws Bugs Bunny: Lost in Time (PC, 1999) with a modern renderer and leaves the logic, levels, physics, and save files untouched. It is a single ddraw.dll plus a remaster.ini, copied into the BIN folder next to bugs.exe; it modifies no game files, and deleting ddraw.dll brings the stock game back. It keeps the game logic at 30 ticks per second and draws in-between frames by interpolating the movement of characters, camera, and animations, so 60, 90, 120, and 144 Hz all play at the correct speed. It adds widescreen, twice the draw distance, ground haze, and modern gamepad controls. Version 1.0-beta2 (October 19) was tested on Linux with Steam and Proton (Legion Go 2 and Bazzite): the levels of the first era were tested thoroughly and the rest were spot-checked; Windows should work but hasn’t been tested on real hardware. 28 of its 31 commits list Claude as a co-author.",
+   "requirementsText": "Tu propia copia instalada de Bugs Bunny: Lost in Time para PC (del disco europeo o norteamericano). El mod solo funciona en el modo OpenGL del juego: hay que ejecutar BIN\\bugs.exe directamente con /opengl /win /b0 /x800 /y600. En Linux se probó con Proton Experimental.",
+   "requirementsTextEn": "Your own installed copy of Bugs Bunny: Lost in Time for PC (from the European or North American disc). The mod only works in the game’s OpenGL mode: run BIN\\bugs.exe directly with /opengl /win /b0 /x800 /y600. On Linux it was tested with Proton Experimental.",
+   "tags": [
+    "widescreen",
+    "60fps+",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 41,
+   "pushedAt": "2026-10-19T07:59:07Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/bmeditor",
+   "name": "BmEditor",
+   "kind": "editor",
+   "platform": "pc",
+   "games": [
+    "batman-arkham-city"
+   ],
+   "gameLabel": "Batman: Arkham City",
+   "gameLabelEn": "Batman: Arkham City",
+   "base": null,
+   "repo": "etkramer/BmEditor",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "etkramer",
+   "devStatus": "unknown",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "UnrealEd para Arkham City: el editor de UDK, modificado para trabajar con los niveles y los paquetes del propio juego. Permite crear niveles, materiales, mallas, animaciones y scripts en UnrealScript propios. Un instalador detecta la carpeta del juego en Steam o en Epic. Como es casi el editor de UE3 de serie, su autor remite a las guías y los tutoriales de UDK en lugar de mantener documentación propia, y avisa de que cabe esperar errores y cierres inesperados.",
+   "summaryEn": "UnrealEd for Arkham City: the UDK editor, modified to work with the game’s own levels and packages. It supports custom levels, materials, meshes, animations, and UnrealScript scripts out of the box. An installer detects Steam and Epic installs of the game. Since it’s largely the stock UE3 editor, its author points to existing UDK guides and tutorials instead of maintaining separate docs, and warns that bugs and crashes are to be expected.",
+   "requirementsText": "Tu propia copia de Batman: Arkham City para PC (Steam o Epic).",
+   "requirementsTextEn": "Your own copy of Batman: Arkham City for PC (Steam or Epic).",
+   "tags": [
+    "unreal-engine-3"
+   ],
+   "links": [],
+   "stars": 18,
+   "pushedAt": "2026-10-02T05:26:32Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/buzz-lightyear-of-star-command-beyond",
+   "name": "Buzz Lightyear of Star Command …& Beyond",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "buzz-lightyear-of-star-command"
+   ],
+   "gameLabel": "Buzz Lightyear of Star Command (PC, 2000)",
+   "gameLabelEn": "Buzz Lightyear of Star Command (PC, 2000)",
+   "base": null,
+   "repo": "Runig006/And-Beyond",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "Runig006",
+   "devStatus": "stable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Parche no oficial para la versión de PC de Buzz Lightyear of Star Command, de Traveller’s Tales. Mete un motor gráfico nuevo con Direct3D 11 dentro de DDraw.dll, sin tocar los archivos del juego: 60 fps estables, cualquier resolución y pantalla panorámica. Suma mando y ratón con todos los controles reasignables, dos niveles de dificultad nuevos, «reiniciar nivel» en el menú de pausa, textos en seis idiomas y 22 opciones dentro del propio menú del juego. Trae además un instalador moderno, porque el original es de 16 bits y no funciona en Windows de 64 bits.",
+   "summaryEn": "An unofficial patch for the PC version of Traveller’s Tales’ Buzz Lightyear of Star Command. It puts a new Direct3D 11 graphics engine inside DDraw.dll, leaving the game files untouched: a steady 60 fps, any resolution, and widescreen. It adds gamepad and mouse support with fully remappable controls, two new difficulty levels, “Restart level” in the pause menu, texts in six languages, and 22 options in the game’s own menu. It also comes with a modern installer, since the original one is 16-bit and doesn’t run on 64-bit Windows.",
+   "requirementsText": "Tu propia copia de PC en inglés, español, italiano, alemán o francés, como imagen de disco (.iso o .bin/.cue), y Windows 10 u 11 con una tarjeta gráfica compatible con Direct3D 11. La versión portuguesa no se puede instalar, pero su disco sirve para las voces y los vídeos; la francesa tiene protección anticopia y necesita el disco original en la unidad.",
+   "requirementsTextEn": "Your own PC copy in English, Spanish, Italian, German, or French, as a disc image (.iso or .bin/.cue), plus Windows 10 or 11 and a Direct3D 11 graphics card. The Portuguese version can’t be installed, but its disc still works for the voices and videos; the French version has copy protection and needs the original disc in the drive.",
+   "tags": [
+    "widescreen",
+    "60fps+"
+   ],
+   "links": [],
+   "stars": 4,
+   "pushedAt": "2026-10-17T18:26:28Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/colin-mcrae-rally-2-0-4-players",
+   "name": "Colin McRae Rally 2.0 (4-player split screen)",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "colin-mcrae-rally-2-0"
+   ],
+   "gameLabel": "Colin McRae Rally 2.0 (PC)",
+   "gameLabelEn": "Colin McRae Rally 2.0 (PC)",
+   "base": "ports/colin-mcrae-rally-2-0",
+   "repo": "Dimax0987/OpenCMR2",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "Dimax0987",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": "pablocpas/OpenCMR2",
+   "summary": "Bifurcación de OpenCMR2, el port nativo con SDL3 del juego, que lleva el juego de 2 a 4 jugadores simultáneos en una sola pantalla, en todos los modos y cada uno con su perfil, coche y mando. Hay pantalla dividida en cuatro cuadrantes con el HUD completo en cada uno; en Arcade el modo Single Race y el campeonato aceptan 1 a 4 jugadores con pilotos de la CPU hasta completar seis coches, y en Rally, con 3 o 4 jugadores, aparece la opción «Split Screen - Contact» en la que los jugadores se ven y se chocan y salen en una parrilla de 2+2. Los jugadores 3 y 4 solo pueden usar mando. Cada cambio sobre el código de OpenCMR2 está marcado con «// PORT:» en la carpeta game/ y el zip de la versión incluye el parche con todos ellos. La versión «Coop-Multiplayer» (28 de octubre) es un zip de unos 10 MB con opencmr2.exe y sus bibliotecas, que se extrae sobre una instalación del juego. 87 de sus últimos 100 commits llevan a Claude como coautor.",
+   "summaryEn": "A fork of OpenCMR2, the native SDL3 port of the game, that takes the game from 2 to 4 simultaneous players on one screen, in every mode and each with their own profile, car, and controller. The screen splits into four quadrants with the full HUD in each; in Arcade, Single Race and the championship accept 1 to 4 players with CPU drivers filling up to six cars, and in Rally, with 3 or 4 players, a “Split Screen - Contact” option lets players see and hit each other and start on a 2+2 grid. Players 3 and 4 can only use a gamepad. Every change to OpenCMR2’s code is marked “// PORT:” in the game/ folder and the release zip includes the patch with all of them. The “Coop-Multiplayer” release (October 28) is a zip of about 10 MB with opencmr2.exe and its libraries, to be extracted over an installation of the game. 87 of its last 100 commits list Claude as a co-author.",
+   "requirementsText": "Una instalación del juego en PC de Colin McRae Rally 2.0 (con las carpetas Game, FrontEnd, Sounds, CountrySpecific y SetupRep) sobre la que se extrae el zip, que sustituye opencmr2.exe y SDL3.dll de OpenCMR2. Hacen falta mandos para los jugadores 3 y 4.",
+   "requirementsTextEn": "A PC installation of Colin McRae Rally 2.0 (with the Game, FrontEnd, Sounds, CountrySpecific, and SetupRep folders) over which the zip is extracted, replacing OpenCMR2’s opencmr2.exe and SDL3.dll. Players 3 and 4 need gamepads.",
+   "tags": [
+    "racing",
+    "multiplayer",
+    "mods",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 5,
+   "pushedAt": "2026-11-03T21:03:23Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/dino-crisis-modern-edition",
+   "name": "Dino Crisis Modern Edition",
+   "kind": "mod",
+   "platform": "ps1",
+   "games": [
+    "dino-crisis"
+   ],
+   "gameLabel": "Dino Crisis",
+   "gameLabelEn": "Dino Crisis",
+   "base": null,
+   "repo": "Rotmill/Dino-Crisis-Modern-Edition",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "Rotmill",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Mod de aficionados de Dino Crisis que reconstruye el juego a partir de tu propio disco en un programa nativo de Windows, con el aspecto y el manejo de los remakes de Resident Evil. El instalador lee tu imagen de disco, recompila el código del juego a C y lo compila en tu equipo junto con el mod (unos minutos), con el compilador incluido; el repositorio y el instalador no contienen nada del juego. Añade cámara sobre el hombro, controles y movimiento modernos, sombras, oclusión ambiental y antialiasing, animación facial con sincronización labial, pantalla ancha 16:9, 21:9 y 32:9 sin estirar (o 4:3 original), resolución de hasta 4K, de 30 a 1000 FPS y mando o teclado con teclas reasignables. Admite mods en una carpeta que el juego recoge en marcha y el editor aparte Dino Crisis ME Studio. Como problemas conocidos cita los gráficos integrados y Smart App Control de Windows 11. La 1.06 (28 de octubre) es la última versión. Sus 8 commits llevan a Claude como coautor.",
+   "summaryEn": "A fan mod of Dino Crisis that rebuilds the game from your own disc into a native Windows program, made to look and play like the Resident Evil remakes. The installer reads your disc image, recompiles the game’s code to C, and builds it on your PC together with the mod (a few minutes), with the compiler included; the repository and the installer contain nothing of the game. It adds an over-the-shoulder camera, modern controls and movement, shadows, ambient occlusion, and anti-aliasing, facial animation with lip sync, 16:9, 21:9, and 32:9 widescreen without stretching (or the original 4:3), resolution up to 4K, 30 to 1000 FPS, and gamepad or keyboard with remappable keys. It supports mods in a folder the game picks up while running, and the separate Dino Crisis ME Studio editor. Its known issues list integrated graphics and Windows 11 Smart App Control. Version 1.06 (October 28) is the latest release. All 8 of its commits list Claude as a co-author.",
+   "requirementsText": "Tu propia imagen de disco de Dino Crisis (pista 1 en .bin o .cue): EE. UU. v1.0 o v1.1 (SLUS-00922), Europa en inglés, francés, alemán, italiano o español (SLES-02207 a SLES-02211, con su archivo .sbi) o Japón (SLPS-02180), además de varias traducciones al ruso y al árabe. Windows 10 u 11 de 64 bits y una tarjeta gráfica con Vulkan.",
+   "requirementsTextEn": "Your own Dino Crisis disc image (Track 1 as .bin or .cue): USA v1.0 or v1.1 (SLUS-00922), Europe in English, French, German, Italian, or Spanish (SLES-02207 to SLES-02211, with their .sbi file), or Japan (SLPS-02180), plus several Russian and Arabic translations. 64-bit Windows 10 or 11 and a graphics card with Vulkan.",
+   "tags": [
+    "mips",
+    "horror",
+    "widescreen",
+    "60fps+",
+    "mods",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 189,
+   "pushedAt": "2026-11-01T18:10:03Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/donkey-kong-country-simultaneous-co-op",
+   "name": "Donkey Kong Country: Simultaneous Co-op",
+   "kind": "mod",
+   "platform": "snes",
+   "games": [
+    "donkey-kong-country"
+   ],
+   "gameLabel": "Donkey Kong Country (SNES, EE. UU. v1.0)",
+   "gameLabelEn": "Donkey Kong Country (SNES, USA v1.0)",
+   "base": "recomps/donkey-kong-country",
+   "repo": "gumilastik/DKC1Recomp-Coop",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "gumilastik",
+   "devStatus": "beta",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": "elliotttate/DKC1Recomp",
+   "summary": "Bifurcación de DKC1Recomp que añade cooperativo local simultáneo: dos jugadores controlan a la vez a Donkey y a Diddy, con una cámara y una vista independientes para cada Kong, la de Donkey arriba y la de Diddy abajo, mientras ambas comparten una sola simulación del juego, con objetos, enemigos y progreso comunes. Se activa en el anfitrión de escritorio con Mods, Simultaneous co-op, y se juega con dos teclados, un teclado y un mando, o dos mandos. El modo cubre las muertes y el rescate con el barril DK, las cuerdas, las monturas animales, las vagonetas, los marcadores y los estados guardados. La versión de la release, 0.1.0 para Windows del 15 de octubre, excluye las ventanas de depuración. Se compila a partir de la misma ROM limpia que el proyecto base, y el código generado a partir de ella se queda fuera del repositorio. Lleva 3 commits propios sobre el proyecto original.",
+   "summaryEn": "A fork of DKC1Recomp that adds simultaneous local co-op: two players control Donkey and Diddy at the same time, with an independent camera and view for each Kong, Donkey’s on top and Diddy’s below, while both share one game simulation, with common pickups, enemies, and progress. It is enabled in the desktop host under Mods, Simultaneous co-op, and played with two keyboards, a keyboard and one controller, or two controllers. The mode covers deaths and DK-barrel rescue, ropes, animal mounts, minecarts, HUDs, and save states. The release build, Windows 0.1.0 from October 15, leaves out the debug windows. It is built from the same clean ROM as the base project, and the code generated from it stays out of the repository. It has 3 commits of its own on top of the original project.",
+   "requirementsText": "Tu propia ROM limpia de Donkey Kong Country de EE. UU. v1.0, sin cabecera, la misma que pide el proyecto base. Windows x64 para la descarga publicada; hay que mantener los ejecutables y SDL2.dll juntos.",
+   "requirementsTextEn": "Your own clean, headerless Donkey Kong Country USA v1.0 ROM, the same one the base project asks for. Windows x64 for the published download; keep the executables and SDL2.dll together.",
+   "tags": [
+    "65816",
+    "platformer",
+    "multiplayer"
+   ],
+   "links": [],
+   "stars": 33,
+   "pushedAt": "2026-10-15T00:55:33Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/dragon-ball-z-budokai-tenkaichi-3-tag-team-mod",
+   "name": "Dragon Ball Z: Budokai Tenkaichi 3 Tag Team Mod",
+   "kind": "mod",
+   "platform": "ps2",
+   "games": [
+    "dragon-ball-z-budokai-tenkaichi-3"
+   ],
+   "gameLabel": "Dragon Ball Z: Budokai Tenkaichi 3 (y el mod BT4)",
+   "gameLabelEn": "Dragon Ball Z: Budokai Tenkaichi 3 (and the BT4 mod)",
+   "base": "ports/dragon-ball-z-budokai-tenkaichi-3",
+   "repo": "tehmufti/Budokai-Tenkaichi-3-Tag-Team-Mod-PC_Recomp-",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "tehmufti",
+   "devStatus": "beta",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": "z3xox/Tenkaichi3Decomp",
+   "summary": "Mod de combates por equipos para la versión nativa de Budokai Tenkaichi 3 de PC, Tenkaichi3Decomp (de z3xox), con soporte de BT3 y BT4, pantalla partida local y salas en línea directas. Permite hasta diez luchadores a la vez en el campo: batallas por equipos de hasta cinco, todos contra todos, entrenamiento con mods, Gauntlet y World Tournament, a los que se llega con Select en el menú principal; también hay equipos desiguales, partidas solo de CPU, dificultad de CPU por luchador, pantalla partida de dos a cuatro jugadores, resurrecciones, relevo del compañero, fusiones temporales y permanentes, mapas ampliados y cámaras cinemáticas configurables. Las salas en línea persistentes admiten hasta diez personas y son conexiones directas a la IP del anfitrión, sin servidor de emparejamiento. Hay instalador y actualizador para Windows y Linux, y los menús están en inglés y español. La beta 3 (29 de octubre) es la última; según su README funciona sin PCSX2 y el instalador importa los datos del juego de tu .iso. Sus modificaciones son AGPL-3.0.",
+   "summaryEn": "A team-battle mod for the native PC version of Budokai Tenkaichi 3, Tenkaichi3Decomp (by z3xox), with BT3 and BT4 support, local split-screen, and direct online rooms. It allows up to ten fighters on the field at once: team battles of up to five per side, free for all, modded training, Gauntlet, and World Tournament, reached with Select in the main menu; there are also uneven teams, CPU-only matches, per-fighter CPU difficulty, two- to four-player split-screen, revivals, teammate takeover, temporary and permanent fusions, expanded maps, and configurable cinematic cameras. Persistent online rooms take up to ten people and are direct connections to the host’s IP, with no matchmaking server. There is an installer and an updater for Windows and Linux, and the menus are in English and Spanish. Beta 3 (October 29) is the latest; according to its README it runs without PCSX2 and the installer imports the game data from your .iso. Its modifications are AGPL-3.0.",
+   "requirementsText": "Tu propia imagen .iso de Budokai Tenkaichi 3: la de EE. UU. (SLUS-21678), la de Europa y Australia (SLES-54945) o la de Japón (SLPS-25815), o la del mod BT4 B14 REV2 en inglés o español; el instalador importa los datos del disco y otras ediciones no valen aunque se renombren. Windows o Linux x86-64 (con glibc 2.35 o posterior y un controlador Vulkan en Linux); el instalador incluye Python.",
+   "requirementsTextEn": "Your own Budokai Tenkaichi 3 .iso image: the US (SLUS-21678), Europe and Australia (SLES-54945), or Japan (SLPS-25815) one, or the BT4 B14 REV2 mod in English or Spanish; the installer imports the disc’s data and other editions don’t work even if renamed. Windows or x86-64 Linux (with glibc 2.35 or newer and a Vulkan driver on Linux); the installer includes Python.",
+   "tags": [
+    "mods",
+    "fighting",
+    "multiplayer",
+    "online"
+   ],
+   "links": [],
+   "stars": 39,
+   "pushedAt": "2026-11-17T03:00:06Z",
+   "license": "AGPL-3.0"
+  },
+  {
+   "sourceId": "mods/eeex",
+   "name": "EEex",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "baldurs-gate-enhanced-edition",
+    "baldurs-gate-ii-enhanced-edition",
+    "icewind-dale-enhanced-edition"
+   ],
+   "gameLabel": "Baldur's Gate: Enhanced Edition, Baldur's Gate II: Enhanced Edition e Icewind Dale: Enhanced Edition (PC), de Beamdog",
+   "gameLabelEn": "Baldur’s Gate: Enhanced Edition, Baldur’s Gate II: Enhanced Edition, and Icewind Dale: Enhanced Edition (PC), by Beamdog",
+   "base": null,
+   "repo": "Bubb13/EEex",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "Bubb13",
+   "devStatus": "stable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "EEex: extensor del ejecutable de las Enhanced Edition del Infinity Engine de Beamdog. Su objetivo es sacar del ejecutable ciertas partes del motor para dar a quien hace mods más control sobre mecánicas que estaban fijadas en el código. El núcleo de EEex no cambia el juego por sí mismo, solo permite que otros mods lo hagan; el instalador ofrece además componentes con cambios de juego, como un módulo que muestra la probabilidad de acierto al pasar el cursor de ataque sobre un objetivo. Un cargador (InfinityLoader.exe o EEex.exe) modifica el ejecutable del juego una vez colocado en memoria, y el juego hay que arrancarlo con él: con el ejecutable normal se cierra. Se distribuye como instalador de Gibberlings3 (WeiDU), también como .iemod y ZIP. La última versión es la 1.3.1 (7 de octubre de 2026), para el motor v2.7 (desde la v1.1.0), y la v2.6 la admiten las versiones desde la 0.9.0-alpha. Funciona de forma nativa en Windows y parcialmente en Linux (Proton o Wine) y macOS (CrossOver). El repositorio incluye DLL ya compiladas del cargador y de EEex, y los archivos PDB de depuración (unos 88 MB).",
+   "summaryEn": "EEex: an executable extender for Beamdog’s Enhanced Edition of the Infinity Engine. Its goal is to externalize certain parts of the engine to give modders more control over mechanics that were hardcoded. EEex’s core doesn’t change the game itself, it only lets other mods do so; the installer also offers components that make gameplay changes, such as a module that shows hit chances when hovering the attack cursor over a target. A loader (InfinityLoader.exe or EEex.exe) modifies the game’s executable after it’s placed in memory, and the game has to be started through it: the vanilla executable crashes. It’s distributed as a Gibberlings3 (WeiDU) installer, and also as an .iemod and a ZIP. The latest release is 1.3.1 (October 7, 2026), for engine v2.7 (from v1.1.0), and v2.6 is supported by versions from 0.9.0-alpha. It runs natively on Windows and partially on Linux (Proton or Wine) and macOS (CrossOver). The repository includes prebuilt DLLs of the loader and EEex, and the debug PDB files (about 88 MB).",
+   "requirementsText": "Tu propia copia de Baldur's Gate: Enhanced Edition, Baldur's Gate II: Enhanced Edition o Icewind Dale: Enhanced Edition (motor v2.7 para las versiones actuales). Hace falta el Microsoft Visual C++ Redistributable; si el BG:EE de Steam trae Siege of Dragonspear en un ZIP, hay que fusionarlo antes con DLC Merger. Además, Windows (nativo), o Linux o macOS con Proton, Wine o CrossOver.",
+   "requirementsTextEn": "Your own copy of Baldur’s Gate: Enhanced Edition, Baldur’s Gate II: Enhanced Edition, or Icewind Dale: Enhanced Edition (engine v2.7 for current versions). It needs the Microsoft Visual C++ Redistributable; if Steam’s BG:EE ships Siege of Dragonspear as a ZIP, it must be merged first with DLC Merger. Plus Windows (native), or Linux or macOS with Proton, Wine, or CrossOver.",
+   "tags": [
+    "mods",
+    "reverse-engineering"
+   ],
+   "links": [],
+   "stars": 102,
+   "pushedAt": "2026-11-02T23:52:50Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/emperor-reborn",
+   "name": "Emperor Reborn",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "emperor-battle-for-dune"
+   ],
+   "gameLabel": "Emperor: Battle for Dune (PC, 2001)",
+   "gameLabelEn": "Emperor: Battle for Dune (PC, 2001)",
+   "base": null,
+   "repo": "azmawee/EmperorReborn",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "azmawee",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": "wheybags/EmperorLauncher",
+   "summary": "Emperor Reborn: launcher y parche de código abierto para jugar a Emperor: Battle for Dune en Windows actuales, tomado del parche de wheybags (EmperorLauncher), que instala y arranca el juego sin la comprobación del disco original. Añade 16:9 de verdad (ensancha la vista del campo de batalla en lugar de estirarla, y la barra lateral, el cursor, el desplazamiento por los bordes y los menús encajan), con la disposición del HUD basada en el parche de pantalla ancha de Moro, escalado a pantalla completa, modos de «ampliación 4K, 2K y 1K» que dejan la interfaz grande y legible en pantallas 4K, un menú de resoluciones, cinemáticas que se quedan en 4:3 con barras negras y multijugador con nombre de host o DDNS. No necesita el runtime de Visual C++ y construye su propia copia limpia del juego a partir de tus discos, sin tocar una instalación previa. La v2.5 salió el 17 de junio. Con una resolución 4:3 funciona como el original.",
+   "summaryEn": "Emperor Reborn: an open-source launcher and patch for playing Emperor: Battle for Dune on current Windows, taken from wheybags’ patch (EmperorLauncher), which installs and starts the game without the original disc check. It adds true 16:9 (it widens the battlefield view instead of stretching it, and the sidebar, cursor, edge scrolling, and menus line up), with the HUD layout built on Moro’s widescreen patch, fullscreen scaling, “Upscale 4K, 2K, and 1K” modes that keep the interface big and readable on 4K screens, a resolution menu, cutscenes that stay at 4:3 with black bars, and multiplayer by hostname or DDNS. It needs no Visual C++ runtime and builds its own clean copy of the game from your discs, without touching an existing install. v2.5 came out on June 17. Left at a 4:3 resolution it runs like the original.",
+   "requirementsText": "Tus propios discos de Emperor: Battle for Dune (versión en inglés: el disco 1 de instalación y los de Atreides, Harkonnen y Ordos) y el parche oficial v1.09 de EA (EM109EN.EXE), que no se incluye. EmperorReborn.exe, EmperorHooks.dll y EM109EN.EXE van en la misma carpeta. Además, Windows 11 (probado) o Windows 10.",
+   "requirementsTextEn": "Your own Emperor: Battle for Dune discs (English version: install disc 1 and the Atreides, Harkonnen, and Ordos discs) and EA’s official v1.09 patch (EM109EN.EXE), which isn’t included. EmperorReborn.exe, EmperorHooks.dll, and EM109EN.EXE go in the same folder. Plus Windows 11 (tested) or Windows 10.",
+   "tags": [
+    "widescreen",
+    "multiplayer",
+    "rts"
+   ],
+   "links": [],
+   "stars": 38,
+   "pushedAt": "2026-11-24T12:11:51Z",
+   "license": "MIT-0"
+  },
+  {
+   "sourceId": "mods/forza-horizon-2-extra-options",
+   "name": "Forza Horizon 2 Extra Options",
+   "kind": "mod",
+   "platform": "xboxone",
+   "games": [
+    "forza-horizon-2"
+   ],
+   "gameLabel": "Forza Horizon 2 (Xbox One)",
+   "gameLabelEn": "Forza Horizon 2 (Xbox One)",
+   "base": "ports/forza-horizon-2",
+   "repo": "RokkuDayo/ForzaHorizon2_ExtraOptions",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "RokkuDayo",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Mod de mejoras para la versión de Xbox One de Forza Horizon 2 cuando corre en PC con Azimuth o con Mezcal, otra capa de traducción. Sus DLL, junto a Azimuth.exe o junto al ejecutable del juego, comprueban ese ejecutable y lo parchean en memoria. Añade cambiar de coche desde el menú de pausa, conducción automática hasta el destino del GPS, una cámara de derrape como la de Forza Horizon 4 a 6, campo de visión para cada cámara, techos que se quitan, luces, intermitentes y luces de emergencia en todos los coches, una categoría con todas las llantas de serie, modo foto sin límites, diseños de pintura a 4K, un avatar propio y una carpeta «mediapc» para cambiar archivos sin tocar los originales. Casi todo se ajusta en los menús del juego. Por defecto también se salta los vídeos de inicio y las comprobaciones de las partidas de Azimuth, y concede todo el DLC y el estado VIP. La 0.2.98 (17 de octubre) solo funciona con Azimuth 0.9.10. El autor avisa de que circulan instaladores falsos con el nombre del mod que meten un keylogger. Su autor declara que usó Codex para escribir la DLL y que la investigación la hizo a mano.",
+   "summaryEn": "A tweaks mod for the Xbox One version of Forza Horizon 2 when it runs on PC through Azimuth or Mezcal, another translation layer. Its DLLs, placed next to Azimuth.exe or next to the game executable, check that executable and patch it in memory. It adds changing cars from the pause menu, autodrive to your GPS destination, a drift camera like Forza Horizon 4 to 6’s, field-of-view sliders for every camera, removable roofs, lights, turn signals, and hazards on every car, a category with every stock rim, an unrestricted photo mode, 4K liveries, a custom gamerpic, and a “mediapc” folder for replacing files without touching the originals. Most of it is set in the game’s own menus. By default it also skips the intro videos and Azimuth’s save checks, and grants all DLC and VIP status. Version 0.2.98 (October 17) works only with Azimuth 0.9.10. The author warns that fake installers using the mod’s name carry a keylogger. Its author states Codex was used to write the DLL, and that the research was done by hand.",
+   "requirementsText": "Tu propia copia de la versión de Xbox One de Forza Horizon 2, funcionando con Azimuth (la 0.2.98 pide la 0.9.10) o con Mezcal. En Linux, con Wine o Proton, hay que añadir WINEDLLOVERRIDES=\"winmm.dll=n,b\".",
+   "requirementsTextEn": "Your own copy of the Xbox One version of Forza Horizon 2, running through Azimuth (0.2.98 needs 0.9.10) or Mezcal. On Linux, with Wine or Proton, add WINEDLLOVERRIDES=\"winmm.dll=n,b\".",
+   "tags": [
+    "racing",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 491,
+   "pushedAt": "2026-11-28T13:36:02Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/m2tweop",
+   "name": "M2TWEOP",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "medieval-ii-total-war"
+   ],
+   "gameLabel": "Medieval II: Total War (PC, 2006)",
+   "gameLabelEn": "Medieval II: Total War (PC, 2006)",
+   "base": null,
+   "repo": "EOP-Labs/M2TWEOP-library",
+   "repoUrl": null,
+   "homepage": "https://eop-labs.github.io/M2TWEOP-library/",
+   "developers": "EOP-Labs",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "M2TWEOP (Medieval II Total War Engine Overhaul Project): proyecto para ampliar las posibilidades de Medieval II: Total War, pensado para quien hace mods. Usa C++ y ensamblador para modificar el código del juego en memoria y lo expone mediante una API de Lua con más de mil funciones, con documentación y ejemplos, integración con los campaign_script ya existentes, recarga en caliente, consola propia y depuración desde VSCode. Quita límites del motor (tipos y tamaños de unidad, religiones y culturas, edificios y cadenas, ancilares, asentamientos y modelos personalizados), desbloquea todos los comandos de consola del juego base y corrige fallos como los berserkers que cierran el juego, los elefantes que rompen los asedios o los cañones de elefante que no atacan puertas. Añade también dibujar modelos cas a cualquier escala en el mapa de campaña, un lanzador configurable, presencia en Discord para más de treinta mods, un visor del mapa táctico al estilo de Rome: Total War, batallas de hotseat jugadas en línea cuyo resultado vuelve a la campaña, atajos de teclado propios y sonidos o música en WAV, OGG/Vorbis y FLAC. La última versión es la 3.3.1 (23 de agosto de 2024), no compatible con partidas guardadas de otras versiones, y el último commit es del 19 de octubre. El repositorio incluye DLL de terceros ya compiladas (FBX SDK, ffmpeg, Lua, SDL y otras) y la descarga pesa unos 188 MB.",
+   "summaryEn": "M2TWEOP (Medieval II Total War Engine Overhaul Project): a project to expand the capabilities of Medieval II: Total War, aimed at mod makers. It uses C++ and assembly to modify the game’s code in memory and exposes it through a Lua API with more than a thousand functions, with documentation and examples, integration with existing campaign_script scripts, hot reload, a custom console, and VSCode debugging. It removes engine limits (unit types and sizes, religions and cultures, buildings and chains, ancillaries, custom settlements and models), unlocks all of the base game’s console commands, and fixes bugs such as berserkers crashing the game, elephants breaking sieges, and elephant cannons unable to attack gates. It also adds drawing cas models at any scale on the campaign map, a configurable launcher, Discord Rich Presence for more than thirty mods, a Rome: Total War style tactical map viewer, hotseat battles played online whose result returns to the campaign, custom key bindings, and custom sounds or music in WAV, OGG/Vorbis, and FLAC. The latest release is 3.3.1 (August 23, 2024), not savegame compatible with other versions, and the last commit is from October 19. The repository includes prebuilt third-party DLLs (FBX SDK, ffmpeg, Lua, SDL, and others) and the download is about 188 MB.",
+   "requirementsText": "Tu propia copia de Medieval II: Total War para PC, de disco (versión 1.5) o de Steam (1.52). Además, Windows.",
+   "requirementsTextEn": "Your own copy of Medieval II: Total War for PC, on disc (version 1.5) or from Steam (1.52). Plus Windows.",
+   "tags": [
+    "mods",
+    "reverse-engineering"
+   ],
+   "links": [
+    {
+     "label": "TWCenter",
+     "labelEn": "TWCenter",
+     "url": "https://www.twcenter.net/forums/forumdisplay.php?2296-M2TW-Engine-Overhaul-Project"
+    }
+   ],
+   "stars": 102,
+   "pushedAt": "2026-10-19T18:30:30Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/madnesspatch",
+   "name": "MadnessPatch",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "alice-madness-returns"
+   ],
+   "gameLabel": "Alice: Madness Returns (PC, 2011)",
+   "gameLabelEn": "Alice: Madness Returns (PC, 2011)",
+   "base": null,
+   "repo": "Wemino/MadnessPatch",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "Wemino",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Parche no oficial para la versión de PC de Alice: Madness Returns: una DLL (dinput8.dll) que se copia junto al ejecutable del juego, con todas las opciones en MadnessPatch.ini. Hace que Alice, los enemigos, la cámara y los objetos de PhysX se comporten a cualquier tasa de fotogramas igual que a 30 fps, corrige cierres y pantallas de carga infinitas al cambiar de mapa, y quita las bandas negras laterales en ultrapanorámico y las horizontales en 16:10, ajustando el campo de visión. Añade una lista de logros dentro del juego con los de las versiones de Xbox 360 y PS3, mandos de PlayStation y Switch por SDL3 con sus iconos de botones, MSAA de 2x a 16x, supermuestreo, niebla corregida con el antialiasing activado, vídeos escalados con FSR 1, texturas siempre a máxima resolución, modo ventana y ventana sin bordes, límite de fotogramas, guardado más seguro con copia de respaldo, el audio pasado a XAudio 2.9 para que no se pierda al cambiar de dispositivo, el contenido de la Complete Edition desbloqueado, la consola de desarrollador y carga de mods desde archivos sueltos, además de arreglos en los scripts y los mapas del juego, como el bloqueo del ascensor del Sombrerero en el capítulo 1. La 4.0.1 salió el 21 de octubre.",
+   "summaryEn": "An unofficial patch for the PC version of Alice: Madness Returns: a DLL (dinput8.dll) you copy next to the game’s executable, with every option in MadnessPatch.ini. It makes Alice, the enemies, the camera, and PhysX objects behave at any frame rate exactly as they do at 30 fps, fixes crashes and endless loading screens during map transitions, and removes the pillarboxing on ultrawide and the letterboxing on 16:10, adjusting the field of view. It adds an in-game achievement list with the Xbox 360 and PS3 versions’ achievements, PlayStation and Switch controllers through SDL3 with matching button prompts, 2x to 16x MSAA, supersampling, fog fixed with anti-aliasing on, cutscenes upscaled with FSR 1, textures always at full resolution, windowed and borderless modes, a frame rate limit, safer saving with a backup, audio moved to XAudio 2.9 so it isn’t lost when the output device changes, the Complete Edition content unlocked, the developer console, and mod loading from loose files, plus fixes to the game’s scripts and maps, such as the Chapter 1 softlock on the Hatter’s elevator. 4.0.1 came out on October 21.",
+   "requirementsText": "Tu propia copia de Alice: Madness Returns para PC, de Steam o de la EA App. Además, Windows; si el juego no arranca con el parche, hay que actualizar el redistribuible de Visual C++ (x86).",
+   "requirementsTextEn": "Your own copy of Alice: Madness Returns for PC, from Steam or the EA app. Plus Windows; if the game doesn’t start with the patch, update the Visual C++ (x86) redistributable.",
+   "tags": [
+    "widescreen",
+    "60fps+",
+    "mods"
+   ],
+   "links": [],
+   "stars": 491,
+   "pushedAt": "2026-11-28T14:30:55Z",
+   "license": "GPL-2.0"
+  },
+  {
+   "sourceId": "mods/melty",
+   "name": "Melty",
+   "kind": "manager",
+   "platform": "pc",
+   "games": [],
+   "gameLabel": "Juegos de PC (Skyrim, Minecraft, Elden Ring y otros)",
+   "gameLabelEn": "PC games (Skyrim, Minecraft, Elden Ring, and others)",
+   "base": null,
+   "repo": null,
+   "repoUrl": null,
+   "homepage": "https://melty.gg/",
+   "developers": "Stella Montis",
+   "devStatus": "unknown",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Aplicación para Windows, gratuita según su web, que instala «mashups»: mods que unen dos juegos en uno, como SkyCraft (Skyrim y Minecraft) o Elden Craft (Minecraft y Elden Ring). Se instalan con un clic, funcionan sobre juegos que ya tienes y, al desinstalarlos, cada archivo vuelve a quedar como estaba. Los mashups no los crea el equipo de Melty: los hacen agentes de IA como Claude Code o Codex a partir de las instrucciones que publica la propia aplicación, y cada subida se analiza antes de publicarse. La presentó Stella Montis, una empresa respaldada por Y Combinator, el 4 de octubre de 2026. La descarga oficial está en melty.gg: en GitHub circulan repositorios con su nombre que no son suyos.",
+   "summaryEn": "A Windows app, free according to its website, that installs “mashups”: mods that join two games into one, such as SkyCraft (Skyrim and Minecraft) or Elden Craft (Minecraft and Elden Ring). They install with one click, run on games you already own, and uninstalling puts every file back the way it was. The mashups aren’t made by the Melty team: AI agents such as Claude Code or Codex build them from instructions the app itself publishes, and every upload is scanned before it goes live. Stella Montis, a Y Combinator–backed company, unveiled it on October 4, 2026. The official download is at melty.gg: repositories using its name that don’t belong to it are circulating on GitHub.",
+   "requirementsText": "Windows y tus propias copias de los juegos de cada mashup; si te falta alguno, Melty te lleva a su tienda.",
+   "requirementsTextEn": "Windows, plus your own copies of the games each mashup uses; if you’re missing one, Melty sends you to its store.",
+   "tags": [
+    "mashups"
+   ],
+   "links": [],
+   "stars": null,
+   "pushedAt": null,
+   "license": null
+  },
+  {
+   "sourceId": "mods/nwnx-ee",
+   "name": "NWNX:EE",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "neverwinter-nights-enhanced-edition"
+   ],
+   "gameLabel": "Neverwinter Nights: Enhanced Edition, su servidor dedicado (PC, 2018)",
+   "gameLabelEn": "Neverwinter Nights: Enhanced Edition, its dedicated server (PC, 2018)",
+   "base": null,
+   "repo": "nwnxee/unified",
+   "repoUrl": null,
+   "homepage": "https://nwnxee.github.io/unified",
+   "developers": "nwnxee",
+   "devStatus": "stable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "NWNX:EE (Neverwinter Nights Extender: Enhanced Edition): marco para ampliar el servidor dedicado de Neverwinter Nights: Enhanced Edition con funciones nuevas o para cambiar reglas que el juego trae fijas en el código, hecho por la comunidad. Es una biblioteca (NWNX_Core.so) que se carga en el servidor de Linux, nwserver-linux, con LD_PRELOAD y engancha sus funciones; sobre ella van unos 48 complementos, que se activan o se desactivan con variables de entorno. Entre ellos hay comandos nuevos para NWScript, el lenguaje de scripts del juego, que los módulos importan desde el NWScript.zip de cada versión; acceso a bases de datos como MySQL y a Redis, peticiones HTTP y webhooks; scripts del servidor en C# y otros lenguajes de .NET, o en Ruby; razas y subrazas nuevas, el nivel máximo subido de 40 a 60, cambios en dotes, armas y reglas de combate, y herramientas de perfilado y de detección de cuelgues. Solo funciona de forma nativa en Linux; en Windows se usa con Docker o con WSL. El README remite a las versiones de GitHub para descargar los binarios, pero ahora mismo no hay ninguna publicada: se compila con su script o con Docker, y hay imágenes de Docker ya compiladas (ghcr.io/nwnxee/unified) que parten de la imagen urothis/nwserver y traen el ejecutable del servidor. La versión actual sigue al build 8193.37.17 del juego, y el proyecto, que empezó en 2018, sigue recibiendo cambios: el último, del 19 de octubre.",
+   "summaryEn": "NWNX:EE (Neverwinter Nights Extender: Enhanced Edition): a community-made framework for extending Neverwinter Nights: Enhanced Edition’s dedicated server with new features or changing rules the game hardcodes. It’s a library (NWNX_Core.so) loaded into the Linux server, nwserver-linux, through LD_PRELOAD, which hooks its functions; on top of it sit some 48 plugins, each enabled or skipped through environment variables. They include new commands for NWScript, the game’s scripting language, which modules import from each build’s NWScript.zip; access to databases such as MySQL and to Redis, HTTP requests, and webhooks; server scripts in C# and other .NET languages, or in Ruby; new races and subraces, a level cap raised from 40 to 60, changes to feats, weapons, and combat rules, and profiling and hang-detection tools. It only runs natively on Linux; on Windows you use it through Docker or WSL. The README points to GitHub releases for prebuilt binaries, but none are published right now: you build it with its script or with Docker, and there are prebuilt Docker images (ghcr.io/nwnxee/unified) based on the urothis/nwserver image, which include the server executable. The current version tracks the game’s build 8193.37.17, and the project, which started in 2018, is still getting changes, the latest on October 19.",
+   "requirementsText": "El servidor dedicado de Neverwinter Nights: Enhanced Edition para Linux (nwserver-linux), del paquete de servidor dedicado que Beamdog publica en su web: NWNX:EE solo admite ese binario, aunque los de Steam y de Beamdog suelen ser idénticos (el README da su MD5). Los jugadores se conectan con su propia copia del juego. Además, Linux, o Windows con Docker o WSL.",
+   "requirementsTextEn": "Neverwinter Nights: Enhanced Edition’s Linux dedicated server (nwserver-linux), from the dedicated server package Beamdog publishes on its website: NWNX:EE only supports that binary, though the Steam and Beamdog ones are usually identical (the README gives its MD5). Players connect with their own copy of the game. Plus Linux, or Windows with Docker or WSL.",
+   "tags": [
+    "online",
+    "multiplayer",
+    "mods"
+   ],
+   "links": [],
+   "stars": 154,
+   "pushedAt": "2026-11-27T02:06:55Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/openphantom",
+   "name": "OpenPhantom",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "star-wars-episode-i-the-phantom-menace"
+   ],
+   "gameLabel": "Star Wars Episodio I: La amenaza fantasma (PC, 1999)",
+   "gameLabelEn": "Star Wars Episode I: The Phantom Menace (PC, 1999)",
+   "base": null,
+   "repo": "OpenPhantom/OpenPhantom",
+   "repoUrl": null,
+   "homepage": "https://swopenphantom.org",
+   "developers": "OpenPhantom",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "OpenPhantom: proyecto de arreglos y herramientas de modding para Star Wars Episodio I: La amenaza fantasma (1999) en PC. Tiene dos partes. La que funciona hoy son los parches heredados (legacy/), un cargador y una DLL por función que modifican en memoria el ejecutable de la versión comercial: campo de visión, resoluciones panorámicas y ultrapanorámicas, tasa de fotogramas sin límite, mirada con ratón, mandos, música y vídeo que vuelven a funcionar, calcomanías, cámara libre y modo foto, y un modo cooperativo en línea de hasta cuatro jugadores. Los acompaña un instalador para Windows que instala el juego desde tu propio disco y aplica las partes del parche que marques; no lleva datos del juego, el disco se lee en tu equipo, y todo lo que instala viene dentro de él, sin descargar nada. Incluye componentes de terceros (ffmpeg, VLC, OpenAL Soft, DSOAL, dxwrapper y x264) con su código fuente. La segunda parte, un motor nuevo de código abierto y un editor de mapas y contenido, aún no se ha empezado. La última versión del parche es la 1.0.1 y la del instalador, la 2.0.1, las dos del 5 de octubre de 2026; el repositorio se creó el 4 de agosto. Funciona en Windows 10 y 11 y en Linux y Steam Deck con Proton. Licencia MIT.",
+   "summaryEn": "OpenPhantom: a fix and modding-tools project for Star Wars Episode I: The Phantom Menace (1999) on PC. It has two parts. The one that works today is the legacy patches (legacy/), a loader and one DLL per feature that modify the retail executable in memory: field of view, widescreen and ultrawide resolutions, uncapped frame rate, mouse look, controllers, music and video that work again, decals, a free camera and photo mode, and online co-op for up to four players. They come with a Windows installer that installs the game from your own disc and applies the parts of the patch you tick; it carries no game data, the disc is read on your machine, and everything it installs is inside it, with nothing downloaded. It includes third-party components (ffmpeg, VLC, OpenAL Soft, DSOAL, dxwrapper, and x264) with their source code. The second part, a new open source engine and a map and content editor, hasn’t been started. The latest patch is 1.0.1 and the latest installer 2.0.1, both from October 5, 2026; the repository was created on August 4. It runs on Windows 10 and 11, and on Linux and Steam Deck through Proton. MIT license.",
+   "requirementsText": "Tu propia copia del juego en disco: el instalador lee el CD y no incluye datos del juego. Además, Windows 10 u 11, o Linux y Steam Deck con Proton.",
+   "requirementsTextEn": "Your own copy of the game on disc: the installer reads the CD and includes no game data. Plus Windows 10 or 11, or Linux and Steam Deck with Proton.",
+   "tags": [
+    "widescreen",
+    "60fps+",
+    "multiplayer",
+    "mods",
+    "reverse-engineering"
+   ],
+   "links": [
+    {
+     "label": "Guía de instalación",
+     "labelEn": "Installation guide",
+     "url": "https://github.com/OpenPhantom/OpenPhantom/wiki/Installation-Guide"
+    }
+   ],
+   "stars": 87,
+   "pushedAt": "2026-10-05T14:40:28Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/outrun-2006-tweaks",
+   "name": "OutRun2006Tweaks",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "outrun-2006-coast-2-coast"
+   ],
+   "gameLabel": "OutRun 2006: Coast 2 Coast (PC)",
+   "gameLabelEn": "OutRun 2006: Coast 2 Coast (PC)",
+   "base": null,
+   "repo": "emoose/OutRun2006Tweaks",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "emoose",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "DLL envoltorio que añade arreglos y mejoras a la versión de PC de OutRun 2006: Coast 2 Coast y la conecta con nuevos servidores para el juego en línea. Fija la lógica a 60 Hz e interpola a tasas de refresco más altas en lugar de acelerar el juego, recupera efectos de las versiones de consola y recreativa como el resplandor (bloom) y la sombra de los coches, escala la interfaz a cualquier relación de aspecto sin estirarla, permite cambiar las texturas por otras en alta resolución y corrige cierres y la corrupción de partidas guardadas. Ojo: las versiones publicadas son antiguas; las compilaciones al día salen de GitHub Actions.",
+   "summaryEn": "A wrapper DLL that adds fixes and tweaks to the PC version of OutRun 2006: Coast 2 Coast and points it to new multiplayer servers. It locks the game logic to 60 Hz and interpolates at higher frame rates instead of speeding the game up, brings back effects from the console and arcade versions such as bloom and the car base shadow, scales the UI to any aspect ratio without stretching, lets you replace textures with higher-resolution ones, and fixes crashes and save corruption. Note that the published releases are old; up-to-date builds come from GitHub Actions.",
+   "requirementsText": "Tu propia copia de OutRun 2006: Coast 2 Coast para PC.",
+   "requirementsTextEn": "Your own copy of OutRun 2006: Coast 2 Coast for PC.",
+   "tags": [
+    "widescreen",
+    "online"
+   ],
+   "links": [],
+   "stars": 620,
+   "pushedAt": "2026-10-09T07:42:50Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/party-time-with-winnie-the-pooh-pc-fix",
+   "name": "Party Time with Winnie the Pooh PC Fix",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "disneys-party-time-with-winnie-the-pooh"
+   ],
+   "gameLabel": "Disney's Party Time with Winnie the Pooh (PC, 2002)",
+   "gameLabelEn": "Disney's Party Time with Winnie the Pooh (PC, 2002)",
+   "base": null,
+   "repo": "kayliox/Party-Time-with-Winnie-the-Pooh-PC",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "kayliox",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Arreglo no oficial con instalador para jugar tu copia de Disney's Party Time with Winnie the Pooh en Windows 10 y 11. El instalador encuentra y comprueba tu CD o imagen de disco y copia el juego. Una DLL d3d8.dll junto al juego añade panorámico y ultrapanorámico (16:9, 21:9 y 32:9) con los tableros a pantalla completa y los menús en proporción, 120 fps sin cambiar la velocidad del juego (el original va a 30), supermuestreo 2x, filtrado anisotrópico y texto más nítido, un menú de ajustes dentro del juego con F1 y guardado automático, que el original no tenía. Admite texturas HD, pero el paquete no viene incluido: lo generas tú a partir de tu copia. Declara que se hizo con ayuda de IA.",
+   "summaryEn": "An unofficial fix with an installer for playing your copy of Disney’s Party Time with Winnie the Pooh on Windows 10 and 11. The installer finds and checks your CD or disc image and copies the game. A d3d8.dll next to the game adds widescreen and ultrawide (16:9, 21:9, and 32:9) with the boards filling the screen and the menus in proportion, 120 fps with the game speed unchanged (the original runs at 30), 2x supersampling, anisotropic filtering and crisper text, an in-game settings menu on F1, and autosave, which the original lacked. It supports HD textures, but the pack isn’t included: you make it yourself from your copy. It states it was made with the help of AI.",
+   "requirementsText": "Tu propio CD de Disney's Party Time with Winnie the Pooh para PC, la edición inglesa del Reino Unido (o una imagen .iso o .bin de él); otras ediciones no están probadas. Además, Windows 10 u 11 y unos 600 MB libres.",
+   "requirementsTextEn": "Your own CD of Disney’s Party Time with Winnie the Pooh for PC, the UK English edition (or an .iso or .bin image of it); other editions are untested. Plus Windows 10 or 11 and about 600 MB of free space.",
+   "tags": [
+    "widescreen",
+    "60fps+",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 0,
+   "pushedAt": "2026-10-19T15:21:04Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/perfect-dark-dabs-mod",
+   "name": "Dab's Mod (Perfect Dark)",
+   "kind": "mod",
+   "platform": "n64",
+   "games": [
+    "perfect-dark"
+   ],
+   "gameLabel": "Perfect Dark",
+   "gameLabelEn": "Perfect Dark",
+   "base": "ports/perfect-dark",
+   "repo": "DabDavis/perfect-dark-dabs-mod",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "DabDavis",
+   "devStatus": "unknown",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Fork del port para PC de Perfect Dark que añade movimientos que el juego de N64 nunca tuvo: salto, voltereta de combate, combos cuerpo a cuerpo y cámara en tercera persona. Sube el límite de simulantes del Combat Simulator de 8 a 80, deja los cuerpos donde caen y añade una cámara libre de espectador, una tecla para capturas de pantalla y una grabadora de vídeo. Todo vive en el ejecutable: no incluye niveles ni recursos, y admite otros mods. Para Windows, Linux y macOS. 77 de sus últimos 100 commits llevan a Claude como coautor.",
+   "summaryEn": "A fork of the Perfect Dark PC port that adds movement the N64 game never had: jumping, a combat roll, melee combos, and a third-person camera. It raises the Combat Simulator’s simulant cap from 8 to 80, keeps bodies where they fall, and adds a free-flying spectator camera, a screenshot key, and a video recorder. Everything lives in the executable: no levels or assets are bundled, and other mods drop in. For Windows, Linux, and macOS. 77 of its last 100 commits list Claude as a co-author.",
+   "requirementsText": "Tu propia ROM de Perfect Dark, versión estadounidense Rev 1 («ntsc-final», US V1.1), con el nombre pd.ntsc-final.z64. Las ROM europeas y japonesas no funcionan con este fork.",
+   "requirementsTextEn": "Your own Perfect Dark ROM, US Rev 1 (“ntsc-final,” US V1.1), named pd.ntsc-final.z64. PAL and Japanese ROMs don’t work with this fork.",
+   "tags": [
+    "fork",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 238,
+   "pushedAt": "2026-10-21T01:00:14Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/phobos",
+   "name": "Phobos",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "command-and-conquer-yuris-revenge"
+   ],
+   "gameLabel": "Command & Conquer: Yuri's Revenge, la expansión de Red Alert 2 (PC, 2001)",
+   "gameLabelEn": "Command & Conquer: Yuri’s Revenge, the Red Alert 2 expansion (PC, 2001)",
+   "base": null,
+   "repo": "Phobos-developers/Phobos",
+   "repoUrl": null,
+   "homepage": "https://phobos.readthedocs.io/",
+   "developers": "Kerbiter, Starkku, …",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Phobos: extensión del motor de Command & Conquer: Yuri's Revenge hecha por la comunidad, con funciones nuevas y arreglos pensados para quien hace mods. Es una DLL (Phobos.dll) que SyringeEx, una versión ampliada y de código abierto de Syringe, inyecta en el ejecutable del juego, gamemd.exe: su código se engancha en direcciones concretas del binario, localizadas al desensamblarlo. Está hecha para acompañar a Ares, la otra gran extensión del motor, sin crear incompatibilidades, pero no la necesita para funcionar, y es compatible con el spawner de CnCNet 5. Por sí sola apenas cambia nada salvo algunos arreglos: sus funciones se activan desde los INI de cada mod y están documentadas en su web, también en chino. Entre ellas hay trayectorias de proyectil nuevas, escudos, multiplicadores de daño, cola de producción de edificios, nuevas órdenes para los aviones, bombas con paracaídas y decenas de fallos del juego original corregidos. Nació en 2020 y su primera versión estable salió en febrero de 2021. La última estable es la 0.4.0.2 (28 de enero), y la última prelanzamiento, la 0.5-alpha2 (10 de octubre), ya trae el Syringe.exe de SyringeEx. El README avisa de que el proyecto no está lo bastante mantenido y busca responsables, aunque en las últimas seis semanas ha recibido un centenar de commits. Su guía de contribución anima a usar agentes de IA (GitHub Copilot, Cursor y similares) para escribir hooks, revisar código y documentar, y el repositorio incluye instrucciones para ellos; ninguno de sus últimos 100 commits lleva a una IA como coautor.",
+   "summaryEn": "Phobos: a community-made engine extension for Command & Conquer: Yuri’s Revenge, with new features and fixes aimed at mod makers. It’s a DLL (Phobos.dll) that SyringeEx, an extended, open-source version of Syringe, injects into the game’s executable, gamemd.exe: its code hooks into specific addresses in the binary, found by disassembling it. It’s designed to accompany Ares, the other major engine extension, without introducing incompatibilities, but doesn’t need it to work, and it’s compatible with the CnCNet 5 spawner. On its own it changes almost nothing beyond a few fixes: its features are enabled from each mod’s INI files and documented on its website, in Chinese too. They include new projectile trajectories, shields, damage multipliers, a building production queue, new orders for aircraft, parabombs, and dozens of fixes for bugs in the original game. It started in 2020, and its first stable release came out in February 2021. The latest stable release is 0.4.0.2 (January 28), and the latest pre-release, 0.5-alpha2 (October 10), bundles SyringeEx’s Syringe.exe. The README warns that the project isn’t maintained actively enough and is looking for maintainers, though it has received about a hundred commits in the last six weeks. Its contributing guide encourages using AI coding agents (GitHub Copilot, Cursor, and similar tools) to write hooks, review code, and write documentation, and the repository includes instructions for them; none of its last 100 commits lists an AI as a co-author.",
+   "requirementsText": "Tu propia copia de Command & Conquer: Red Alert 2 con la expansión Yuri's Revenge para PC. Phobos.dll, Phobos.pdb y el Syringe.exe de SyringeEx (0.1.0.2 o posterior) van en la carpeta de gamemd.exe, y el juego se arranca a través de Syringe.exe o del RunAres.bat de Ares. Se recomienda instalar también Ares para tener todas las funciones. Las partidas guardadas no sirven de una versión de Phobos a otra. Además, Windows.",
+   "requirementsTextEn": "Your own copy of Command & Conquer: Red Alert 2 with the Yuri’s Revenge expansion for PC. Phobos.dll, Phobos.pdb, and SyringeEx’s Syringe.exe (0.1.0.2 or later) go in the folder with gamemd.exe, and the game is launched through Syringe.exe or Ares’s RunAres.bat. Installing Ares too is recommended for the full feature set. Saves don’t carry over between Phobos versions. Plus Windows.",
+   "tags": [
+    "mods",
+    "reverse-engineering",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 511,
+   "pushedAt": "2026-11-30T09:46:04Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/potato-voxel",
+   "name": "PotatoVoxel",
+   "kind": "mod",
+   "platform": "gb",
+   "games": [
+    "pokemon-red-version",
+    "pokemon-blue-version",
+    "pokemon-yellow-version-special-pikachu-edition"
+   ],
+   "gameLabel": "Pokémon de primera generación (Gen1Recomp)",
+   "gameLabelEn": "First-generation Pokémon (Gen1Recomp)",
+   "base": "ports/pokemon-gen1",
+   "repo": "Nexhas28/potato_voxel",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "Nexhas28",
+   "devStatus": "unknown",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Mod para Gen1Recomp que convierte el mundo de los Pokémon de primera generación en un diorama 3D de vóxeles, con relieve, personajes planos que siempre miran a la cámara y sombras, sin dejar de funcionar en consolas portátiles, móviles y equipos poco potentes. Tiene niveles de calidad de HIGH a POTATO y una caché del terreno que evita reconstruir cada mapa en cada visita. Se instala desde el menú de mods de Gen1Recomp, importando el .zip de la versión que corresponda. 2 de sus últimos 100 commits llevan a Copilot como coautor.",
+   "summaryEn": "A Gen1Recomp mod that turns the first-generation Pokémon overworld into a 3D voxel diorama, with terrain depth, billboard characters, and shadows, while staying playable on handhelds, phones, and lower-powered computers. It has quality presets from HIGH to POTATO and a persistent terrain cache, so maps don’t have to be rebuilt on every visit. You install it from Gen1Recomp’s mod menu by importing the .zip for your version. 2 of its last 100 commits list Copilot as a co-author.",
+   "requirementsText": "Gen1Recomp, con la ROM de tu propio juego.",
+   "requirementsTextEn": "Gen1Recomp, with your own game ROM.",
+   "tags": [
+    "voxel",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 93,
+   "pushedAt": "2026-08-26T15:25:49Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/rehitman",
+   "name": "ReHitman",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "hitman-blood-money"
+   ],
+   "gameLabel": "Hitman: Blood Money (PC, 2006)",
+   "gameLabelEn": "Hitman: Blood Money (PC, 2006)",
+   "base": null,
+   "repo": "ReGlacier/ReHitman",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "ReGlacier",
+   "devStatus": "experimental",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "ReHitman: proyecto de ingeniería inversa del ejecutable de Hitman: Blood Money, hecho para su última compilación (la que lleva en el ejecutable la cadena blood-build3-20060616-26123). No es un port ni una decompilación que genere un ejecutable propio: se instala copiando NVCPL.dll y ReHitman.dll a la carpeta del juego y se arranca HitmanBloodMoney.exe, y la DLL se engancha al motor Glacier del juego. Su objetivo final es crear un modo multijugador parecido al de Mafia 2, y sus metas incluyen un SDK abierto para el motor Glacier 1 (hecho), una interfaz ImGui sobre el envoltorio del renderizador de Glacier (hecha), el estudio de la entrada (hecho), de la API de dibujo, de la interfaz y del formato de escenas, y un conjunto de herramientas para el juego. El repositorio recoge los resultados como cabeceras de C++ del motor y del juego, con herramientas como paneles de actores en pantalla. Hay una versión de prueba, la 1.1.0 (7 de junio de 2026), y versiones anteriores de 2020 y 2021; el último commit es de octubre. No indica licencia.",
+   "summaryEn": "ReHitman: a reverse-engineering project for the Hitman: Blood Money executable, made for its last build (the one carrying the string blood-build3-20060616-26123 in the executable). It isn’t a port or a decompilation that produces an executable of its own: you install it by copying NVCPL.dll and ReHitman.dll into the game folder and launching HitmanBloodMoney.exe, and the DLL hooks into the game’s Glacier engine. Its final goal is to build a multiplayer mode similar to Mafia 2’s, and its goals include an open SDK for the Glacier 1 engine (done), an ImGui interface over Glacier’s renderer wrapper (done), reversing the input (done), the rendering API, the GUI, and the scene format, and a toolset for the game. The repository collects the results as C++ headers of the engine and game, with tools such as on-screen actor panels. There is one pre-release, 1.1.0 (June 7, 2026), and earlier releases from 2020 and 2021; the last commit is from October. It states no license.",
+   "requirementsText": "Tu propia copia de Hitman: Blood Money para PC en su última versión (la compilación 20060616-26123). NVCPL.dll y ReHitman.dll van en la carpeta del juego. Además, Windows.",
+   "requirementsTextEn": "Your own copy of Hitman: Blood Money for PC in its latest version (build 20060616-26123). NVCPL.dll and ReHitman.dll go in the game folder. Plus Windows.",
+   "tags": [
+    "reverse-engineering",
+    "mods"
+   ],
+   "links": [],
+   "stars": 75,
+   "pushedAt": "2026-10-06T15:24:08Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/romanovs-vengeance",
+   "name": "Romanov's Vengeance (Red Alert 2)",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "command-and-conquer-red-alert-2",
+    "command-and-conquer-yuris-revenge"
+   ],
+   "gameLabel": "Command & Conquer: Red Alert 2 y Yuri's Revenge (OpenRA)",
+   "gameLabelEn": "Command & Conquer: Red Alert 2 and Yuri’s Revenge (OpenRA)",
+   "base": "ports/openra",
+   "repo": "MustaphaTR/Romanovs-Vengeance",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "Mustafa Alperen Seki",
+   "devStatus": "beta",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Mod de terceros para OpenRA, basado en su mod de Red Alert 2, que busca un Red Alert 2 con el multijugador equilibrado, las mejoras propias de OpenRA y otras tomadas de juegos de Command & Conquer más recientes. Se instala como cualquier mod hecho con el OpenRAModSDK, y sus versiones ya traen el motor: instaladores y versiones portátiles para Windows de 32 y 64 bits, una AppImage para Linux y un DMG para macOS. En el primer arranque copia los archivos base y la música de Red Alert 2 y de Yuri's Revenge de tu copia del juego. Incluye arte nuevo de unidades, edificios, iconos y animaciones hecho por la comunidad, con cada autor acreditado, y conjuntos de terreno ampliados. Su autor avisa de que sigue en desarrollo: incluso las versiones de prueba tienen fallos, faltan algunas funciones del juego original, parte del arte es provisional y apenas ha empezado la campaña propia que planea. La última versión es la playtest-20241215 (15 de diciembre de 2024), y el último commit es de julio de 2025.",
+   "summaryEn": "A third-party OpenRA mod, based on OpenRA’s Red Alert 2 mod, that aims for a Red Alert 2 with balanced multiplayer, OpenRA’s own improvements, and others taken from more recent Command & Conquer games. It installs like any other mod made with the OpenRAModSDK, and its releases bundle the engine: installers and portable builds for 32- and 64-bit Windows, a Linux AppImage, and a macOS DMG. On first launch it copies Red Alert 2’s and Yuri’s Revenge’s base files and music from your copy of the game. It includes new community-made artwork for units, buildings, icons, and animations, with each author credited, and expanded terrain sets. Its author warns that it’s still in development: even the playtest builds have bugs, a few features of the original game are missing, some artwork is a placeholder, and the planned custom campaign has barely been started. The latest release is playtest-20241215 (December 15, 2024), and the last commit is from July 2025.",
+   "requirementsText": "Tu propia copia de Command & Conquer: Red Alert 2 y de Yuri's Revenge: los archivos de Red Alert 2 se pueden copiar de un disco en inglés (Aliados o Soviéticos), y los de los dos juegos, de una instalación de The First Decade, de Origin o de Steam. La música es opcional. Además, Windows, Linux o macOS.",
+   "requirementsTextEn": "Your own copy of Command & Conquer: Red Alert 2 and Yuri’s Revenge: Red Alert 2’s files can be copied from an English disc (Allied or Soviet), and both games’ files from a The First Decade, Origin, or Steam install. The music is optional. Plus Windows, Linux, or macOS.",
+   "tags": [
+    "multiplayer",
+    "online"
+   ],
+   "links": [],
+   "stars": 349,
+   "pushedAt": "2025-07-26T17:44:53Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/rotk-fix",
+   "name": "ROTK Fix",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "the-lord-of-the-rings-the-return-of-the-king"
+   ],
+   "gameLabel": "The Lord of the Rings: The Return of the King (PC, 2003)",
+   "gameLabelEn": "The Lord of the Rings: The Return of the King (PC, 2003)",
+   "base": null,
+   "repo": "Shagg88/Athelas",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "Shagg88",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Arreglo para la versión de PC de The Return of the King que viene dentro de Athelas, el launcher que también trae los ports de las versiones de Xbox de The Two Towers y The Return of the King. Unas DLL d3d8.dll y dinput8.dll junto al juego pasan los gráficos por DXVK (Vulkan) y el sonido 3D por DSOAL y OpenAL Soft, que recupera su reverberación EAX. Añade panorámico y ultrapanorámico sin estirar la interfaz, cualquier resolución, de 60 a 240 fps a la velocidad normal del juego, antialiasing, filtrado y nitidez, mandos de Xbox, PlayStation y Switch con botones reasignables, cooperativo para dos en el mismo PC o en línea por streaming, escenas a pantalla completa, paquetes de texturas, logros y opciones de juego como los trucos del propio juego, todo desactivado por defecto. No toca la protección anticopia del juego. Su autor declara que lo hizo con ayuda de Claude.",
+   "summaryEn": "A fix for the PC version of The Return of the King that comes inside Athelas, the launcher that also carries the ports of the Xbox versions of The Two Towers and The Return of the King. A d3d8.dll and a dinput8.dll next to the game route its graphics through DXVK (Vulkan) and its 3D sound through DSOAL and OpenAL Soft, which brings back its EAX reverb. It adds widescreen and ultrawide without stretching the HUD, any resolution, 60 to 240 fps at normal game speed, anti-aliasing, filtering and sharpening, Xbox, PlayStation, and Switch controllers with remappable buttons, two-player co-op on one PC or online by streaming, full-screen cutscenes, texture packs, achievements, and gameplay options such as the game’s own cheat codes, all off by default. It doesn’t touch the game’s copy protection. Its author states it was made with the help of Claude.",
+   "requirementsText": "Tu propia copia estadounidense de The Return of the King para PC, instalada. Además, Windows 10 u 11 de 64 bits, o Linux y Steam Deck con Proton; se recomienda un controlador con Vulkan 1.3.",
+   "requirementsTextEn": "Your own US copy of The Return of the King for PC, installed. Plus 64-bit Windows 10 or 11, or Linux and Steam Deck through Proton; a Vulkan 1.3 driver is recommended.",
+   "tags": [
+    "widescreen",
+    "60fps+",
+    "multiplayer",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 230,
+   "pushedAt": "2026-11-30T03:52:34Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/sc2kfix",
+   "name": "sc2kfix",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "simcity-2000-special-edition"
+   ],
+   "gameLabel": "SimCity 2000 Special Edition para Windows 95 (PC, 1996)",
+   "gameLabelEn": "SimCity 2000 Special Edition for Windows 95 (PC, 1996)",
+   "base": null,
+   "repo": "sc2kfix/sc2kfix",
+   "repoUrl": null,
+   "homepage": "https://sc2kfix.net/",
+   "developers": "araxestroy, af-az, …",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "sc2kfix: complemento para SimCity 2000 Special Edition para Windows 95 que lo hace funcionar bien en Windows 7 a 11 y en Wine o Proton, corrige fallos del juego original, añade mejoras de comodidad, recupera contenido perdido y activa, si quieres, funciones de juego nuevas. Es una sola DLL, winmm.dll, que se copia junto a simcity.exe con las bibliotecas que la acompañan. También es un proyecto de ingeniería inversa del motor: muchas funciones internas del juego están reimplementadas, y lo que se averigua se documenta en una wiki con licencia CC BY-SA. Arregla las animaciones por ciclo de paleta, que se quedaban congeladas en pantallas de color verdadero, cierres y corrupción en los diálogos de cargar y guardar, el crecimiento de las bases militares, las conexiones de tren y autopista con las ciudades vecinas al cargar una partida, la calificación crediticia de los bonos y el SCURK en Windows 11 24H2; recupera la introducción, las entrevistas de WillTV y música que nunca entraba en la lista aleatoria, y sustituye al instalador original, que ya no funciona. Añade un diálogo de ajustes, crecimiento de la ciudad en tiempo real con efectos de estación y de clima, modo oscuro para la vista subterránea, un diálogo de ciudad nueva con más variedad de terreno, colores de terreno inspirados en SimCity 3000 y vista previa del mapa, el indicador de estado flotante de las versiones de Mac y DOS, sonido rehecho con SDL3 (MIDI con FluidSynth, MP3 y volumen de música y efectos), sonidos de construcción de mejor calidad sacados de otras versiones del juego, copias de respaldo al guardar, atajos configurables, trucos de otras versiones, una consola de desarrollador con Lua, scripts en Lua y mods en DLL. Todo lo que no es del original se puede desactivar por separado. La última versión es la Release 11b (28 de agosto). El proyecto, parte de la OpenCity Foundation, declara que no usa IA generativa y que rechaza las contribuciones hechas con ella.",
+   "summaryEn": "sc2kfix: a plugin for SimCity 2000 Special Edition for Windows 95 that makes it run properly on Windows 7 to 11 and under Wine or Proton, fixes bugs in the original game, adds quality-of-life features, restores missing content, and optionally enables new gameplay features. It’s a single DLL, winmm.dll, copied next to simcity.exe along with the libraries that ship with it. It’s also a reverse engineering project for the engine: many of the game’s internal functions are reimplemented, and the findings are documented in a wiki under CC BY-SA. It fixes palette-cycling animations, which froze on truecolor displays, crashes and corruption in the load and save dialogs, military base growth, rail and highway connections to neighboring cities after loading a save, bond credit ratings, and SCURK on Windows 11 24H2; it restores the intro, the WillTV interviews, and music that never made it into the random playlist, and replaces the original installer, which no longer works. It adds a settings dialog, real-time city growth with seasonal and weather effects, a dark mode for the underground view, a New City dialog with more varied terrain, SimCity 3000-inspired terrain colors, and a map preview, the floating status widget from the Mac and DOS versions, sound rebuilt on SDL3 (MIDI through FluidSynth, MP3, and music and effects volume), higher-quality construction sounds taken from other versions of the game, backups when saving, configurable hotkeys, cheats from other versions, a developer console with Lua, Lua scripts, and DLL mods. Everything that isn’t from the original can be turned off individually. The latest release is Release 11b (August 28). The project, part of the OpenCity Foundation, states that it uses no generative AI and rejects contributions made with it.",
+   "requirementsText": "Tu propia copia de SimCity 2000 Special Edition para Windows 95 (1996): la carpeta SC2K de la carpeta WIN95 del CD, copiada a un sitio con permiso de escritura; para la introducción y WillTV, los vídeos .SMK de la carpeta DATA del CD en una carpeta MOVIES. La edición CD Collection de 1995 está obsoleta y ya no recibe novedades. Además, Windows 7 a 11, o Linux con Wine o Proton, con winmm en orden «native, then builtin».",
+   "requirementsTextEn": "Your own copy of SimCity 2000 Special Edition for Windows 95 (1996): the SC2K folder from the CD’s WIN95 folder, copied somewhere writable; for the intro and WillTV, the .SMK videos from the CD’s DATA folder in a MOVIES folder. The 1995 CD Collection release is deprecated and no longer gets updates. Plus Windows 7 to 11, or Linux with Wine or Proton, with winmm set to “native, then builtin”.",
+   "tags": [
+    "mods",
+    "reverse-engineering",
+    "human-driven"
+   ],
+   "links": [],
+   "stars": 234,
+   "pushedAt": "2026-11-15T04:45:47Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/shattered-paradise",
+   "name": "Shattered Paradise",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "command-and-conquer-tiberian-sun",
+    "command-and-conquer-tiberian-sun-firestorm"
+   ],
+   "gameLabel": "Command & Conquer: Tiberian Sun y su expansión Firestorm (PC), a través de OpenRA",
+   "gameLabelEn": "Command & Conquer: Tiberian Sun and its Firestorm expansion (PC), through OpenRA",
+   "base": null,
+   "repo": "ABrandau/Shattered-Paradise-SDK",
+   "repoUrl": null,
+   "homepage": "http://www.moddb.com/mods/shattered-paradise",
+   "developers": "ABrandau",
+   "devStatus": "beta",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Shattered Paradise: mod de OpenRA ambientado en el universo de Tiberian Sun, con las facciones GDI, Nod, Mutantes, Cabal y Scrin, mapas de campaña y unidades, estructuras y mejoras propias. Este repositorio es su ModSDK y su kit de instalación: se puede compilar con make (Linux y macOS) o make.cmd (Windows), con las mismas dependencias que OpenRA. Las descargas de la página de versiones, de entre 200 y 290 MB, son versiones de prueba («playtest») para Windows (instalador y portátil, x86 y x64), Linux (AppImage) y macOS (dmg); la última es del 31 de diciembre de 2024 y el último commit del repositorio, de septiembre de 2025. Las descargas traen el motor de OpenRA con el mod y los recursos propios de Shattered Paradise, que publica con licencia CC BY-NC; los archivos de Tiberian Sun los toma de un instalador de contenido aparte. El código del motor y del SDK es GPLv3.",
+   "summaryEn": "Shattered Paradise: an OpenRA mod set in the Tiberian Sun universe, with the GDI, Nod, Mutant, Cabal, and Scrin factions, campaign maps, and units, structures, and upgrades of its own. This repository is its ModSDK and installation kit: it can be built with make (Linux and macOS) or make.cmd (Windows), with the same dependencies as OpenRA. The downloads on the releases page, between 200 and 290 MB, are playtest builds for Windows (installer and portable, x86 and x64), Linux (AppImage), and macOS (dmg); the latest is from December 31, 2024 and the repository’s last commit from September 2025. The downloads bring the OpenRA engine with the mod and Shattered Paradise’s own assets, which it publishes under CC BY-NC; the Tiberian Sun files come from a separate content installer. The engine and SDK code is GPLv3.",
+   "requirementsText": "Los archivos de Tiberian Sun y de la expansión Firestorm (cache.mix, conquer.mix, la carpeta firestorm, etc.), que el instalador de contenido del mod toma de una copia instalada (First Decade, Steam u Origin) o descarga; la música sale solo de una copia. Además, Windows, Linux o macOS.",
+   "requirementsTextEn": "The files from Tiberian Sun and its Firestorm expansion (cache.mix, conquer.mix, the firestorm folder, and so on), which the mod’s content installer takes from an installed copy (First Decade, Steam, or Origin) or downloads; the music comes only from a copy. Plus Windows, Linux, or macOS.",
+   "tags": [
+    "mods",
+    "multiplayer"
+   ],
+   "links": [],
+   "stars": 85,
+   "pushedAt": "2025-09-27T08:16:26Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/spiderman2k1fix",
+   "name": "SpiderMan2k1Fix",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "spider-man"
+   ],
+   "gameLabel": "Spider-Man (Activision, 2001, PC)",
+   "gameLabelEn": "Spider-Man (Activision, 2001, PC)",
+   "base": null,
+   "repo": "legluondunet/SpiderMan2k1Fix",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "legluondunet",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Parche no oficial para la versión de PC de Spider-Man (Activision, 2001) que mejora la compatibilidad con Windows modernos y con Linux mediante Wine. Se instala copiando winmm.dll y SpiderMan2k1Fix.dll junto a SpideyPC.exe y no modifica el ejecutable: el código se aplica en memoria. Salta la comprobación del CD, ofrece pantalla completa sin bordes con 3D panorámico automático y campo de visión ajustado, corrige las proporciones de menús, vídeos y HUD, limita los cuadros (30 por defecto), pausa el juego al perder el foco, detecta la distribución del teclado, guarda los ajustes en un archivo INI y hace capturas PNG con F9. También corrige cierres al cambiar de ventana, un cierre al salir y el chasquido de algunos sonidos WAV que el juego leía truncados. Solo admite un SpideyPC.exe concreto, identificado por su SHA-256. La 1.1.0 (27 de octubre) sigue a la 1.0.0 del 25 de octubre. Su autor dice que lo desarrolló con ayuda de ChatGPT.",
+   "summaryEn": "An unofficial patch for the PC version of Spider-Man (Activision, 2001) that improves compatibility with modern Windows and with Linux through Wine. It is installed by copying winmm.dll and SpiderMan2k1Fix.dll next to SpideyPC.exe and doesn’t modify the executable: the code is applied in memory. It bypasses the CD check, offers borderless fullscreen with automatic widescreen 3D and an adjusted field of view, corrects the proportions of menus, videos, and HUD, caps the frame rate (30 by default), pauses the game when it loses focus, detects the keyboard layout, keeps its settings in an INI file, and takes PNG screenshots with F9. It also fixes crashes when switching windows, a crash on exit, and the crackling of some WAV sounds that the game read truncated. It only supports one specific SpideyPC.exe, identified by its SHA-256. Version 1.1.0 (October 27) follows 1.0.0 from October 25. Its author says it was developed with the help of ChatGPT.",
+   "requirementsText": "Tu propia copia de la versión de PC de Spider-Man (2001) con el SpideyPC.exe de SHA-256 0a11a49f3f63d4bb15650f322d654553fc47234b01885b852a058ff074689dea; otras versiones o copias modificadas no se admiten. Además, Windows (probado en Windows 11) o Linux con Wine (WINEDLLOVERRIDES=\"winmm=n,b\").",
+   "requirementsTextEn": "Your own copy of the PC version of Spider-Man (2001) with the SpideyPC.exe whose SHA-256 is 0a11a49f3f63d4bb15650f322d654553fc47234b01885b852a058ff074689dea; other versions or modified copies are not supported. Plus Windows (tested on Windows 11) or Linux with Wine (WINEDLLOVERRIDES=\"winmm=n,b\").",
+   "tags": [
+    "x86",
+    "widescreen",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 19,
+   "pushedAt": "2026-11-27T13:59:17Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/star-rod",
+   "name": "Star Rod",
+   "kind": "editor",
+   "platform": "n64",
+   "games": [
+    "paper-mario"
+   ],
+   "gameLabel": "Paper Mario (N64, 2000)",
+   "gameLabelEn": "Paper Mario (N64, 2000)",
+   "base": null,
+   "repo": "z64a/star-rod",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "z64a",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Star Rod: conjunto de herramientas para editar los recursos de la decompilación de Paper Mario (2000), escrito en Java para Windows, Linux y macOS. Los archivos publicados traen un entorno de ejecución de Java propio de cada plataforma, así que no hay que instalar Java. Entre sus herramientas hay un editor de mapas, que desde la 0.10.0 (26 de marzo de 2025) importa formatos como fbx y gltf, un editor de sprites y un editor del mapa del mundo, ambos con deshacer y rehacer. La última versión, la 0.10.2 (21 de julio de 2025), arregla que los comandos «Set Raster» del editor de sprites se borraran al duplicarlos y el manejo de texturas de la pila de recursos. La guía para empezar a hacer mods de Paper Mario está en docs.starhaven.dev. Licencia MIT.",
+   "summaryEn": "Star Rod: a suite of tools for editing assets from the Paper Mario (2000) decompilation, written in Java for Windows, Linux, and macOS. The release archives bundle a platform-specific Java runtime, so you don’t need to install Java. Its tools include a map editor, which since 0.10.0 (March 26, 2025) imports formats such as fbx and gltf, a sprite editor, and a world map editor, both with undo and redo. The latest version, 0.10.2 (July 21, 2025), fixes Set Raster commands clearing when duplicated in the sprite editor and asset stack texture handling. The guide to getting started with Paper Mario modding is at docs.starhaven.dev. MIT license.",
+   "requirementsText": "La decompilación de Paper Mario (pmret/papermario), que se construye con tu propia ROM del juego (N64); la guía de instalación está en docs.starhaven.dev. Además, Windows, Linux o macOS; Java viene incluido.",
+   "requirementsTextEn": "The Paper Mario decompilation (pmret/papermario), which builds from your own copy of the game’s ROM (N64); the setup guide is at docs.starhaven.dev. Plus Windows, Linux, or macOS; Java is bundled.",
+   "tags": [
+    "java"
+   ],
+   "links": [
+    {
+     "label": "Descargas",
+     "labelEn": "Downloads",
+     "url": "https://github.com/z64a/star-rod/releases/latest"
+    },
+    {
+     "label": "Guía de modding de Paper Mario",
+     "labelEn": "Paper Mario modding guide",
+     "url": "https://docs.starhaven.dev/tools/decomp/setup.html"
+    }
+   ],
+   "stars": 28,
+   "pushedAt": "2026-10-19T02:17:08Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/tekken-3-expanded",
+   "name": "Tekken 3 Expanded",
+   "kind": "mod",
+   "platform": "ps1",
+   "games": [
+    "tekken-3"
+   ],
+   "gameLabel": "Tekken 3",
+   "gameLabelEn": "Tekken 3",
+   "base": "recomps/tekken-3-fishb0nes98",
+   "repo": "omarma/tekken3-expanded",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "omarma",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Añade a Tekken 3 los 18 personajes que Tekken Tag Tournament sumó a la plantilla, jugables en todos los modos y como rivales de la CPU, sobre Tekken3Recompiled, la recompilación de FishB0nes98. La pantalla de selección tiene una página «Tag» (L2 / R2), cada luchador puede usar sus movimientos de Tekken 3 o de Tag Tournament, hay 88 combos de práctica, jefes propios de Tekken Force para cada invitado, Devil, Angel y Unknown como subjefes ocultos y el Embu de Tag Tournament; con tus ROM de arcade se importan además los escenarios y la música de ambos juegos. Todo está desbloqueado desde el principio. Hay compilación nativa para Windows, macOS y Linux (experimental) y un APK de Android que se construye en tu equipo. La 1.4.1 (29 de octubre) es la última versión. Según su README, no incluye archivos del juego: el instalador lo construye todo a partir de los tuyos.",
+   "summaryEn": "Adds to Tekken 3 the 18 characters Tekken Tag Tournament added to the roster, playable in every mode and fought by the CPU, on top of Tekken3Recompiled, FishB0nes98’s recompilation. The select screen has a “Tag” page (L2 / R2), each fighter can use their Tekken 3 or Tag Tournament moveset, there are 88 practice combos, Tekken Force bosses of their own for every guest, Devil, Angel, and Unknown as hidden sub-bosses, and Tag Tournament’s Embu; with your arcade ROMs the stages and music of both games are imported as well. Everything is unlocked from the start. There is a native build for Windows, macOS, and Linux (experimental) and an Android APK built on your computer. Version 1.4.1 (October 29) is the latest. According to its README it includes no game files: the setup builds everything from yours.",
+   "requirementsText": "Tu propia imagen del disco de Tekken 3 de PlayStation (pista 1 .bin de 632.532.768 bytes, SHA-1 68f32a8657376cb4d4504c160fd5e8ae4a4f18d6) y la ROM de arcade tektagt.zip de Tekken Tag Tournament (conjunto de MAME sin fusionar; admite las versiones World, EE. UU. y Japón indicadas en el README). Opcionales: tekken3.zip de arcade (TET2 VER.E1) y el disco de Tekken Tag Tournament de PS2 (EE. UU.). Windows 10 u 11 con Python 3.13 (de 3.10 a 3.15), macOS en Intel o Apple Silicon, o Linux (experimental); el instalador descarga su propio compilador.",
+   "requirementsTextEn": "Your own Tekken 3 PlayStation disc image (track 1 .bin of 632,532,768 bytes, SHA-1 68f32a8657376cb4d4504c160fd5e8ae4a4f18d6) and the Tekken Tag Tournament arcade ROM tektagt.zip (a non-merged MAME set; the World, US, and Japan versions listed in the README work). Optional: the arcade tekken3.zip (TET2 VER.E1) and the Tekken Tag Tournament PS2 disc (USA). Windows 10 or 11 with Python 3.13 (3.10 to 3.15), macOS on Intel or Apple Silicon, or Linux (experimental); the setup downloads its own compiler.",
+   "tags": [
+    "mods",
+    "fighting",
+    "build-android"
+   ],
+   "links": [],
+   "stars": 171,
+   "pushedAt": "2026-11-19T11:33:11Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/templeplus",
+   "name": "TemplePlus",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "the-temple-of-elemental-evil"
+   ],
+   "gameLabel": "The Temple of Elemental Evil (PC, 2003)",
+   "gameLabelEn": "The Temple of Elemental Evil (PC, 2003)",
+   "base": null,
+   "repo": "GrognardsFromHell/TemplePlus",
+   "repoUrl": null,
+   "homepage": "https://templeplus.org/",
+   "developers": "doug1234, Pugmeister, Sagenlicht, Sitra Achara, …",
+   "devStatus": "stable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "TemplePlus (Temple+): mod de mejoras del motor y de corrección de fallos para The Temple of Elemental Evil, el juego de rol de Troika Games de 2003. Se instala aparte, con un configurador que pide la carpeta del juego, y arranca el juego a través del temple.dll de tu instalación, del que engancha y sustituye funciones: su wiki documenta cómo acceder a los datos y las funciones de esa DLL y reemplazarlos, y muchos de sus sistemas están reescritos en C++. Pasa el juego a DirectX 11 con resoluciones HD, pantalla completa en ventana y fuentes con DirectWrite, carga más rápido, mejora la búsqueda de caminos y la IA, y corrige muchos cierres, cuelgues y fallos de conjuros y habilidades, además de sumar atajos en la interfaz. Añade 6 clases base y 12 de prestigio nuevas y más de 60 dotes, que son opcionales y se activan en el configurador, acciones de combate como desarmar o golpear con el escudo, reglas de la casa, un modo de Dungeon Master para crear, editar y controlar criaturas sobre la marcha y un grupo con proporción libre de personajes jugadores y no jugadores; también amplía mucho lo que se puede modificar con Python (clases, razas, acciones y estados nuevos) y admite carpetas de mods que sustituyen archivos. Es compatible con el Circle of Eight Modpack y con el módulo Keep on the Borderlands. Publica versiones desde abril de 2016; la última es la 1.0.98 (7 de agosto de 2025), con un instalador que se actualiza solo, y desde entonces ha seguido recibiendo cambios, el último en febrero. El repositorio incluye además versiones modificadas de scripts en Python y de diálogos del juego (con los arreglos del Circle of Eight), tablas de reglas, datos de mapas y modelos y texturas de armaduras y personajes, que se empaquetan en tpgamefiles.dat y co8fixes.dat.",
+   "summaryEn": "TemplePlus (Temple+): an engine enhancement and bug-fix mod for The Temple of Elemental Evil, Troika Games’ 2003 RPG. It installs separately, with a configurator that asks for the game folder, and launches the game through your install’s temple.dll, hooking and replacing its functions: its wiki documents how to access and replace that DLL’s data and functions, and many of its systems are rewritten in C++. It moves the game to DirectX 11 with HD resolutions, fake fullscreen, and DirectWrite font rendering, loads faster, improves pathfinding and AI, and fixes many crashes, hangs, and spell and ability bugs, plus UI shortcuts. It adds 6 new base classes, 12 prestige classes, and over 60 feats, which are optional and enabled in the configurator, combat actions such as disarm and shield bash, house rules, a Dungeon Master mode to spawn, edit, and control creatures on the fly, and flexible PC/NPC party composition; it also greatly extends what can be modded with Python (new classes, races, actions, and conditions) and supports override folders for mods. It’s compatible with the Circle of Eight Modpack and the Keep on the Borderlands module. It has put out releases since April 2016; the latest is 1.0.98 (August 7, 2025), with a self-updating installer, and it has kept getting changes since then, the latest in February. The repository also includes modified versions of the game’s Python scripts and dialogue files (with the Circle of Eight fixes), rules tables, map data, and armor and character models and textures, which are packed into tpgamefiles.dat and co8fixes.dat.",
+   "requirementsText": "Tu propia copia instalada de The Temple of Elemental Evil para PC con el temple.dll del parche 2: sirve la versión de GOG, que es la que enlaza su web, y también una instalación con el Circle of Eight Modpack; el parche 3 no está admitido. Además, Windows.",
+   "requirementsTextEn": "Your own installed copy of The Temple of Elemental Evil for PC with the patch 2 temple.dll: the GOG version, the one its website links to, works, and so does an install with the Circle of Eight Modpack; patch 3 isn’t supported. Plus Windows.",
+   "tags": [
+    "widescreen",
+    "mods",
+    "reverse-engineering"
+   ],
+   "links": [],
+   "stars": 113,
+   "pushedAt": "2026-11-27T04:49:51Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/the-legend-of-zelda-majoras-mask-recomprando",
+   "name": "MMRecompRando (Majora's Mask)",
+   "kind": "mod",
+   "platform": "n64",
+   "games": [
+    "the-legend-of-zelda-majoras-mask"
+   ],
+   "gameLabel": "The Legend of Zelda: Majora's Mask",
+   "gameLabelEn": "The Legend of Zelda: Majora's Mask",
+   "base": "recomps/zelda-majoras-mask",
+   "repo": "RecompRando/MMRecompRando",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "LittleCube / ThatHypedPerson",
+   "devStatus": "beta",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Randomizer de Archipelago para Majora's Mask: Recompiled, en forma de mod que se instala arrastrando su zip a la ventana de Zelda64Recomp. Reparte al azar los objetos del juego en partidas en solitario, con un generador de semillas dentro del propio juego, o en multimundo, conectado a un servidor de Archipelago junto a otros jugadores y otros juegos; para eso publica también su apworld. Las partidas del randomizer usan un archivo de guardado propio por sesión y no tocan los normales. Incluye otros mods de la comunidad, como los de color de ThatHypedPerson y Better SoDT de danielryb, y el progreso se puede seguir con un tracker de PopTracker. Está en beta, aunque sus autores lo consideran estable para jugar; la última versión, la 0.9.5a (7 de enero), solo corrige un fallo que reenviaba objetos en sesiones largas. Sus normas de contribución prohíben usar IA para generar código.",
+   "summaryEn": "An Archipelago randomizer for Majora’s Mask: Recompiled, as a mod you install by dragging its zip onto the Zelda64Recomp window. It shuffles the game’s items in solo games, with a seed generator inside the game itself, or in multiworld, connected to an Archipelago server alongside other players and other games; for that it also publishes its apworld. Randomizer games use their own per-session save file and leave your normal saves alone. It bundles other community mods, such as ThatHypedPerson’s color mods and danielryb’s Better SoDT, and progress can be followed with a PopTracker tracker. It’s in beta, though its authors consider it stable to play; the latest release, 0.9.5a (January 7), only fixes a bug that resent items in long sessions. Its contribution rules forbid using AI to generate code.",
+   "requirementsText": "Zelda64Recomp (Majora's Mask: Recompiled) con tu propia ROM estadounidense de Majora's Mask y, en Windows, el paquete redistribuible de Visual C++. Para el multimundo, un servidor de Archipelago.",
+   "requirementsTextEn": "Zelda64Recomp (Majora’s Mask: Recompiled) with your own US Majora’s Mask ROM and, on Windows, the Visual C++ redistributable. For multiworld, an Archipelago server.",
+   "tags": [
+    "randomizer",
+    "online",
+    "zelda",
+    "human-driven"
+   ],
+   "links": [],
+   "stars": 48,
+   "pushedAt": "2026-10-25T13:30:19Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/thinker",
+   "name": "Thinker Mod",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "sid-meiers-alpha-centauri-alien-crossfire"
+   ],
+   "gameLabel": "Sid Meier's Alpha Centauri: Alien Crossfire (PC, 1999)",
+   "gameLabelEn": "Sid Meier’s Alpha Centauri: Alien Crossfire (PC, 1999)",
+   "base": null,
+   "repo": "induktio/thinker",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "induktio",
+   "devStatus": "stable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Thinker: mod de Sid Meier's Alpha Centauri: Alien Crossfire que rehace partes del motor del juego. Su launcher, thinker.exe, arranca el terranx.exe de la versión 2.0 sin modificarlo en el disco y le hace cargar una DLL adicional con el código nuevo, escrito en C++; desde ahí el proyecto va reescribiendo funciones del motor original, como el arranque de la partida, el código de red o el mantenimiento de cada turno. Reescribe por completo la IA de producción y de movimiento, con cambios menores en la diplomacia, y ofrece mejores rutinas de automatización para las facciones del jugador; cambia el dibujado del mapa y el generador de mapas aleatorios, añade mecánicas nuevas y decenas de opciones en thinker.ini para reglas que el juego tenía fijas, más opciones de resolución (pantalla completa a la del escritorio o ventana sin bordes) y un menú propio con Alt+T, e incluye los parches de Scient, con arreglos del juego original. Corrige además cierres del juego en Windows 11 al terminar el turno y al guardar. Un modo SMAC-in-SMACX permite jugar algo parecido al Alpha Centauri original, sin el contenido de la expansión. El multijugador por TCP/IP funciona, aunque es menos estable que el modo de un jugador. Está probado con la versión de GOG. Las versiones se publican en Dropbox y, desde abril, también en GitHub; la v5.5 salió el 16 de agosto. El repositorio y la descarga incluyen versiones modificadas de alphax.txt, el archivo de reglas y textos del juego (en el repositorio, también en alemán), y, para el modo SMAC-in-SMACX, los archivos de texto alphax.txt, helpx.txt, conceptsx.txt y tutor.txt adaptados del mod SMAC in SMACX de DrazharLn.",
+   "summaryEn": "Thinker: a mod for Sid Meier’s Alpha Centauri: Alien Crossfire that remakes parts of the game engine. Its launcher, thinker.exe, starts the version 2.0 terranx.exe without changing it on disk and makes it load an extra DLL with the new code, written in C++; from there the project keeps rewriting functions of the original engine, such as game startup, the network code, and turn upkeep. It fully rewrites the production and movement AI, with minor changes to diplomacy, and offers better automation routines for player factions; it changes map rendering and the random map generator, adds new mechanics and dozens of options in thinker.ini for rules the game had hardcoded, more resolution options (fullscreen at desktop resolution or borderless windowed), and its own menu on Alt+T, and it includes Scient’s patches, with fixes for the original game. It also fixes game crashes on Windows 11 when ending the turn and when saving. A SMAC-in-SMACX mode lets you play something close to the original Alpha Centauri, without the expansion content. TCP/IP multiplayer works, though it’s less stable than single-player. It’s tested with the GOG release. Releases are published on Dropbox and, since April, on GitHub too; v5.5 came out on August 16. The repository and the download include modified versions of alphax.txt, the game’s rules and text file (in the repository, in German too), and, for SMAC-in-SMACX mode, the text files alphax.txt, helpx.txt, conceptsx.txt, and tutor.txt adapted from DrazharLn’s SMAC in SMACX mod.",
+   "requirementsText": "Tu propia copia de Sid Meier's Alpha Centauri con la expansión Alien Crossfire para PC, con el parche oficial 2.0 de Alien Crossfire (también vale el terranx.exe del parche v2 de Scient); la versión 1.0 no es compatible. Los archivos se descomprimen en la carpeta del juego y se arranca con thinker.exe. Además, Windows.",
+   "requirementsTextEn": "Your own copy of Sid Meier’s Alpha Centauri with the Alien Crossfire expansion for PC, with the official Alien Crossfire 2.0 patch (the terranx.exe from Scient’s v2 patch works too); version 1.0 isn’t supported. The files are extracted into the game folder, and the game is started with thinker.exe. Plus Windows.",
+   "tags": [
+    "multiplayer",
+    "mods",
+    "reverse-engineering"
+   ],
+   "links": [],
+   "stars": 162,
+   "pushedAt": "2026-11-24T19:57:19Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/totk-recomp-mod-manager-eliasm4r",
+   "name": "TOTK Recomp Mod Manager (eliasm4r)",
+   "kind": "manager",
+   "platform": "switch",
+   "games": [
+    "the-legend-of-zelda-tears-of-the-kingdom"
+   ],
+   "gameLabel": "The Legend of Zelda: Tears of the Kingdom",
+   "gameLabelEn": "The Legend of Zelda: Tears of the Kingdom",
+   "base": "recomps/the-legend-of-zelda-tears-of-the-kingdom",
+   "repo": "eliasm4r/totk-recomp-mod-manager",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "eliasm4r",
+   "devStatus": "beta",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Gestor de mods para la recompilación totk-pc-recomp de Tears of the Kingdom, para Windows y Linux (Steam Deck incluida). Se coloca junto al juego y permite añadir mods de RomFS desde archivos .zip, .7z o .rar, activarlos y desactivarlos, ordenarlos por prioridad (gana el de más abajo si dos cambian el mismo archivo), ver los conflictos, avisar si un mod es de otra versión del juego y aplicarlos con un clic. Escribe el manifest.tsv que exige la recompilación, ajusta la tabla de tamaños de recursos y actualiza totk.ini, sin tocar nunca romfs.bin. Solo admite mods de RomFS: los parches de código de ExeFS no funcionan porque el código ya está recompilado. Su última versión es la 1.0.2, del 1 de noviembre (3 en total, desde el 30 de octubre); los ejecutables de Windows y Linux (AppImage) son compilaciones ya hechas de su código Python. Ninguno de sus últimos 14 commits lleva a Claude como coautor.",
+   "summaryEn": "A mod manager for the totk-pc-recomp recompilation of Tears of the Kingdom, for Windows and Linux (Steam Deck included). It goes next to the game and lets you add RomFS mods from .zip, .7z, or .rar files, switch them on and off, order them by priority (the lower one wins when two change the same file), see conflicts, get a warning when a mod is for another game version, and apply them in one click. It writes the manifest.tsv the recomp requires, patches the resource size table, and updates totk.ini, never modifying romfs.bin. It only supports RomFS mods: ExeFS code patches don’t work because the code is already recompiled. Its latest release is 1.0.2, from November 1 (3 in total, since October 30); the Windows and Linux (AppImage) executables are prebuilt builds of its Python code. None of its last 14 commits list Claude as a co-author.",
+   "requirementsText": "La recompilación totk-pc-recomp de Tears of the Kingdom ya instalada, con su carpeta de juego (el gestor se coloca junto a totk.exe). Mods de RomFS hechos para la versión de tu juego. Para ejecutarlo desde el código, Python 3.14 (o un Python 3 anterior con el paquete zstandard).",
+   "requirementsTextEn": "The totk-pc-recomp recompilation of Tears of the Kingdom already set up, with its game folder (the manager goes next to totk.exe). RomFS mods made for your game version. To run it from source, Python 3.14 (or an older Python 3 with the zstandard package).",
+   "tags": [
+    "mods"
+   ],
+   "links": [],
+   "stars": 17,
+   "pushedAt": "2026-11-01T14:29:59Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/totk-recomp-mod-manager-sprunkledotdev",
+   "name": "TotK Recomp Mod Manager (SprunkledotDEV)",
+   "kind": "manager",
+   "platform": "switch",
+   "games": [
+    "the-legend-of-zelda-tears-of-the-kingdom"
+   ],
+   "gameLabel": "The Legend of Zelda: Tears of the Kingdom",
+   "gameLabelEn": "The Legend of Zelda: Tears of the Kingdom",
+   "base": "recomps/the-legend-of-zelda-tears-of-the-kingdom",
+   "repo": "SprunkledotDEV/Totk-Recomp-Mod-Manager",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "SprunkledotDEV",
+   "devStatus": "experimental",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Gestor de mods independiente para Windows de TotK Recomp, la recompilación de Tears of the Kingdom. Guarda una biblioteca local de mods y su orden de carga, importa mods de RomFS sin empaquetar, archivos ZIP y paquetes TKCL (los nuevos entran desactivados), los fusiona en ese orden y lanza el juego con la carpeta resultante superpuesta, sin recompilar el ejecutable. Los paquetes TKCL se aplican con el motor TkSharp, el del gestor TKMM, y se pueden leer sus descripciones y elegir sus opciones. Cada fusión correcta crea una compilación aparte, y si falla se conserva la anterior. No admite parches de ExeFS ni IPS, trucos ni complementos SubSDK, y rechaza los paquetes TKCL con dependencias. El autor lo describe como un parche temporal hasta que la recompilación original admita mods, y dice que se programó entero con una IA (nombra «GPT-6 Astra»). Solo lo ha probado con TotK Recomp 0.2.1 y el juego 1.2.1. Su única versión, la 0.1, es del 31 de octubre.",
+   "summaryEn": "A standalone Windows mod manager for TotK Recomp, the Tears of the Kingdom recompilation. It keeps a local mod library and load order, imports unpacked RomFS mods, ZIP archives, and TKCL packages (new ones start disabled), merges them in that order, and launches the game with the resulting folder overlaid, without rebuilding the executable. TKCL packages are applied with the TkSharp engine, the one TKMM uses, and their descriptions can be read and their options chosen. Each successful merge creates a separate build, and if one fails the previous one is kept. It doesn’t support ExeFS or IPS patches, cheats, or SubSDK plugins, and it rejects TKCL packages with dependencies. Its author calls it a temporary stopgap until the original recomp adds mod support, and says it was coded entirely with an AI (naming “GPT-6 Astra”). It has only been tested with TotK Recomp 0.2.1 and game version 1.2.1. Its only release, 0.1, is from October 31.",
+   "requirementsText": "Una instalación de TotK Recomp ya compilada con tu propia copia del juego (el gestor no incluye juego, recursos, claves ni mods; hay que elegir la carpeta con totk.exe y romfs/index.json). Windows x64. Probado con TotK Recomp 0.2.1 y Tears of the Kingdom 1.2.1.",
+   "requirementsTextEn": "A TotK Recomp installation already built from your own copy of the game (the manager includes no game, assets, keys, or mods; you pick the folder with totk.exe and romfs/index.json). 64-bit Windows. Tested with TotK Recomp 0.2.1 and Tears of the Kingdom 1.2.1.",
+   "tags": [
+    "mods",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 14,
+   "pushedAt": "2026-10-31T19:21:46Z",
+   "license": "MIT"
+  },
+  {
+   "sourceId": "mods/trials-evolution-evo-redux",
+   "name": "EVO Redux",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "trials-evolution-gold-edition"
+   ],
+   "gameLabel": "Trials Evolution: Gold Edition (PC)",
+   "gameLabelEn": "Trials Evolution: Gold Edition (PC)",
+   "base": null,
+   "repo": "SAitken91/EVORedux",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "SAitken91",
+   "devStatus": "beta",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Servidor de sustitución hecho por aficionados para la parte en línea de Trials Evolution: Gold Edition en PC, cuyos servidores Ubisoft cerró hace años. Un cliente (una DLL que se instala junto al juego con INSTALL.bat) lo conecta con el servidor, escrito en Python, y devuelve las clasificaciones globales y por pista, los fantasmas y Track Central, con más de 1.600 pistas de la comunidad de Xbox 360 para descargar desde el propio juego y miles de puntuaciones históricas recuperadas. Un importador permite además usar en PC los paquetes de DLC de Xbox 360 Origin of Pain y Riders of Doom. El multijugador y la subida de pistas propias aún no están. La 1.5.6 (31 de octubre) es la última de 16 versiones publicadas desde el 23 de octubre. Sus 31 commits llevan a Claude como coautor. El README enlaza además un archivo comunitario de pistas de PC de Track Central alojado en un hilo de Steam.",
+   "summaryEn": "A fan-made replacement server for the online side of Trials Evolution: Gold Edition on PC, whose Ubisoft servers were shut down years ago. A client (a DLL installed next to the game with INSTALL.bat) connects it to the server, written in Python, and brings back the global and per-track leaderboards, ghosts, and Track Central, with over 1,600 Xbox 360 community tracks to download from inside the game and thousands of recovered historical scores. An importer also lets the Xbox 360 DLC packs Origin of Pain and Riders of Doom run on PC. Multiplayer and uploading your own tracks are not there yet. Version 1.5.6 (October 31) is the latest of 16 releases published since October 23. All 31 of its commits list Claude as a co-author. The README also links a community archive of PC Track Central tracks hosted in a Steam thread.",
+   "requirementsText": "Tu propia copia de Trials Evolution: Gold Edition para PC (Steam o Ubisoft Connect). Para los DLC, tus propios paquetes de Xbox 360 Origin of Pain y Riders of Doom, volcados de tu consola, y Python 3.10 o posterior de 64 bits. Windows.",
+   "requirementsTextEn": "Your own copy of Trials Evolution: Gold Edition for PC (Steam or Ubisoft Connect). For the DLC, your own Xbox 360 packs of Origin of Pain and Riders of Doom, dumped from your console, and 64-bit Python 3.10 or later. Windows.",
+   "tags": [
+    "online",
+    "mods",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 13,
+   "pushedAt": "2026-11-12T04:43:33Z",
+   "license": null
+  },
+  {
+   "sourceId": "mods/unofficial-crusader-patch",
+   "name": "Unofficial Crusader Patch 3",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "stronghold-crusader"
+   ],
+   "gameLabel": "Stronghold Crusader (Firefly Studios, PC, 2002)",
+   "gameLabelEn": "Stronghold Crusader (Firefly Studios, PC, 2002)",
+   "base": null,
+   "repo": "UnofficialCrusaderPatch/UnofficialCrusaderPatch",
+   "repoUrl": null,
+   "homepage": "https://unofficialcrusaderpatch.github.io/",
+   "developers": "UnofficialCrusaderPatch",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Unofficial Crusader Patch 3 (UCP3): parche no oficial de Stronghold Crusader, de Firefly Studios; es un marco para aplicar correcciones de errores, reequilibrios de unidades y mejoras de comodidad hechos por la comunidad, y para añadir contenido nuevo, como mapas e IA. Se instala con un programa gráfico, UCP3-GUI (la 1.0.14, del 1 de enero de 2026, para Windows 10 o posterior, y paquetes .deb y AppImage para Linux), que instala el marco, descarga extensiones de una tienda y las activa por orden de prioridad: las de más arriba mandan sobre las de debajo cuando configuran lo mismo. La instalación no incluye archivos de Firefly: edita los del juego o añade archivos hechos por la comunidad. Este repositorio es el punto de entrada (README, noticias traducidas y ayuda con problemas); el código está en otros repositorios de la organización, como UCP3-GUI. Solo se da soporte oficial a las versiones 1.41 y 1.41.1 del juego; el equipo no desarrolla un UCP para la Definitive Edition y dice que no lo habrá si el juego completo sigue siendo igual de difícil de modificar. La versión anterior, UCP2, vive en otro repositorio.",
+   "summaryEn": "Unofficial Crusader Patch 3 (UCP3): an unofficial patch for Stronghold Crusader by Firefly Studios; it’s a framework for applying community bug fixes, unit rebalancing, and quality-of-life improvements, and for adding new content, such as maps and AI. It’s installed with a graphical program, UCP3-GUI (1.0.14, from January 1, 2026, for Windows 10 or later, and .deb and AppImage packages for Linux), which installs the framework, downloads extensions from a store, and activates them in priority order: those higher in the list override the ones below when they configure the same thing. The installation includes no Firefly files: it edits the game’s own or adds community-made files. This repository is the entry point (README, translated news, and help with problems); the code lives in other repositories of the organization, such as UCP3-GUI. Only versions 1.41 and 1.41.1 of the game are officially supported; the team isn’t developing a UCP for the Definitive Edition and says there won’t be one if the full game stays just as hard to mod. The previous version, UCP2, lives in another repository.",
+   "requirementsText": "Tu propia copia de Stronghold Crusader (la de Steam, Stronghold Crusader HD, o cualquier versión que se actualice a la 1.41 con el parche gratuito de Firefly); el soporte oficial es solo para las versiones 1.41 y 1.41.1 en idiomas latinos. Windows 10 o posterior, con WebView2 para la interfaz y el runtime de Visual C++ x86; también hay interfaz para Linux.",
+   "requirementsTextEn": "Your own copy of Stronghold Crusader (Steam’s Stronghold Crusader HD, or any version that updates to 1.41 with Firefly’s free patch); official support is only for versions 1.41 and 1.41.1 in Latin languages. Windows 10 or later, with WebView2 for the interface and the Visual C++ x86 runtime; there is also an interface for Linux.",
+   "tags": [
+    "mods"
+   ],
+   "links": [
+    {
+     "label": "UCP3-GUI",
+     "labelEn": "UCP3-GUI",
+     "url": "https://github.com/UnofficialCrusaderPatch/UCP3-GUI"
+    },
+    {
+     "label": "UCP2",
+     "labelEn": "UCP2",
+     "url": "https://github.com/UnofficialCrusaderPatch/UnofficialCrusaderPatch2"
+    }
+   ],
+   "stars": 88,
+   "pushedAt": "2026-09-11T10:41:59Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/vinifera",
+   "name": "Vinifera",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "command-and-conquer-tiberian-sun"
+   ],
+   "gameLabel": "Command & Conquer: Tiberian Sun (PC, 1999)",
+   "gameLabelEn": "Command & Conquer: Tiberian Sun (PC, 1999)",
+   "base": null,
+   "repo": "Vinifera-Developers/Vinifera",
+   "repoUrl": null,
+   "homepage": "https://vinifera.readthedocs.io/",
+   "developers": "Vinifera-Developers",
+   "devStatus": "stable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Vinifera: extensión del motor de Command & Conquer: Tiberian Sun hecha por la comunidad, de código abierto (GPL-3.0), con funciones nuevas y arreglos de fallos pensados para quien hace mods. Un lanzador propio, LaunchVinifera.exe, arranca el juego con la DLL inyectada por SyringeEx en GAME.EXE; solo admite la versión 2.03 en inglés de EE. UU., por limitaciones técnicas al parchear el binario. Se integra en el TS Client, que tiene un canal «Vinifera Beta», y su documentación está en vinifera.readthedocs.io. La versión 1.0.0.0 (22 de agosto de 2026) añadió, entre otras cosas, personalización de la luz de los vóxeles, la opción de desactivar el almacenamiento de Tiberium, descripciones propias de las superarmas en la barra lateral, variables enteras y nuevas acciones y eventos de disparadores, balizas multijugador, mejoras del chat, ascensos de unidades con sonido y aviso de EVA y estelas personalizables, y cambió DirectDraw por SDL; la 1.0.0.1 (23 de agosto) corrige la carga de partidas guardadas desde el cliente. Hay compilaciones nocturnas de la rama develop. 5 de sus últimos 100 commits llevan a Claude como coautor.",
+   "summaryEn": "Vinifera: a community-made, open-source (GPL-3.0) engine extension for Command & Conquer: Tiberian Sun, with new features and bug fixes aimed at mod makers. A launcher of its own, LaunchVinifera.exe, starts the game with the DLL that SyringeEx injects into GAME.EXE; it only supports version 2.03 in US English, because of technical limitations in patching the binary. It integrates with the TS Client, which has a “Vinifera Beta” channel, and its documentation is at vinifera.readthedocs.io. Version 1.0.0.0 (August 22, 2026) added, among other things, voxel light customization, an option to disable Tiberium storage, custom superweapon descriptions in the sidebar, integer variables and new trigger actions and events, multiplayer beacons, chat improvements, unit promotions with sound and an EVA announcement, and customizable wakes, and it replaced DirectDraw with SDL; 1.0.0.1 (August 23) fixes loading saved games from the client. Nightly builds of the develop branch are available. 5 of its last 100 commits list Claude as a co-author.",
+   "requirementsText": "Tu propia copia de Tiberian Sun actualizada a la versión 2.03 en inglés de EE. UU. (EA lo liberó como freeware en 2010, y el README enlaza espejos no oficiales de los discos de GDI, Nod y Firestorm; también se compra en la Command & Conquer: The Ultimate Collection de Steam). Los archivos de Vinifera se extraen en la carpeta del juego, donde está Game.exe, y se arranca con LaunchVinifera.exe. Windows.",
+   "requirementsTextEn": "Your own copy of Tiberian Sun updated to version 2.03 in US English (EA released it as freeware in 2010, and the README links unofficial mirrors of the GDI, Nod, and Firestorm discs; it can also be bought in Steam’s Command & Conquer: The Ultimate Collection). Vinifera’s files are extracted into the game folder, where Game.exe is, and you launch with LaunchVinifera.exe. Windows.",
+   "tags": [
+    "mods",
+    "reverse-engineering",
+    "ai-assisted"
+   ],
+   "links": [],
+   "stars": 97,
+   "pushedAt": "2026-11-29T12:49:14Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/vorpalfix",
+   "name": "VorpalFix",
+   "kind": "mod",
+   "platform": "pc",
+   "games": [
+    "american-mcgees-alice"
+   ],
+   "gameLabel": "American McGee's Alice (remasterización de 2011, PC)",
+   "gameLabelEn": "American McGee's Alice (2011 remaster, PC)",
+   "base": null,
+   "repo": "Wemino/VorpalFix",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "Wemino",
+   "devStatus": "playable",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Parche no oficial para la remasterización de 2011 de American McGee's Alice, la que está pensada para arrancarse desde Alice: Madness Returns; no funciona con la versión de 2000. Es una DLL (winmm.dll) que se copia junto a alice.exe, sin sobrescribir ningún archivo del juego, y se configura en VorpalFix.ini y en un menú propio dentro del juego. Permite arrancar el juego por su cuenta, sin Madness Returns, y corrige los sonidos de armas y la invocación del Gato de Cheshire que la remasterización había roto, el aviso de disco lleno con más de 2 TB libres, cierres al guardar en resoluciones como 1366×768, las texturas remasterizadas de varios personajes que no cargaban por erratas en sus archivos, modelos negros y sombreado perdido en algunas zonas, y bandas en la niebla. En panorámico mantiene la proporción de menús, vídeos y HUD y ajusta el campo de visión. Añade mandos de PlayStation y Switch por SDL3 con apuntado por giroscopio e iconos de botones, ratón con entrada directa y botones laterales, filtrado anisótropo, MSAA y supermuestreo, modelos siempre al máximo detalle, ventana sin bordes, límite de fotogramas, el HUD colocado como en Xbox 360 y PS3, la pantalla de título de esas versiones, cambio entre los modelos remasterizados y los originales, elección de idioma (inglés, alemán, francés o español), la consola de desarrollador y un guardado más rápido. En Steam Deck y Linux funciona con Proton añadiendo una opción de arranque. La 4.2.1 salió el 22 de octubre.",
+   "summaryEn": "An unofficial patch for the 2011 remaster of American McGee’s Alice, the one designed to be launched from Alice: Madness Returns; it doesn’t work with the 2000 version. It’s a DLL (winmm.dll) you copy next to alice.exe, without overwriting any game file, configured through VorpalFix.ini and its own in-game menu. It lets the game start on its own, without Madness Returns, and fixes the weapon sounds and Cheshire Cat summon the remaster broke, the “Hard Disk Full” error with more than 2 TB free, crashes when saving at resolutions such as 1366×768, remastered textures for several characters that didn’t load because of typos in their files, models rendered black and lost shading in some areas, and fog banding. In widescreen it keeps the menus, videos, and HUD in proportion and adjusts the field of view. It adds PlayStation and Switch controllers through SDL3 with gyro aiming and button prompts, raw mouse input and side buttons, anisotropic filtering, MSAA and supersampling, models always at full detail, borderless mode, a frame rate limit, the HUD placed as in the Xbox 360 and PS3 versions, those versions’ title screen, switching between the remastered and original models, language selection (English, German, French, or Spanish), the developer console, and faster saving. On Steam Deck and Linux it works through Proton with a launch option. 4.2.1 came out on October 22.",
+   "requirementsText": "Tu propia copia de la remasterización de 2011 de American McGee's Alice para PC; no vale la versión de 2000. Además, Windows, o Linux y Steam Deck con Proton.",
+   "requirementsTextEn": "Your own copy of the 2011 remaster of American McGee’s Alice for PC; the 2000 version won’t work. Plus Windows, or Linux and Steam Deck through Proton.",
+   "tags": [
+    "widescreen"
+   ],
+   "links": [],
+   "stars": 355,
+   "pushedAt": "2026-11-19T12:05:05Z",
+   "license": "GPL-3.0"
+  },
+  {
+   "sourceId": "mods/wheelwizard",
+   "name": "WheelWizard",
+   "kind": "manager",
+   "platform": "wii",
+   "games": [
+    "mario-kart-wii"
+   ],
+   "gameLabel": "Mario Kart Wii",
+   "gameLabelEn": "Mario Kart Wii",
+   "base": null,
+   "repo": "TeamWheelWizard/WheelWizard",
+   "repoUrl": null,
+   "homepage": null,
+   "developers": "patchzy, wanttobeeme",
+   "devStatus": "unknown",
+   "abandoned": false,
+   "takedown": false,
+   "forkOf": null,
+   "summary": "Gestor de mods para Mario Kart Wii y actualizador automático de Retro Rewind, un mod de circuitos de la comunidad. Sus autores lo dicen claro: todo se puede hacer sin él, y la aplicación existe para que baste con unos clics. Retro Rewind funciona en Dolphin con cualquier región del juego, y también con Wiicompiled, la recompilación de Mario Kart Wii de uno de sus autores que está en el catálogo, aunque esta solo admite la versión PAL. Es gratuito y de código abierto (GPL-3.0). Su README avisa de que algunos antivirus lo marcan por error y explica cómo comprobarlo.",
+   "summaryEn": "A Mario Kart Wii mod manager and automatic updater for Retro Rewind, a community track mod. Its authors are upfront about it: everything can be done without it, and the app exists so it only takes a few clicks. Retro Rewind runs in Dolphin with any region of the game, and also with Wiicompiled, the Mario Kart Wii recompilation by one of its authors that’s in the catalog, though that one only supports the PAL version. It’s free and open source (GPL-3.0). Its README warns that some antivirus programs flag it by mistake and explains how to check it.",
+   "requirementsText": "Tu propia copia de Mario Kart Wii, volcada por ti (.iso, .gcm, .gcz, .ciso, .wbfs, .wia o .rvz). Para usarlo con Wiicompiled, la versión PAL.",
+   "requirementsTextEn": "Your own Mario Kart Wii backup, dumped by you (.iso, .gcm, .gcz, .ciso, .wbfs, .wia, or .rvz). To use it with Wiicompiled, the PAL version.",
+   "tags": [
+    "retro-rewind"
+   ],
+   "links": [],
+   "stars": 930,
+   "pushedAt": "2026-11-28T14:50:09Z",
+   "license": "GPL-3.0"
   }
  ]
 }

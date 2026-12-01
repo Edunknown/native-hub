@@ -40,6 +40,7 @@ function Row({ d }: { d: DownloadItem }) {
       <div className="dl-main">
         <div>
           <span className="game">{d.projectName ?? d.project}</span>
+          {d.modSlug && <span className="muted"> · mod</span>}
           {d.gameTitle && <span className="muted"> · {d.gameTitle}</span>}
           {d.releaseTag && <span className="mono muted"> · {d.releaseTag}</span>}
         </div>
@@ -61,7 +62,9 @@ function Row({ d }: { d: DownloadItem }) {
             </p>
             <span className="cand-actions">
               <button type="button" className="btn-line" onClick={() => openExternal(d.url.split('/releases/')[0])}>{tr('Ver el repositorio', 'View the repository')}</button>
-              {d.gameSlug && <button type="button" className="link" onClick={() => go({ name: 'game', slug: d.gameSlug!, project: d.project })}>{tr('Elegir otra versión o archivo', 'Choose another version or file')}</button>}
+              {d.modSlug
+                ? <button type="button" className="link" onClick={() => go({ name: 'mod', slug: d.modSlug! })}>{tr('Elegir otra versión o archivo', 'Choose another version or file')}</button>
+                : d.gameSlug && <button type="button" className="link" onClick={() => go({ name: 'game', slug: d.gameSlug!, project: d.project })}>{tr('Elegir otra versión o archivo', 'Choose another version or file')}</button>}
             </span>
           </div>
         ) : d.error && <ErrorNote error={d.error} />}
@@ -69,6 +72,9 @@ function Row({ d }: { d: DownloadItem }) {
           <p className="note-line">
             <Verify d={d} /> · {fmtSize(d.done)} · {fmtDateTime(d.finishedAt)}
           </p>
+        )}
+        {d.state === 'done' && d.modSlug && (
+          <p className="note-line">{tr('Los mods no se instalan solos: abre la carpeta y colócalo como indica su ficha.', 'Mods are not installed automatically: open the folder and place it as its page explains.')}</p>
         )}
       </div>
       <div className="dl-end">
@@ -86,7 +92,9 @@ function Row({ d }: { d: DownloadItem }) {
             </>
           )}
           {(d.state === 'cancelled' || d.state === 'failed') && <button type="button" className="link" onClick={act(() => api.downloadRemove(d.id, true))}>{tr('Quitar', 'Remove')}</button>}
-          {d.gameSlug && <button type="button" className="link" onClick={() => go({ name: 'game', slug: d.gameSlug!, project: d.project })}>{tr('Ficha', 'Page')}</button>}
+          {d.modSlug
+            ? <button type="button" className="link" onClick={() => go({ name: 'mod', slug: d.modSlug! })}>{tr('Ficha', 'Page')}</button>
+            : d.gameSlug && <button type="button" className="link" onClick={() => go({ name: 'game', slug: d.gameSlug!, project: d.project })}>{tr('Ficha', 'Page')}</button>}
         </span>
       </div>
     </li>

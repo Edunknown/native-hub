@@ -10,6 +10,8 @@
 //! Catálogo servido desde GitHub (remote): se descarga, se valida y se importa si es más nuevo.
 //! Linux / Steam Deck: build nativa de Linux si existe (platform); si no, la de Windows con Proton.
 //! Importar: registrar en la biblioteca un proyecto que ya estaba instalado en otra carpeta.
+//! Añadir a mano: un repositorio de GitHub que no está en el catálogo, con sus comprobaciones.
+//! Mods: mods de Recompendium; se descargan de su release oficial si la recompilación base está instalada.
 //! Portadas: image_id de IGDB en el catálogo, imagen descargada de images.igdb.com y cacheada.
 
 pub mod catalog;
@@ -23,6 +25,8 @@ pub mod import;
 pub mod install;
 pub mod launch;
 pub mod link;
+pub mod manual;
+pub mod mods;
 pub mod saves;
 pub mod platform;
 pub mod proton;

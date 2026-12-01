@@ -176,6 +176,8 @@ export type View =
   | { name: 'settings' }
   | { name: 'game'; slug: string; project?: string }
   | { name: 'search'; query: string }
+  | { name: 'mods'; game?: string }
+  | { name: 'mod'; slug: string }
 
 // ---------- Fase 3 ----------
 
@@ -324,6 +326,8 @@ export interface DownloadItem {
   releaseTag: string | null
   queuedAt: string
   finishedAt: string | null
+  /** Download of a mod (project is `mod:<slug>`): it is not installed, it stays in the folder. */
+  modSlug?: string | null
 }
 
 export interface DownloadProgress {
@@ -527,3 +531,81 @@ export interface SavesInfo {
 }
 export interface SavesReport { deck: string; at: string; games: { project: string; result: string; detail: string | null }[] }
 export interface SavesSettings { enabled: boolean; last: SavesReport | null; conflicts: Record<string, unknown> }
+
+/** Archivo de la última release de un repositorio añadido a mano. */
+export interface RepoAsset {
+  name: string
+  url: string
+  size: number | null
+  sha256: string | null
+  os: string
+  recommended: boolean
+  /** Espacio libre que conviene tener (un archivo comprimido cuenta el triple). */
+  spaceNeeded: number | null
+}
+
+/** Comprobación de un repositorio de GitHub antes de añadirlo a mano. */
+export interface RepoPreview {
+  repo: {
+    owner: string; name: string; fullName: string; url: string; description: string | null; stars: number | null
+    archived: boolean; fork: boolean; parent: string | null; license: string | null; pushedAt: string | null; createdAt: string | null
+  }
+  existing: { slug: string; game: string; name: string; manual: boolean } | null
+  release: { tag: string; url: string; publishedAt: string | null; prerelease: boolean | null } | null
+  assets: RepoAsset[]
+  ambiguous: boolean
+  freeBytes: number | null
+  suggestedTitle: string
+}
+
+// ---------- Mods (Recompendium) ----------
+
+export type ModKind = 'mod' | 'editor' | 'manager'
+
+/** A mod, editor or mod manager from Recompendium's database (src/data/mods). */
+export interface Mod {
+  slug: string
+  sourceId: string
+  name: string
+  kind: ModKind
+  platform: string
+  /** Main game (slug), if Recompendium links one. */
+  game: string | null
+  gameTitle: string | null
+  /** Recompendium's own description of the game, e.g. "Paper Mario (N64, 2000)". */
+  gameLabel: string | null
+  gameLabelEn?: string | null
+  cover?: string | null
+  games: string[]
+  /** Recompendium entry of the port or recompilation it runs on (e.g. recomps/zelda-majoras-mask). */
+  baseSource: string | null
+  /** That port or recompilation in the NATIVE HUB catalog, if it is there. */
+  baseProject: string | null
+  baseName: string | null
+  baseGame?: string | null
+  baseInstalled?: boolean
+  developers: string | null
+  devStatus: DevStatus
+  abandoned: boolean
+  takedown: boolean
+  forkOf: string | null
+  repoUrl: string | null
+  homepage: string | null
+  links: { label: string | null; labelEn?: string | null; url: string }[]
+  release: Release | null
+  windowsAsset: Asset | null
+  summary: string | null
+  summaryEn?: string | null
+  requirementsText: string | null
+  requirementsTextEn?: string | null
+  tags: string[]
+  stars: number | null
+  pushedAt: string | null
+  license: string | null
+}
+
+export interface ModReleases {
+  mod: string
+  repoUrl: string
+  releases: ReleaseChoice[]
+}

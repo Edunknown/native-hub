@@ -97,7 +97,7 @@ fn portadas_y_acceso_directo() {
     image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(264, 374, image::Rgb([200, 40, 40])))
         .write_to(&mut std::io::Cursor::new(&mut cover), image::ImageFormat::Jpeg)
         .unwrap();
-    let art = steam::artwork_from_cover(&cover).unwrap();
+    let art = steam::artwork_from_cover(&cover, None).unwrap();
     assert_eq!((art.portrait.width(), art.portrait.height()), (600, 900));
     assert_eq!((art.wide.width(), art.wide.height()), (920, 430));
     assert_eq!((art.hero.width(), art.hero.height()), (1920, 620));
@@ -120,8 +120,52 @@ fn portadas_y_acceso_directo() {
     assert!(list[0].1.str("icon").unwrap().ends_with("_icon.png"));
     assert!(steam::add(&[], &s, &art).is_err());
 
+    // Backups: the original file is kept for good, the previous one is replaced each time.
+    let config = user.join("config");
+    let first = fs::read(config.join("shortcuts.vdf")).unwrap();
+    steam::add(std::slice::from_ref(&user), &sc("Otro", "--launch otro"), &art).unwrap();
+    steam::add(std::slice::from_ref(&user), &sc("Tercero", "--launch tercero"), &art).unwrap();
+    assert_eq!(fs::read(config.join("shortcuts.vdf.native-hub-original.bak")).unwrap(), first);
+    let prev = steam::parse_vdf(&fs::read(config.join("shortcuts.vdf.native-hub.bak")).unwrap()).unwrap();
+    let Vdf::Map(prev) = &prev[0].1 else { panic!() };
+    assert_eq!(prev.len(), 2);
+
     let icon = fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../src-tauri/icons/icon.png")).unwrap();
     let app = steam::artwork_from_icon(&icon).unwrap();
     assert!(app.logo.is_some());
     assert_eq!((app.portrait.width(), app.portrait.height()), (600, 900));
+}
+
+#[test]
+fn cabecera_desde_una_captura() {
+    let jpeg = |w, h, c| {
+        let mut b = Vec::new();
+        image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(w, h, image::Rgb(c)))
+            .write_to(&mut std::io::Cursor::new(&mut b), image::ImageFormat::Jpeg)
+            .unwrap();
+        b
+    };
+    let cover = jpeg(264, 374, [200, 40, 40]);
+    let shot = jpeg(1920, 1080, [20, 200, 40]);
+    let art = steam::artwork_from_cover(&cover, Some(&shot)).unwrap();
+    assert_eq!((art.hero.width(), art.hero.height()), (1920, 620));
+    // The hero is the screenshot (green), not the blurred cover.
+    let p = art.hero.to_rgba8().get_pixel(960, 310).0;
+    assert!(p[1] > 150 && p[0] < 80, "{p:?}");
+    // The wide capsule: screenshot on the left, cover on the right.
+    let w = art.wide.to_rgba8();
+    assert!(w.get_pixel(20, 215).0[1] > 150);
+    assert!(w.get_pixel(800, 215).0[0] > 150);
+    // A broken screenshot is ignored.
+    assert!(steam::artwork_from_cover(&cover, Some(b"nope")).is_ok());
+}
+
+#[test]
+fn steam_en_windows() {
+    let out = "\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    c:/program files (x86)/steam\r\n\r\n";
+    assert_eq!(steam::parse_reg_value(out, "SteamPath").as_deref(), Some("c:/program files (x86)/steam"));
+    assert_eq!(steam::parse_reg_value(out, "InstallPath"), None);
+    assert!(steam::tasklist_has_steam("\"steam.exe\",\"10432\",\"Console\",\"1\",\"80.512 K\"\r\n"));
+    assert!(!steam::tasklist_has_steam("INFO: No tasks are running which match the specified criteria.\r\n"));
+    assert!(!steam::tasklist_has_steam("\"steamwebhelper.exe\",\"1\",\"Console\",\"1\",\"1 K\"\r\n"));
 }

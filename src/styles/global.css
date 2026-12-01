@@ -216,11 +216,11 @@ button.row:hover .game { color: var(--accent-ink); }
 .cand-actions { display: flex; align-items: center; gap: 16px; }
 .approve { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; max-width: 560px; padding: 8px 0 4px; }
 .approve label { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: 16px; font-size: 13px; color: var(--muted); }
-.approve input, .approve select, .token input, .pair-inputs input {
+.approve input, .approve select, .token input, .pair-inputs input, .repo-field input, .repo-field select {
   height: 34px; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
   border-radius: 3px; padding: 0 10px; font: inherit; font-size: 13px; min-width: 0;
 }
-.approve input:focus, .approve select:focus, .token input:focus, .pair-inputs input:focus { outline: 1.5px solid var(--accent-ink); outline-offset: 0; }
+.approve input:focus, .approve select:focus, .token input:focus, .pair-inputs input:focus, .repo-field input:focus, .repo-field select:focus { outline: 1.5px solid var(--accent-ink); outline-offset: 0; }
 .approve .chosen { color: var(--fg); }
 .suggest { list-style: none; margin: -4px 0 0 176px; padding: 0; border-left: 1px solid var(--line); }
 .suggest button { padding: 4px 12px; font-size: 13px; color: var(--muted); text-align: left; }
@@ -697,3 +697,50 @@ button.row:hover .game { color: var(--accent-ink); }
   .game-side { max-width: 200px; }
   .game-facts { grid-column: auto; }
 }
+
+/* Añadir un repositorio de GitHub a mano (Ajustes) */
+.repo-add { display: flex; flex-direction: column; gap: 12px; max-width: 620px; margin-top: 14px; }
+.repo-head { font-size: 13.5px; }
+.repo-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+.repo-checks li { display: grid; grid-template-columns: 16px minmax(0, 1fr); overflow-wrap: anywhere; }
+.repo-checks li::before { font-family: var(--mono, monospace); }
+.repo-checks .is-ok::before { content: '✓'; color: var(--accent-ink); }
+.repo-checks .is-warn::before { content: '!'; color: var(--fg); font-weight: 600; }
+.repo-checks .is-warn { color: var(--fg); }
+.repo-checks .is-fail::before { content: '✕'; color: #E5484D; }
+.repo-checks .is-fail { color: #E5484D; }
+.repo-checks .is-later::before { content: '·'; color: var(--faint); }
+.repo-field { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: 16px; font-size: 13px; color: var(--muted); }
+/* ---------- Etiqueta de plataforma sobre la portada ----------
+   Franja fina arriba con el nombre de la consola, en el color del texto sobre el fondo de
+   la app (no un color por consola: el lima queda para los estados). Abajo, cuántos mods hay. */
+.art-label {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 1;
+  padding: 4px 8px 3px; background: color-mix(in srgb, var(--bg) 86%, transparent);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4;
+}
+.art.has-label .art-fallback { padding-top: 30px; }
+.art-mods {
+  position: absolute; right: 6px; bottom: 6px; z-index: 1; padding: 1px 6px; border-radius: 2px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); color: var(--fg);
+  font-family: var(--font-mono); font-size: 10px; line-height: 1.6;
+}
+
+/* ---------- Mods ---------- */
+.mods-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 30px; font-size: 14px; }
+.mods-q {
+  background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: inherit;
+  padding: 2px 0 4px; min-width: 240px;
+}
+.mods-q:focus-visible { outline: none; border-bottom-color: var(--accent-ink); }
+.mod-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.mod-thumb { width: 44px; aspect-ratio: 3 / 4; height: auto; border-radius: 2px; overflow: hidden; position: relative; background: var(--surface); }
+.mod-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mod-plat { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--fg); }
+.mod-need { font-size: 12.5px; white-space: nowrap; }
+.mod-need.missing { color: var(--warn); }
+.need-base { border-left: 2px solid var(--warn); padding: 4px 0 4px 16px; display: flex; flex-direction: column; gap: 10px; }
+.need-base.ok { border-left-color: var(--accent); }
+.need-base p { max-width: 66ch; }
+.game-mods .list { border-top: 1px solid var(--line); }

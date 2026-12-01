@@ -19,6 +19,7 @@ import { ProtonSetting } from '../components/ProtonPicker'
 import { AddToSteam } from '../components/AddToSteam'
 import { DeckLinkSetting, DeckReceiverSetting } from '../components/SendToDeck'
 import { SavesSetting } from '../components/Saves'
+import { AddRepoSetting } from '../components/AddRepo'
 
 function CoverCacheSetting() {
   const [size, setSize] = useState<number | null>(null)
@@ -302,12 +303,14 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <dt>{tr('Carpeta de juegos', 'Games folder')}</dt>
           <dd><InstallRootSetting /></dd>
         </div>
-        {isLinux() && isTauri && (
+        {isTauri && (
           <div>
             <dt>Steam</dt>
             <dd>
               <AddToSteam label={tr('Añadir NATIVE HUB a Steam', 'Add NATIVE HUB to Steam')} />
-              <p className="note-line">{tr('Para abrir NATIVE HUB desde el modo Juego de la Steam Deck. Cada juego se añade también desde su ficha. Si mueves el archivo .AppImage, vuelve a añadirlos.', 'To open NATIVE HUB from the Steam Deck game mode. Each game can also be added from its page. If you move the .AppImage file, add them again.')}</p>
+              <p className="note-line">{isLinux()
+                ? tr('Para abrir NATIVE HUB desde el modo Juego de la Steam Deck. Cada juego se añade también desde su ficha. Si mueves el archivo .AppImage, vuelve a añadirlos.', 'To open NATIVE HUB from the Steam Deck game mode. Each game can also be added from its page. If you move the .AppImage file, add them again.')
+                : tr('Para abrir NATIVE HUB desde Steam o Big Picture. Cada juego se añade también desde su ficha, con su portada. Antes de escribir se guarda una copia de tus accesos de Steam. Si mueves NATIVE HUB a otra carpeta, vuelve a añadirlos.', 'To open NATIVE HUB from Steam or Big Picture. Each game can also be added from its page, with its cover. Your Steam shortcuts are backed up before writing. If you move NATIVE HUB to another folder, add them again.')}</p>
             </dd>
           </div>
         )}
@@ -349,6 +352,10 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <dd>
             <button type="button" className="link" onClick={() => go({ name: 'review' })}>{tr('Revisar los proyectos nuevos que ha encontrado el escáner', 'Review the new projects the scanner found')} ›</button>
           </dd>
+        </div>
+        <div>
+          <dt>{tr('Añadir un proyecto de GitHub', 'Add a GitHub project')}</dt>
+          <dd><AddRepoSetting /></dd>
         </div>
         <div>
           <dt>{tr('Automatización', 'Automation')}</dt>
