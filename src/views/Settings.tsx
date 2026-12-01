@@ -19,6 +19,7 @@ import { ProtonSetting } from '../components/ProtonPicker'
 import { AddToSteam } from '../components/AddToSteam'
 import { DeckLinkSetting, DeckReceiverSetting } from '../components/SendToDeck'
 import { SavesSetting } from '../components/Saves'
+import { AddRepoSetting } from '../components/AddRepo'
 
 function CoverCacheSetting() {
   const [size, setSize] = useState<number | null>(null)
@@ -349,6 +350,10 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <dd>
             <button type="button" className="link" onClick={() => go({ name: 'review' })}>{tr('Revisar los proyectos nuevos que ha encontrado el escáner', 'Review the new projects the scanner found')} ›</button>
           </dd>
+        </div>
+        <div>
+          <dt>{tr('Añadir un proyecto de GitHub', 'Add a GitHub project')}</dt>
+          <dd><AddRepoSetting /></dd>
         </div>
         <div>
           <dt>{tr('Automatización', 'Automation')}</dt>

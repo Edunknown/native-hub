@@ -5,7 +5,7 @@
 
 import type { DiscordPresence,
   Approval, Automation, CandidateList, DownloadItem, DownloadProgress, ImportCandidate, ImportMode, ImportPreview, InstallPlan, RescanResult, Installation, UserFileCheck, ProjectReleases, UpdatePlan, DiscoverFilter, DiscoverResult, GameDetail, Home, JobFinished, JobProgress,
-  Platform, Project, RefreshResult, ReleasesStatus, Summary, UpdateEvent,
+  Platform, Project, RefreshResult, RepoPreview, ReleasesStatus, Summary, UpdateEvent,
 } from './types'
 
 import { errorText } from './errors'
@@ -67,6 +67,9 @@ export const api = {
   catalogRemoteCheck: () => call<boolean>('catalog_remote_check'),
   approve: (approval: Approval) => call<string>('approve_candidate', { approval }),
   reject: (id: number) => call<void>('reject_candidate', { id }),
+  repoPreview: (input: string) => call<RepoPreview>('repo_preview', { input }),
+  repoAdd: (request: { input: string; assetUrl: string; gameTitle: string; platform: string }) => call<{ slug: string; game: string; downloadId: number }>('repo_add', { request }),
+  repoRemove: (slug: string) => call<void>('repo_remove', { slug }),
 
   downloadStart: (slug: string) => call<number>('download_start', { slug }),
   projectReleases: (slug: string) => call<ProjectReleases>('project_releases', { slug }),

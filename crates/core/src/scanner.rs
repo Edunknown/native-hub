@@ -374,7 +374,7 @@ pub struct Approval {
 
 const KINDS: &[&str] = &["static_recomp", "decomp_port", "engine_reimpl", "source_port", "native_layer", "fan_remake", "decompilation", "other"];
 
-fn slugify(s: &str) -> String {
+pub(crate) fn slugify(s: &str) -> String {
     fold(s).replace(' ', "-")
 }
 

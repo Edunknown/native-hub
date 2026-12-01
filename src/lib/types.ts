@@ -527,3 +527,29 @@ export interface SavesInfo {
 }
 export interface SavesReport { deck: string; at: string; games: { project: string; result: string; detail: string | null }[] }
 export interface SavesSettings { enabled: boolean; last: SavesReport | null; conflicts: Record<string, unknown> }
+
+/** Archivo de la última release de un repositorio añadido a mano. */
+export interface RepoAsset {
+  name: string
+  url: string
+  size: number | null
+  sha256: string | null
+  os: string
+  recommended: boolean
+  /** Espacio libre que conviene tener (un archivo comprimido cuenta el triple). */
+  spaceNeeded: number | null
+}
+
+/** Comprobación de un repositorio de GitHub antes de añadirlo a mano. */
+export interface RepoPreview {
+  repo: {
+    owner: string; name: string; fullName: string; url: string; description: string | null; stars: number | null
+    archived: boolean; fork: boolean; parent: string | null; license: string | null; pushedAt: string | null; createdAt: string | null
+  }
+  existing: { slug: string; game: string; name: string; manual: boolean } | null
+  release: { tag: string; url: string; publishedAt: string | null; prerelease: boolean | null } | null
+  assets: RepoAsset[]
+  ambiguous: boolean
+  freeBytes: number | null
+  suggestedTitle: string
+}

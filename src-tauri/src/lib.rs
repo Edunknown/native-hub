@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use native_hub_core::http::UreqFetcher;
 use native_hub_core::cover::{self, UreqImages};
-use native_hub_core::{Error, Result, catalog, db, download, import, install, proton, query, releases, remote, scanner, sync, update};
+use native_hub_core::{Error, Result, catalog, db, download, import, install, manual, proton, query, releases, remote, scanner, sync, update};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -645,6 +645,56 @@ async fn download_asset(app: AppHandle, slug: String, url: String) -> Result<i64
     .map_err(|e| Error::Invalid(e.to_string()))??;
     ensure_download_worker(&app);
     Ok(id)
+}
+
+// ---------- Añadir un repositorio de GitHub a mano ----------
+
+/// Espacio libre en la unidad donde se guardan las descargas (la de punto de montaje más largo
+/// que contiene la carpeta). `None` si el sistema no lo dice.
+fn free_space(dir: &std::path::Path) -> Option<u64> {
+    let dir = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    let disks = sysinfo::Disks::new_with_refreshed_list();
+    disks
+        .list()
+        .iter()
+        .filter(|d| dir.starts_with(d.mount_point()))
+        .max_by_key(|d| d.mount_point().as_os_str().len())
+        .map(|d| d.available_space())
+}
+
+#[tauri::command]
+async fn repo_preview(app: AppHandle, input: String) -> Result<Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let s = app.state::<AppState>();
+        let conn = s.job_conn()?;
+        manual::preview(&conn, s.fetcher().as_ref(), &input, free_space(&s.downloads_dir))
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))?
+}
+
+/// Crea el proyecto y pone en la cola el archivo elegido. No se ejecuta nada: al terminar, la
+/// descarga se instala como cualquier otra (un instalador solo se registra).
+#[tauri::command]
+async fn repo_add(app: AppHandle, request: manual::AddRequest) -> Result<Value> {
+    let app2 = app.clone();
+    let out = tauri::async_runtime::spawn_blocking(move || {
+        let s = app2.state::<AppState>();
+        let free = free_space(&s.downloads_dir);
+        let added = s.with_mut(|c| manual::add(c, s.fetcher().as_ref(), &request, free))?;
+        let id = s.with(|c| download::enqueue_asset(c, &s.downloads_dir, &added.slug, Some(added.chosen)))?;
+        log::info!("manual add: {} (download {id})", added.slug);
+        Ok::<_, Error>(json!({ "slug": added.slug, "game": added.game, "downloadId": id }))
+    })
+    .await
+    .map_err(|e| Error::Invalid(e.to_string()))??;
+    ensure_download_worker(&app);
+    Ok(out)
+}
+
+#[tauri::command]
+fn repo_remove(s: State<AppState>, slug: String) -> Result<()> {
+    s.with_mut(|c| manual::remove(c, &slug))
 }
 
 #[tauri::command]
@@ -1591,6 +1641,9 @@ pub fn run() {
             candidates,
             approve_candidate,
             reject_candidate,
+            repo_preview,
+            repo_add,
+            repo_remove,
             sync_recompendium,
             approve_suggested,
             approve_all_suggested,
