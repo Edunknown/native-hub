@@ -1,4 +1,6 @@
 //! Pruebas del Installation Manager y del Game File Validator.
+// Windows and Linux builds: a Mac never installs .exe files (see tests/macos.rs).
+#![cfg(not(target_os = "macos"))]
 
 use std::fs;
 use std::io::Write;

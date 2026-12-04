@@ -19,6 +19,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pickLinuxAsset } from './linux-asset.mjs'
+import { macosAssets } from './macos-asset.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const args = new Set(process.argv.slice(2))
@@ -274,6 +275,8 @@ for (const p of projects.values()) {
     release,
     windowsAsset,
     linuxAsset: linuxAsset ? { name: linuxAsset.name, url: linuxAsset.url, size: linuxAsset.size ?? null, sizeApprox: linuxAsset.sizeApprox ?? false, sha256: linuxAsset.sha256 ?? null } : null,
+    // macOS builds for Apple Silicon and for Intel Macs (a Mac cannot open the Windows one).
+    ...macosAssets(p, release?.assets),
     hasWindowsExecutable: !c || ambiguous ? null : Boolean(windowsAsset),
     listing: installable ? 'library' : 'in_development',
     summary: p.summary ?? null,

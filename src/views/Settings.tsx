@@ -14,7 +14,7 @@ import type { Automation, CatalogStatus, DiscordPresence } from '../lib/types'
 import { fmtDateTime, fmtSize } from '../lib/format'
 import { lang, setLang, tr } from '../lib/i18n'
 import { ErrorNote } from '../components/ErrorNote'
-import { isLinux, platform } from '../lib/platform'
+import { isLinux, isMac, platform } from '../lib/platform'
 import { ProtonSetting } from '../components/ProtonPicker'
 import { AddToSteam } from '../components/AddToSteam'
 import { DeckLinkSetting, DeckReceiverSetting } from '../components/SendToDeck'
@@ -205,7 +205,7 @@ function TokenSetting() {
   if (live.status?.unsupported) return <span className="tbd">{tr('Solo en la app de escritorio', 'Desktop app only')}</span>
   const save = async () => {
     setBusy(true); setMsg(null)
-    try { await task({ title: tr('Guardando el token de GitHub', 'Saving the GitHub token'), steps: [tr('Comprobando el token con GitHub', 'Checking the token with GitHub'), isLinux() ? tr('Guardándolo en el llavero del sistema', 'Saving it to the system keyring') : tr('Guardándolo en el Administrador de credenciales', 'Saving it to Credential Manager')], minMs: 1800, done: tr('Token guardado', 'Token saved') }, () => api.setGithubToken(value)); setValue(''); setMsg(isLinux() ? tr('Token guardado en el llavero del sistema.', 'Token saved to the system keyring.') : tr('Token guardado en el Administrador de credenciales de Windows.', 'Token saved to Windows Credential Manager.')); live.reload() }
+    try { await task({ title: tr('Guardando el token de GitHub', 'Saving the GitHub token'), steps: [tr('Comprobando el token con GitHub', 'Checking the token with GitHub'), isMac() ? tr('Guardándolo en el llavero de macOS', 'Saving it to the macOS keychain') : isLinux() ? tr('Guardándolo en el llavero del sistema', 'Saving it to the system keyring') : tr('Guardándolo en el Administrador de credenciales', 'Saving it to Credential Manager')], minMs: 1800, done: tr('Token guardado', 'Token saved') }, () => api.setGithubToken(value)); setValue(''); setMsg(isMac() ? tr('Token guardado en el llavero de macOS.', 'Token saved to the macOS keychain.') : isLinux() ? tr('Token guardado en el llavero del sistema.', 'Token saved to the system keyring.') : tr('Token guardado en el Administrador de credenciales de Windows.', 'Token saved to Windows Credential Manager.')); live.reload() }
     catch (e) { setMsg(String(e)) } finally { setBusy(false) }
   }
   const clear = async () => { await api.clearGithubToken(); setMsg(tr('Token eliminado.', 'Token removed.')); live.reload() }
@@ -219,7 +219,7 @@ function TokenSetting() {
           <button type="button" className="btn-line" disabled={busy || !value.trim()} onClick={save}>{busy ? tr('Comprobando…', 'Checking…') : tr('Guardar', 'Save')}</button>
         </div>
       )}
-      <p className="note-line">{isLinux() ? tr('Opcional. Sin token, GitHub permite 60 consultas por hora; con uno, 5.000. Basta un token sin permisos (solo lectura de repositorios públicos). Se guarda en el llavero del sistema (KWallet en la Steam Deck), nunca en archivos; en el modo Juego puede no haber llavero, y entonces no se recuerda.', 'Optional. Without a token GitHub allows 60 requests per hour; with one, 5,000. A token with no scopes is enough (read-only access to public repositories). It is stored in the system keyring (KWallet on the Steam Deck), never in files; game mode may have no keyring, and then it is not remembered.') : tr('Opcional. Sin token, GitHub permite 60 consultas por hora; con uno, 5.000. Basta un token sin permisos (solo lectura de repositorios públicos). Se guarda en el Administrador de credenciales de Windows, nunca en archivos.', 'Optional. Without a token GitHub allows 60 requests per hour; with one, 5,000. A token with no scopes is enough (read-only access to public repositories). It is stored in Windows Credential Manager, never in files.')}</p>
+      <p className="note-line">{isMac() ? tr('Opcional. Sin token, GitHub permite 60 consultas por hora; con uno, 5.000. Basta un token sin permisos (solo lectura de repositorios públicos). Se guarda en el llavero de macOS, nunca en archivos.', 'Optional. Without a token GitHub allows 60 requests per hour; with one, 5,000. A token with no scopes is enough (read-only access to public repositories). It is stored in the macOS keychain, never in files.') : isLinux() ? tr('Opcional. Sin token, GitHub permite 60 consultas por hora; con uno, 5.000. Basta un token sin permisos (solo lectura de repositorios públicos). Se guarda en el llavero del sistema (KWallet en la Steam Deck), nunca en archivos; en el modo Juego puede no haber llavero, y entonces no se recuerda.', 'Optional. Without a token GitHub allows 60 requests per hour; with one, 5,000. A token with no scopes is enough (read-only access to public repositories). It is stored in the system keyring (KWallet on the Steam Deck), never in files; game mode may have no keyring, and then it is not remembered.') : tr('Opcional. Sin token, GitHub permite 60 consultas por hora; con uno, 5.000. Basta un token sin permisos (solo lectura de repositorios públicos). Se guarda en el Administrador de credenciales de Windows, nunca en archivos.', 'Optional. Without a token GitHub allows 60 requests per hour; with one, 5,000. A token with no scopes is enough (read-only access to public repositories). It is stored in Windows Credential Manager, never in files.')}</p>
       {msg && <p className="note-line">{msg}</p>}
     </>
   )
@@ -305,7 +305,7 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
           <dt>{tr('Carpeta de juegos', 'Games folder')}</dt>
           <dd><InstallRootSetting /></dd>
         </div>
-        {isTauri && (
+        {isTauri && !isMac() && (
           <div>
             <dt>Steam</dt>
             <dd>
@@ -322,13 +322,13 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
             <dd><DeckReceiverSetting /></dd>
           </div>
         )}
-        {!platform.steamDeck && (
+        {!platform.steamDeck && !isMac() && (
           <div>
             <dt>Steam Deck</dt>
             <dd><DeckLinkSetting /></dd>
           </div>
         )}
-        {!platform.steamDeck && (
+        {!platform.steamDeck && !isMac() && (
           <div>
             <dt>{tr('Partidas', 'Saves')}</dt>
             <dd><SavesSetting /></dd>

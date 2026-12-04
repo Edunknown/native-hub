@@ -35,6 +35,8 @@ export interface Asset {
   size: number | null
   sizeApprox?: boolean
   sha256: string | null
+  /** macOS builds only: processor the build is made for, by its name. */
+  arch?: 'universal' | 'arm64' | 'x86_64' | 'unknown'
 }
 
 export interface Release {
@@ -86,6 +88,10 @@ export interface Project {
   windowsAsset: Asset | null
   /** Native Linux x86_64 build of the latest release (Steam Deck included), if any. */
   linuxAsset?: Asset | null
+  /** Native macOS build for Apple Silicon (universal, arm64, or Intel through Rosetta 2). */
+  macosAsset?: Asset | null
+  /** Native macOS build for Intel Macs (never an Apple Silicon-only one). */
+  macosIntelAsset?: Asset | null
   hasWindowsExecutable: boolean | null
   listing: Listing
   summary: string | null
@@ -388,7 +394,7 @@ export interface InstallPlan {
   assetName: string
   method: 'extract_zip' | 'extract_tar' | 'copy_exe' | 'copy_app_image' | 'installer' | 'manual' | 'received'
   /** Build being installed: native Linux, or Windows (opened with Proton on Linux). */
-  assetOs?: 'linux' | 'windows'
+  assetOs?: 'linux' | 'macos' | 'windows'
   installDir: string
   dirExists: boolean
   downloaded: boolean
@@ -414,7 +420,7 @@ export interface Installation {
   lastPlayedAt: string | null
   config: {
     method?: InstallPlan['method'] | 'imported'
-    assetOs?: 'linux' | 'windows'
+    assetOs?: 'linux' | 'macos' | 'windows'
     /** Proton build for this game (null: the one chosen in Settings). */
     proton?: string | null
     imported?: { from: string; mode: ImportMode; at: string; leftover?: string | null } | null

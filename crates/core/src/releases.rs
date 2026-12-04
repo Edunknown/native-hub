@@ -270,6 +270,90 @@ pub fn pick_linux_asset<'a>(assets: &'a [AssetInfo], pattern: Option<&str>) -> O
         .max_by_key(|a| score(a))
 }
 
+// ---------- macOS build (same logic as scripts/macos-asset.mjs) ----------
+
+/// Names that say "macOS": mac, macOS, OSX, Darwin, Apple Silicon, or a disk image.
+const MACOS: &str = r"(?i)(mac|osx|darwin|apple|\.dmg$)";
+/// Other systems (iOS, Apple TV, Linux, Windows), PowerPC Macs, extras that are not the game
+/// (symbols, sources, editors, translators, servers, kits, checksums) and formats NATIVE HUB does not install on a
+/// Mac (.pkg installers, raw binaries, self-extracting scripts).
+const NOT_MACOS: &str = r"(?i)(windows|win32|win64|msvc|mingw|linux|ubuntu|debian|fedora|appimage|steam[-_ ]?deck|android|iphone|ipad|appletv|tvos|ppc|powerpc|tiger|leopard|symbols|debug|source|editor|translat|dedicated|server|host[-_]objects|(^|[-_. ])(ios|src|lsp|term|sdk|kit)([-_. ]|$)|\.txt$|\.md$|\.sha256$|\.sig$|\.asc$|\.json$|\.manifest$|\.pkg$|\.deb$|\.rpm$|\.exe$|\.msi$|\.apk$|\.ipa$|\.bin$|\.run$|\.7z$|\.rar$)";
+/// Formats NATIVE HUB installs on a Mac: disk images and archives.
+const MACOS_FORMAT: &str = r"(?i)\.(dmg|zip|tar\.gz|tgz|tar\.xz|txz|tar\.zst|tzst|tar)$";
+const MAC_ARM: &str = r"(?i)(arm64|aarch64|apple[-_ ]?silicon|(^|[-_. ])(arm|m1)([-_. ]|$))";
+const MAC_X86: &str = r"(?i)(x86_64|x86-64|x64|amd64|intel|(^|[-_. ])x86([-_. ]|$))";
+const MAC_UNIVERSAL: &str = r"(?i)(universal|multiarch|(^|[-_. ])(uni|ub)([-_. ]|$))";
+
+/// Processor a Mac build is made for, by its name: "universal", "arm64" (Apple Silicon),
+/// "x86_64" (Intel) or "unknown" when the name does not say.
+pub fn mac_arch(name: &str) -> &'static str {
+    use std::sync::LazyLock;
+    static RE: LazyLock<[Regex; 3]> = LazyLock::new(|| [MAC_ARM, MAC_X86, MAC_UNIVERSAL].map(|r| Regex::new(r).expect("regex")));
+    let [arm, x86, uni] = &*RE;
+    let (a, x) = (arm.is_match(name), x86.is_match(name));
+    if uni.is_match(name) || (a && x) {
+        "universal"
+    } else if a {
+        "arm64"
+    } else if x {
+        "x86_64"
+    } else {
+        "unknown"
+    }
+}
+
+/// Native macOS build of a release for a Mac with `host` processor ("arm64" or "x86_64"): a
+/// disk image or an archive whose name says macOS. Builds for both processors and for this
+/// one win; on Apple Silicon an Intel-only build is the last choice (it runs with Rosetta 2),
+/// on an Intel Mac an Apple Silicon-only build is never chosen. Archives win over disk images
+/// on a tie.
+pub fn pick_macos_asset<'a>(assets: &'a [AssetInfo], pattern: Option<&str>, host: &str) -> Option<&'a AssetInfo> {
+    if let Some(p) = pattern.and_then(|p| Regex::new(p).ok()) {
+        return assets.iter().find(|a| p.is_match(&a.name) && (host != "x86_64" || mac_arch(&a.name) != "arm64"));
+    }
+    use std::sync::LazyLock;
+    static RE: LazyLock<[Regex; 3]> = LazyLock::new(|| [MACOS, NOT_MACOS, MACOS_FORMAT].map(|r| Regex::new(r).expect("regex")));
+    let [mac, not_mac, format] = &*RE;
+    let score = |a: &AssetInfo| -> i32 {
+        let arch = match (mac_arch(&a.name), host) {
+            ("universal", _) => 4,
+            ("arm64", "arm64") | ("x86_64", "x86_64") => 4,
+            ("unknown", _) => 2,
+            _ => 1,
+        };
+        arch * 10 + (!a.name.to_lowercase().ends_with(".dmg")) as i32
+    };
+    assets
+        .iter()
+        .filter(|a| mac.is_match(&a.name) && format.is_match(&a.name) && !not_mac.is_match(&a.name))
+        .filter(|a| host != "x86_64" || mac_arch(&a.name) != "arm64")
+        .max_by_key(|a| score(a))
+}
+
+/// The build NATIVE HUB installs natively on this computer: Linux on Linux, macOS on a Mac
+/// (for its processor), none on Windows (the Windows build is the native one there).
+pub fn pick_native_asset<'a>(assets: &'a [AssetInfo], linux_pattern: Option<&str>, macos_pattern: Option<&str>) -> Option<&'a AssetInfo> {
+    if crate::platform::is_linux() {
+        pick_linux_asset(assets, linux_pattern)
+    } else if crate::platform::is_macos() {
+        pick_macos_asset(assets, macos_pattern, crate::platform::mac_host_arch())
+    } else {
+        None
+    }
+}
+
+fn mac_asset_json(a: &AssetInfo) -> Value {
+    json!({"name": a.name, "url": a.url, "size": a.size, "sizeApprox": false, "sha256": a.sha256, "arch": mac_arch(&a.name)})
+}
+
+/// Sets `macosAsset` (Apple Silicon) and `macosIntelAsset` (Intel) of a project from its
+/// release files.
+pub fn set_macos_assets(data: &mut Value, assets: &[AssetInfo]) {
+    let pattern = data["macosAssetPattern"].as_str().map(str::to_owned);
+    data["macosAsset"] = pick_macos_asset(assets, pattern.as_deref(), "arm64").map(mac_asset_json).unwrap_or(Value::Null);
+    data["macosIntelAsset"] = pick_macos_asset(assets, pattern.as_deref(), "x86_64").map(mac_asset_json).unwrap_or(Value::Null);
+}
+
 fn asset_json(a: &AssetInfo) -> Value {
     json!({"name": a.name, "url": a.url, "size": a.size, "sizeApprox": false, "sha256": a.sha256})
 }
@@ -344,6 +428,7 @@ pub fn refresh_project(conn: &Connection, f: &dyn Fetcher, slug: &str) -> Result
             data["windowsAsset"] = pick.asset.map(asset_json).unwrap_or(Value::Null);
             let linux_pattern = data["linuxAssetPattern"].as_str().map(str::to_owned);
             data["linuxAsset"] = pick_linux_asset(&r.assets, linux_pattern.as_deref()).map(asset_json).unwrap_or(Value::Null);
+            set_macos_assets(&mut data, &r.assets);
             data["hasWindowsExecutable"] = if pick.ambiguous { Value::Null } else { json!(has_win) };
             data["repoExists"] = json!(true);
             data["listing"] = json!(if has_win && !takedown { "library" } else { "in_development" });
@@ -362,6 +447,8 @@ pub fn refresh_project(conn: &Connection, f: &dyn Fetcher, slug: &str) -> Result
             data["release"] = Value::Null;
             data["windowsAsset"] = Value::Null;
             data["linuxAsset"] = Value::Null;
+            data["macosAsset"] = Value::Null;
+            data["macosIntelAsset"] = Value::Null;
             data["hasWindowsExecutable"] = json!(false);
             data["repoExists"] = json!(true);
             data["listing"] = json!("in_development");
@@ -393,7 +480,7 @@ pub fn refresh_project(conn: &Connection, f: &dyn Fetcher, slug: &str) -> Result
     Ok(RefreshOutcome { slug: slug.to_owned(), status, tag, events })
 }
 
-const LIVE_KEYS: &[&str] = &["release", "windowsAsset", "linuxAsset", "hasWindowsExecutable", "repoExists", "listing", "checkedAt"];
+const LIVE_KEYS: &[&str] = &["release", "windowsAsset", "linuxAsset", "macosAsset", "macosIntelAsset", "hasWindowsExecutable", "repoExists", "listing", "checkedAt"];
 
 fn live_fields(data: &Value) -> Value {
     Value::Object(LIVE_KEYS.iter().filter_map(|k| Some((k.to_string(), data.get(*k)?.clone()))).collect())
@@ -612,14 +699,17 @@ pub fn project_releases(conn: &Connection, f: &dyn Fetcher, slug: &str, limit: u
     let forge = Forge::from_repo_url(&repo_url).ok_or_else(|| Error::Invalid(crate::t!("forja no soportada: {repo_url}", "unsupported forge: {repo_url}")))?;
     let pattern = data["windowsAssetPattern"].as_str().map(str::to_owned);
     let linux_pattern = data["linuxAssetPattern"].as_str().map(str::to_owned);
+    let macos_pattern = data["macosAssetPattern"].as_str().map(str::to_owned);
     let releases = list_releases(conn, f, &forge, limit)?;
     Ok(json!({
         "project": slug,
         "repoUrl": repo_url,
         "releases": releases.iter().map(|r| {
-            // On Linux the native build is recommended; the Windows one opens with Proton.
-            let linux = crate::platform::is_linux().then(|| pick_linux_asset(&r.assets, linux_pattern.as_deref())).flatten();
-            let rec = linux.or(pick_windows_asset(&r.assets, pattern.as_deref()).asset).map(|a| a.url.clone());
+            // On Linux and macOS the native build is recommended. On Linux the Windows one opens
+            // with Proton; a Mac cannot open it, so there nothing else is recommended.
+            let native = pick_native_asset(&r.assets, linux_pattern.as_deref(), macos_pattern.as_deref());
+            let windows = if crate::platform::is_macos() { None } else { pick_windows_asset(&r.assets, pattern.as_deref()).asset };
+            let rec = native.or(windows).map(|a| a.url.clone());
             json!({
                 "tag": r.tag, "url": r.url, "publishedAt": r.published_at, "prerelease": r.prerelease,
                 "assets": r.assets.iter().map(|a| json!({

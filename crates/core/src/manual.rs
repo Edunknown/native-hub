@@ -91,10 +91,14 @@ fn latest_release(conn: &Connection, f: &dyn Fetcher, repo: &Repo) -> Result<Opt
     })
 }
 
-/// Archivo recomendado para este ordenador: la build nativa de Linux si la hay, si no la de Windows.
+/// Archivo recomendado para este ordenador: la build nativa de Linux o macOS si la hay; si no,
+/// la de Windows (en un Mac no hay alternativa: no puede abrirla).
 fn recommended(assets: &[AssetInfo]) -> (Option<&AssetInfo>, bool) {
-    if let Some(a) = crate::platform::is_linux().then(|| releases::pick_linux_asset(assets, None)).flatten() {
+    if let Some(a) = releases::pick_native_asset(assets, None, None) {
         return (Some(a), false);
+    }
+    if crate::platform::is_macos() {
+        return (None, false);
     }
     let pick = releases::pick_windows_asset(assets, None);
     (pick.asset, pick.ambiguous)
@@ -311,7 +315,8 @@ pub fn add(conn: &mut Connection, f: &dyn Fetcher, req: &AddRequest, free_bytes:
         "repo": {"host": "github", "owner": repo.owner, "name": repo.name}, "repoUrl": repo.url, "repoMovedFrom": null, "homepage": s(m, "homepage").filter(|h| h.starts_with("https://")),
         "repoExists": true, "release": null, "windowsAsset": null, "hasWindowsExecutable": null, "listing": "in_development",
         "windowsAssetPattern": if os == "windows" { pattern.clone() } else { None },
-        "linuxAssetPattern": if os == "linux" { pattern } else { None },
+        "linuxAssetPattern": if os == "linux" { pattern.clone() } else { None },
+        "macosAssetPattern": if os == "macos" { pattern } else { None },
         "summary": s(m, "description"), "requirementsText": null, "requirements": null, "tags": [],
         "stars": stars, "createdAt": created, "pushedAt": pushed,
         "license": m.pointer("/license/spdx_id").and_then(Value::as_str).filter(|l| *l != "NOASSERTION"),

@@ -36,6 +36,12 @@ Descarga el instalador `NATIVE.HUB_<versión>_x64-setup.exe` desde [Releases](..
 
 Descarga `NATIVE-HUB_<versión>_x64-portable.zip`, descomprímelo donde quieras (también en un USB) y abre `NATIVE HUB.exe`. Como la carpeta trae un archivo llamado `portable`, todo se guarda junto al ejecutable: `data\` (base de datos, descargas y perfil de WebView) y `Games\`. Para usarlo como la versión instalada, borra el archivo `portable`. Necesita WebView2, que viene con Windows 11. El token opcional de GitHub sigue en el Administrador de credenciales del usuario de Windows.
 
+### macOS
+
+Descarga `NATIVE.HUB_<versión>_universal.dmg` (macOS 11 o posterior, Apple Silicon e Intel), ábrelo y arrastra NATIVE HUB a Aplicaciones. No está firmado con un Developer ID de Apple: la primera vez macOS puede negarse a abrirlo; ve a Ajustes del Sistema › Privacidad y seguridad y pulsa «Abrir igualmente» (o clic derecho en la app › Abrir).
+
+En un Mac solo se instalan las versiones para macOS que publica cada proyecto (unas 350 del catálogo; para Intel, menos). Un Mac no puede abrir juegos de Windows, así que los proyectos que solo publican la versión de Windows aparecen como «Sin versión para Mac». NATIVE HUB elige la build de tu procesador: universal o Apple Silicon en los Mac con chip M (las de Intel solo si no hay otra, con Rosetta 2) y universal o Intel en los Mac con Intel. Instala ZIP, tar y `.dmg` (la imagen se monta en solo lectura, se copia la app y se desmonta; nada se ejecuta). Juegos en `~/Games/NATIVE HUB`; datos en `~/Library/Application Support/dev.nativehub.app`; token de GitHub en el llavero de macOS. «Añadir a Steam», Proton y la Steam Deck no están en la versión para Mac.
+
 Datos de la app: `%APPDATA%\dev.nativehub.app` (base de datos) y `%LOCALAPPDATA%\dev.nativehub.app` (descargas). Juegos: `Documentos\NATIVE HUB` por defecto.
 
 ## Documentación
@@ -50,12 +56,13 @@ Datos de la app: `%APPDATA%\dev.nativehub.app` (base de datos) y `%LOCALAPPDATA%
 | Rust (`rustup`) | Backend de Tauri |
 | Microsoft C++ Build Tools + SDK de Windows | Enlazar el ejecutable en Windows |
 | WebView2 | Motor de la interfaz (viene con Windows 11) |
+| Xcode Command Line Tools (`xcode-select --install`) | Compilar en un Mac |
 
 ```powershell
 npm install                 # dependencias
 npm run dev                 # interfaz en el navegador: http://localhost:1420
 npm run tauri dev           # app de escritorio (necesita Rust y C++ Build Tools)
-npm run tauri build         # instalador NSIS en target\release\bundle\nsis
+npm run tauri build         # instalador NSIS en target\release\bundle\nsis (en un Mac: .app y .dmg en target/release/bundle)
 npm run catalog:update      # reimporta Recompendium y comprueba releases en GitHub
 npm run catalog:build       # solo une fuentes y comprueba lo no revisado en 12 h
 npm run catalog:covers      # resuelve portadas y capturas de IGDB (necesita IGDB_CLIENT_ID / IGDB_CLIENT_SECRET)
@@ -72,9 +79,9 @@ Las releases las genera GitHub Actions (`.github/workflows/release.yml`):
 2. Escribe las notas en `docs/releases/v<versión>.md`. Su primer párrafo es el resumen que enseña la app al avisar de la actualización.
 3. Sube un tag: `git tag v<versión> && git push origin v<versión>`.
 
-El workflow pasa las pruebas del núcleo, genera el instalador firmado, `latest.json` y el ZIP portable, y lo deja todo en una release **borrador** con sus SHA-256. No llega a nadie hasta que publicas el borrador en GitHub. Necesita dos secretos del repositorio: `TAURI_SIGNING_PRIVATE_KEY` (el contenido de la clave privada del updater, que nunca va en el repo) y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (vacío si no tiene contraseña).
+El workflow pasa las pruebas del núcleo, genera el instalador firmado, `latest.json`, el ZIP portable, el AppImage y el `.dmg` universal de macOS, y lo deja todo en una release **borrador** con sus SHA-256. No llega a nadie hasta que publicas el borrador en GitHub. Necesita dos secretos del repositorio: `TAURI_SIGNING_PRIVATE_KEY` (el contenido de la clave privada del updater, que nunca va en el repo) y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (vacío si no tiene contraseña).
 
-Cada push y cada PR pasa `.github/workflows/ci.yml`: pruebas del núcleo en Windows y Linux, lint, tipos y build de la interfaz, validación del catálogo y los adaptadores (`node scripts/check-catalog.mjs`) y comprobación de la app de escritorio en Windows.
+Cada push y cada PR pasa `.github/workflows/ci.yml`: pruebas del núcleo en Windows, Linux y macOS, lint, tipos y build de la interfaz, validación del catálogo y los adaptadores (`node scripts/check-catalog.mjs`) y comprobación de la app de escritorio en Windows, Linux y macOS.
 
 Estructura: `src/` interfaz, `src-tauri/` app de escritorio, `crates/core/` núcleo en Rust (SQLite, releases, escáner, descargas, instalación, actualizaciones, sincronización), `catalog/` datos del catálogo y adaptadores, `scripts/` generación del catálogo.
 

@@ -8,7 +8,7 @@ import { useNav } from '../app/nav'
 import { api, isTauri, openExternal } from '../lib/api'
 import type { RepoAsset, RepoPreview } from '../lib/types'
 import { fmtDate, fmtSize } from '../lib/format'
-import { isLinux } from '../lib/platform'
+import { isLinux, isMac } from '../lib/platform'
 import { tr } from '../lib/i18n'
 import { ErrorNote } from './ErrorNote'
 
@@ -39,10 +39,11 @@ function repoChecks(p: RepoPreview, asset: RepoAsset | null): Check[] {
       : { mark: 'fail', text: tr('La release no trae ningún archivo para descargar.', 'The release has no files to download.') })
     return out
   }
-  const fit = asset.os === 'windows' || (isLinux() && asset.os === 'linux')
+  const fit = isMac() ? asset.os === 'macos' : asset.os === 'windows' || (isLinux() && asset.os === 'linux')
+  const here = isMac() ? 'macOS' : isLinux() ? 'Linux' : 'Windows'
   out.push(fit
     ? { mark: 'ok', text: `${tr('Archivo para', 'File for')} ${osLabel[asset.os]}: ${asset.name}` }
-    : { mark: 'warn', text: `${asset.name}: ${tr('su nombre no dice que sea para', 'its name does not say it is for')} ${isLinux() ? 'Linux' : 'Windows'} (${osLabel[asset.os] ?? asset.os}).` })
+    : { mark: isMac() && asset.os === 'windows' ? 'fail' : 'warn', text: `${asset.name}: ${tr('su nombre no dice que sea para', 'its name does not say it is for')} ${here} (${osLabel[asset.os] ?? asset.os}).` })
   out.push({ mark: 'ok', text: tr('Se descarga de la release del propio repositorio, en github.com.', 'It downloads from the repository’s own release, on github.com.') })
   out.push(asset.sha256
     ? { mark: 'ok', text: tr('GitHub publica su SHA-256: se comprueba al terminar y, si no coincide, el archivo se descarta.', 'GitHub publishes its SHA-256: it is checked when the download ends and, if it does not match, the file is discarded.') }
@@ -56,7 +57,7 @@ function repoChecks(p: RepoPreview, asset: RepoAsset | null): Check[] {
   } else {
     out.push({ mark: 'ok', text: `${tr('Espacio en disco', 'Disk space')}: ${tr('ocupa', 'it takes')} ${fmtSize(asset.size)}, ${tr('quedan', 'there are')} ${fmtSize(p.freeBytes)} ${tr('libres', 'free')}` })
   }
-  if (!isLinux()) out.push({ mark: 'later', text: tr('El antivirus de Windows lo revisa al guardarlo; si lo bloquea, NATIVE HUB lo dice y no lo instala.', 'Windows antivirus scans it when it is saved; if it blocks it, NATIVE HUB says so and does not install it.') })
+  if (!isLinux() && !isMac()) out.push({ mark: 'later', text: tr('El antivirus de Windows lo revisa al guardarlo; si lo bloquea, NATIVE HUB lo dice y no lo instala.', 'Windows antivirus scans it when it is saved; if it blocks it, NATIVE HUB says so and does not install it.') })
   return out
 }
 

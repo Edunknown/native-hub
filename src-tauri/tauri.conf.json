@@ -33,8 +33,14 @@
     "active": true,
     "targets": [
       "nsis",
-      "appimage"
+      "appimage",
+      "app",
+      "dmg"
     ],
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
+    },
     "linux": {
       "appimage": {
         "bundleMediaFramework": false
