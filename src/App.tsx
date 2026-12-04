@@ -9,6 +9,7 @@ import { LiveProvider } from './app/live'
 import { NavProvider, useNav } from './app/nav'
 import { Shell } from './app/Shell'
 import { Welcome } from './app/Welcome'
+import { WhatsNew } from './app/WhatsNew'
 import { useTheme } from './app/theme'
 import { Review } from './views/Review'
 import { tr } from './lib/i18n'
@@ -59,6 +60,7 @@ export default function App() {
           <Router {...t} />
         </Shell>
         <Welcome theme={t.theme} setTheme={t.setTheme} />
+        <WhatsNew />
       </NavProvider>
       </LibraryProvider>
       </DownloadsProvider>

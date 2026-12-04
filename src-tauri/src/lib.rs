@@ -1493,6 +1493,33 @@ fn onboarding_done(s: State<AppState>) -> Result<bool> {
     s.with(|c| Ok(setting(c, "onboarding_done").is_some()))
 }
 
+/// What the «What's new» window needs on startup: this version, the last version whose news
+/// were shown (None before 1.4.0, when nothing was recorded), and whether this is a fresh
+/// install (the welcome guide has not been completed), which never shows news.
+#[tauri::command]
+fn whats_new_state(app: AppHandle, s: State<AppState>) -> Result<Value> {
+    let current = app.package_info().version.to_string();
+    s.with(|c| {
+        Ok(json!({
+            "current": current,
+            "lastSeen": setting(c, "whats_new_seen"),
+            "fresh": setting(c, "onboarding_done").is_none(),
+        }))
+    })
+}
+
+/// Records that the news of `version` were shown (or that a fresh install starts there).
+#[tauri::command]
+fn whats_new_seen(s: State<AppState>, version: String) -> Result<()> {
+    s.with(|c| {
+        c.execute(
+            "INSERT INTO settings (key, value) VALUES ('whats_new_seen', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [version],
+        )?;
+        Ok(())
+    })
+}
+
 #[tauri::command]
 fn onboarding_set(s: State<AppState>, done: bool) -> Result<()> {
     s.with(|c| {
@@ -1729,6 +1756,8 @@ pub fn run() {
             is_portable,
             onboarding_done,
             onboarding_set,
+            whats_new_state,
+            whats_new_seen,
             log_client_error,
             log_report,
             log_open_folder,

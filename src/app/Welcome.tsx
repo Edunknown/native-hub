@@ -8,6 +8,7 @@ import { fmtNum } from '../lib/format'
 import { lang, setLang, tr } from '../lib/i18n'
 import { AutomationSetting, InstallRootSetting } from '../views/Settings'
 import { useCatalog } from './catalog'
+import { isMac } from '../lib/platform'
 import { Mark } from './icons'
 import { useNav } from './nav'
 import type { Theme } from './theme'
@@ -25,10 +26,15 @@ const PRINCIPLES = [
     title: tr('Nada se instala sin que lo veas', 'Nothing is installed without you seeing it'),
     text: tr('Antes de instalar o actualizar te enseña el plan. Los instaladores externos solo se abren cuando lo confirmas, y las actualizaciones guardan una copia para deshacerlas.', 'Before installing or updating it shows you the plan. External installers only open when you confirm, and updates keep a backup so they can be undone.'),
   },
-  {
-    title: tr('Solo es instalable lo que tiene ejecutable para Windows', 'Only projects with a Windows executable can be installed'),
-    text: tr('El resto del catálogo está en «En desarrollo»: puedes consultarlo, pero no se instala hasta que su release publica un ejecutable.', 'The rest of the catalog is "In development": you can look at it, but it is not installable until its release publishes an executable.'),
-  },
+  isMac()
+    ? {
+        title: tr('En un Mac, solo lo que tiene versión para macOS', 'On a Mac, only projects with a macOS build'),
+        text: tr('Un Mac no puede abrir juegos de Windows. Los proyectos sin versión para macOS se pueden consultar, pero no se instalan hasta que su release publica una.', 'A Mac cannot open Windows games. Projects without a macOS build can be looked at, but are not installable until their release publishes one.'),
+      }
+    : {
+        title: tr('Solo es instalable lo que tiene ejecutable para Windows', 'Only projects with a Windows executable can be installed'),
+        text: tr('El resto del catálogo está en «En desarrollo»: puedes consultarlo, pero no se instala hasta que su release publica un ejecutable.', 'The rest of the catalog is "In development": you can look at it, but it is not installable until its release publishes an executable.'),
+      },
 ]
 
 export function Welcome({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
