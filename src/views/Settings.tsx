@@ -6,6 +6,7 @@ import { useNav } from '../app/nav'
 import { JobBar, QuotaLine } from './Updates'
 import { AppUpdateSetting } from '../app/appUpdate'
 import { showWelcome } from '../app/Welcome'
+import { showWhatsNew } from '../app/WhatsNew'
 import { playStartupChime, setStartupSound, startupSoundEnabled } from '../app/sound'
 
 import type { Theme } from '../app/theme'
@@ -280,7 +281,10 @@ export function Settings({ theme, setTheme }: { theme: Theme; setTheme: (t: Them
         </div>
         <div>
           <dt>{tr('Versión de NATIVE HUB', 'NATIVE HUB version')}</dt>
-          <dd><AppUpdateSetting /></dd>
+          <dd>
+            <AppUpdateSetting />
+            {isTauri && <button type="button" className="link" onClick={showWhatsNew}>{tr('Ver las novedades de esta versión', 'See what’s new in this version')}</button>}
+          </dd>
         </div>
         <div>
           <dt>{tr('Música de inicio', 'Startup music')}</dt>
