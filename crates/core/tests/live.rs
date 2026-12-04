@@ -238,9 +238,14 @@ fn selector_de_releases_y_archivos() {
     let rels = r["releases"].as_array().unwrap();
     assert_eq!(rels.len(), 2);
     let a = rels[0]["assets"].as_array().unwrap();
-    // On Linux the native build is recommended; elsewhere the Windows one.
-    let rec = if cfg!(target_os = "linux") { a[0]["name"].as_str().unwrap() } else { "fefw-recomp-0.4.1-win64.zip" };
-    assert_eq!(a.iter().find(|x| x["recommended"] == true).unwrap()["name"], rec);
+    // On Linux the native build is recommended; on Windows the Windows one; on a Mac nothing
+    // (this release has no macOS build and a Mac cannot open the Windows one).
+    if cfg!(target_os = "macos") {
+        assert!(a.iter().all(|x| x["recommended"] == false));
+    } else {
+        let rec = if cfg!(target_os = "linux") { a[0]["name"].as_str().unwrap() } else { "fefw-recomp-0.4.1-win64.zip" };
+        assert_eq!(a.iter().find(|x| x["recommended"] == true).unwrap()["name"], rec);
+    }
     assert_eq!(a[0]["os"], "linux");
     assert_eq!(a[1]["os"], "debug");
 

@@ -62,7 +62,9 @@ fn importa_el_catalogo_real() {
     assert!(switch2.iter().any(|p| p["gameTitle"] == "Fire Emblem: Fortune’s Weave"));
 }
 
-/// The import guesses the right project for the usual folders of the reviewed adapters.
+/// The import guesses the right project for the usual folders of the reviewed adapters (Windows
+/// folders, with .exe files: a Mac does not recognise them).
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn importar_reconoce_los_proyectos_conocidos() {
     let json = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog/catalog.json")).unwrap();
