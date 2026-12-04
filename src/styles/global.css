@@ -344,6 +344,17 @@ button.row:hover .game { color: var(--accent-ink); }
 .task-steps li.ok::before { border-color: var(--accent); background: var(--accent); }
 .task-steps li.bad { color: #E5484D; }
 .task-steps li.bad::before { border-color: #E5484D; }
+/* What's new after an update: the release notes, plain and readable, in a scrollable sheet. */
+.news { width: min(620px, calc(100vw - 48px)); max-height: min(80vh, 760px); background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 26px 28px 22px; display: flex; flex-direction: column; gap: 10px; }
+.news-title { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+.news-body { overflow-y: auto; margin: 6px -8px 4px 0; padding-right: 8px; display: flex; flex-direction: column; gap: 22px; }
+.news-version { display: flex; flex-direction: column; gap: 14px; }
+.news-version + .news-version { border-top: 1px solid var(--line); padding-top: 18px; }
+.news-version-title { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.news-summary { margin: 0; color: var(--fg); font-size: 14px; line-height: 1.6; }
+.news-section h3 { margin: 0; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+.news-section .rich { max-width: none; }
+.news .actions { padding-top: 6px; }
 @keyframes nh-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes nh-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .task-running .task-bar i::after, .task-steps li.now::before { animation: none; } }

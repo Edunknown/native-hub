@@ -114,6 +114,8 @@ export const api = {
 
   onboardingDone: () => call<boolean>('onboarding_done'),
   setOnboarding: (done: boolean) => call<void>('onboarding_set', { done }),
+  whatsNewState: () => call<{ current: string; lastSeen: string | null; fresh: boolean }>('whats_new_state'),
+  whatsNewSeen: (version: string) => call<void>('whats_new_seen', { version }),
   isPortable: () => call<boolean>('is_portable'),
   protonStatus: () => call<import('./types').ProtonStatus>('proton_status'),
   protonSet: (choice: string | null) => call<import('./types').ProtonStatus>('proton_set', { choice }),
