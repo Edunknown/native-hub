@@ -9,7 +9,7 @@ import { fmtDate, fmtSize, originalFilesLabel, statusLabel } from '../lib/format
 import type { AdapterTest, Game, Project } from '../lib/types'
 import { lang, tr } from '../lib/i18n'
 import { ErrorNote } from './ErrorNote'
-import { installableHere, isLinux, preferredAsset } from '../lib/platform'
+import { installableHere, isLinux, isMac, macArchLabel, macAsset, preferredAsset, windowsOnlyOnMac } from '../lib/platform'
 
 function initials(title: string) {
   const words = title.replace(/^The Legend of Zelda:\s*/i, '').split(/[\s:]+/).filter((w) => /^[\p{Lu}0-9]/u.test(w))
@@ -89,6 +89,7 @@ export function CompatSheet({ project }: { project: Project }) {
     <dl className="compat" aria-label={tr('Ficha de compatibilidad', 'Compatibility sheet')}>
       <div><dt>{tr('Ejecutable Windows', 'Windows executable')}</dt><Bool v={project.hasWindowsExecutable} /></div>
       <div><dt>{tr('Versión para Linux', 'Linux build')}</dt>{project.release ? <Bool v={Boolean(project.linuxAsset)} /> : tbd}</div>
+      <div><dt>{tr('Versión para macOS', 'macOS build')}</dt>{project.release ? <Bool v={Boolean(project.macosAsset || project.macosIntelAsset)} /> : tbd}</div>
       <div><dt>{tr('Release oficial', 'Official release')}</dt>{project.checkedAt == null ? tbd : r ? <dd className="yes">GitHub Releases</dd> : <dd>{tr('No publicada', 'Not published')}</dd>}</div>
       <div><dt>{tr('Última versión', 'Latest version')}</dt>{r ? <dd className="mono">{r.tag}</dd> : <dd className="tbd">—</dd>}</div>
       <div><dt>{tr('Publicada', 'Published')}</dt>{r?.publishedAt ? <dd className="num">{fmtDate(r.publishedAt)}</dd> : <dd className="tbd">—</dd>}</div>
@@ -101,11 +102,25 @@ export function CompatSheet({ project }: { project: Project }) {
       <div className="wide"><dt>{tr('Prueba de NATIVE HUB', 'NATIVE HUB test')}</dt><TestStatus project={project} /></div>
       <div><dt>{tr('Estado', 'Status')}</dt><dd>{statusLabel[project.devStatus] ?? '—'}{project.abandoned ? tr(' · abandonado', ' · abandoned') : ''}</dd></div>
       <div><dt>{tr('Archivo Windows', 'Windows file')}</dt>{a ? <dd className="mono" title={a.name}>{a.name}</dd> : <dd className="tbd">{tr('ninguno', 'none')}</dd>}</div>
+      {isMac() && <MacFile project={project} />}
       {isLinux() && <div><dt>{tr('Archivo Linux', 'Linux file')}</dt>{project.linuxAsset ? <dd className="mono" title={project.linuxAsset.name}>{project.linuxAsset.name}</dd> : <dd className="tbd">{tr('ninguno: se usará la de Windows con Proton', 'none: the Windows build opens with Proton')}</dd>}</div>}
       <div><dt>{tr('Tamaño', 'Size')}</dt>{a?.size ? <dd className="num">{fmtSize(a.size, a.sizeApprox)}</dd> : <dd className="tbd">—</dd>}</div>
       <div><dt>{tr('SHA-256 publicado', 'SHA-256 published')}</dt>{a ? <Bool v={Boolean(a.sha256)} /> : <dd className="tbd">—</dd>}</div>
       <div><dt>{tr('Licencia', 'License')}</dt>{project.license ? <dd className="mono">{project.license}</dd> : tbd}</div>
     </dl>
+  )
+}
+
+/** The macOS file used on this Mac, and how it runs (Apple Silicon, Intel, Rosetta 2). */
+function MacFile({ project }: { project: Project }) {
+  const m = macAsset(project)
+  const other = project.macosAsset ?? project.macosIntelAsset
+  const arch = macArchLabel(m)
+  if (m) return <div><dt>{tr('Archivo macOS', 'macOS file')}</dt><dd className="mono" title={m.name}>{m.name}{arch ? <span className="muted"> · {arch}</span> : null}</dd></div>
+  return (
+    <div><dt>{tr('Archivo macOS', 'macOS file')}</dt><dd className="tbd">{other
+      ? tr('ninguno para este Mac: solo hay versión para Apple Silicon', 'none for this Mac: there is only an Apple Silicon build')
+      : tr('ninguno: un Mac no puede abrir la versión de Windows', 'none: a Mac cannot open the Windows build')}</dd></div>
   )
 }
 
@@ -146,7 +161,7 @@ export function DownloadButton({ project, onInstall, onChoose }: { project: Proj
   if (!installableHere(project) && !(dl && dl.state === 'done')) {
     return (
       <>
-        <button type="button" className="btn-primary" disabled><IconDownload width={16} height={16} strokeWidth={2.2} />{tr('Todavía no se puede descargar', 'Not downloadable yet')}</button>
+        <button type="button" className="btn-primary" disabled><IconDownload width={16} height={16} strokeWidth={2.2} />{windowsOnlyOnMac(project) ? tr('No hay versión para Mac', 'No Mac build') : tr('Todavía no se puede descargar', 'Not downloadable yet')}</button>
         {choose}
       </>
     )
@@ -238,11 +253,13 @@ export function Notes({ project, platform }: { project: Project; platform: strin
 export function StatusBadge({ project: p }: { project: Project }) {
   if (p.takedown) return <span className="badge is-off"><i />{tr('Retirado', 'Taken down')}</span>
   if (installableHere(p)) return <span className="badge is-ok"><i />{tr('Se puede jugar', 'Playable')}</span>
+  if (windowsOnlyOnMac(p)) return <span className="badge is-dev"><i />{tr('Sin versión para Mac', 'No Mac build')}</span>
   return <span className="badge is-dev"><i />{tr('En desarrollo', 'In development')}</span>
 }
 
 export function Playable({ project: p }: { project: Project }) {
   if (p.takedown) return <span className="muted">{tr('Retirado', 'Taken down')}</span>
   if (installableHere(p)) return <span className="yes-plain">{tr('Se puede jugar', 'Playable')}</span>
+  if (windowsOnlyOnMac(p)) return <span className="muted">{tr('Sin versión para Mac', 'No Mac build')}</span>
   return <span className="muted">{tr('En desarrollo', 'In development')}</span>
 }

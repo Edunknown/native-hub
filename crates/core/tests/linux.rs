@@ -1,5 +1,7 @@
 //! Linux / Steam Deck: picking the Linux build, unpacking tar archives and AppImages, and
 //! finding native executables.
+// Windows and Linux builds: a Mac never installs .exe files (see tests/macos.rs).
+#![cfg(not(target_os = "macos"))]
 
 use std::fs;
 use std::io::Write;

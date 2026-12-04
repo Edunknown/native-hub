@@ -1,6 +1,8 @@
 //! How a game is started on each system.
 //!
-//! Windows: the .exe runs as it is. Linux: a native build (AppImage, binary or launcher
+//! Windows: the .exe runs as it is. macOS: the main program of the app (inside
+//! Name.app/Contents/MacOS) or a loose binary runs directly, so NATIVE HUB knows when it
+//! closes. Linux: a native build (AppImage, binary or launcher
 //! script) runs directly, with the environment NATIVE HUB itself received from its AppImage
 //! cleaned up, so the game does not load NATIVE HUB's own bundled libraries.
 
@@ -43,7 +45,7 @@ pub fn fuse_available() -> bool {
 /// Command that starts a native game (`exe` already validated by `install::launch_target`).
 pub fn native_command(exe: &Path, wd: &Path) -> Command {
     let lower = exe.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let mut cmd = if cfg!(unix) && lower.ends_with(".sh") {
+    let mut cmd = if cfg!(unix) && (lower.ends_with(".sh") || lower.ends_with(".command")) {
         // Launcher scripts: run with sh so they work even without the executable bit.
         let mut c = Command::new("/bin/sh");
         c.arg(exe);

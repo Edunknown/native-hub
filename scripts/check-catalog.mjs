@@ -49,6 +49,15 @@ for (const p of catalog.projects) {
     if (!asset) fail(`${where}: linuxAsset is not one of the release assets`)
     if (p.linuxAsset.url && !/^https:\/\//.test(p.linuxAsset.url)) fail(`${where}: linuxAsset URL is not HTTPS`)
   }
+  for (const field of ['macosAsset', 'macosIntelAsset']) {
+    const m = p[field]
+    if (!m) continue
+    const asset = p.release?.assets?.find((a) => a.name === m.name || a.url === m.url)
+    if (!asset) fail(`${where}: ${field} is not one of the release assets`)
+    if (m.url && !/^https:\/\//.test(m.url)) fail(`${where}: ${field} URL is not HTTPS`)
+    if (!['universal', 'arm64', 'x86_64', 'unknown'].includes(m.arch)) fail(`${where}: ${field} has an unknown arch ${m.arch}`)
+    if (field === 'macosIntelAsset' && m.arch === 'arm64') fail(`${where}: macosIntelAsset is an Apple Silicon-only build`)
+  }
   if (p.windowsAsset) {
     const asset = p.release?.assets?.find((a) => a.name === p.windowsAsset.name || a.url === p.windowsAsset.url)
     if (!asset) fail(`${where}: windowsAsset is not one of the release assets`)

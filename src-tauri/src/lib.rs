@@ -1259,6 +1259,9 @@ fn installation_run_installer(s: State<AppState>, id: i64) -> Result<()> {
         c.execute("INSERT INTO audit_log (action, subject, detail) VALUES ('run_installer', ?1, ?2)", rusqlite::params![id.to_string(), path.to_string_lossy()])?;
         Ok(())
     })?;
+    if native_hub_core::platform::is_macos() && native_hub_core::launch::is_windows_exe(&path) {
+        return Err(Error::Invalid(native_hub_core::i18n::tr("es un instalador de Windows y un Mac no puede abrirlo", "it is a Windows installer and a Mac cannot open it").into()));
+    }
     if native_hub_core::platform::is_linux() && native_hub_core::launch::is_windows_exe(&path) {
         // On Linux a Windows installer runs with Proton, in the game's prefix; what it installs
         // ends up in that prefix (pfx/drive_c), where the executable is then chosen.
@@ -1505,12 +1508,13 @@ fn onboarding_set(s: State<AppState>, done: bool) -> Result<()> {
     })
 }
 
-/// System this copy runs on, for the interface: "windows" or "linux", and whether it is a
-/// Steam Deck.
+/// System this copy runs on, for the interface: "windows", "linux" or "macos", whether it is a
+/// Steam Deck, and on a Mac its processor ("arm64" or "x86_64").
 #[tauri::command]
 fn platform_info() -> Value {
     json!({
         "os": native_hub_core::platform::native_os(),
+        "arch": if native_hub_core::platform::is_macos() { Some(native_hub_core::platform::mac_host_arch()) } else { None },
         "steamDeck": native_hub_core::platform::is_steam_deck(),
         // Game mode on the Steam Deck (gamescope session): no mouse, the controller drives.
         "gameMode": std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|v| v.eq_ignore_ascii_case("gamescope")) || std::env::var_os("SteamGamepadUI").is_some(),
@@ -1630,8 +1634,10 @@ pub fn run() {
             let default_install_root = match &portable {
                 Some(root) => root.join("Games"),
                 // Linux / Steam Deck: ~/Games/NATIVE HUB (the usual place for games there; a
-                // microSD card can be chosen in Settings). Windows: Documents\NATIVE HUB.
-                None if native_hub_core::platform::is_linux() => app.path().home_dir()?.join("Games").join("NATIVE HUB"),
+                // microSD card can be chosen in Settings). macOS: also ~/Games/NATIVE HUB
+                // (Documents is a protected folder there and every game would ask for access).
+                // Windows: Documents\NATIVE HUB.
+                None if !cfg!(windows) => app.path().home_dir()?.join("Games").join("NATIVE HUB"),
                 None => app.path().document_dir()?.join("NATIVE HUB"),
             };
             app.manage(deck::LinkState::default());

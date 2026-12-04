@@ -165,7 +165,7 @@ pub fn enqueue_asset(conn: &Connection, downloads_dir: &Path, slug: &str, chosen
         return Err(Error::Invalid(crate::i18n::tr("el proyecto está retirado por DMCA", "the project was taken down by DMCA").into()));
     }
     if chosen.is_none() && !crate::platform::installable_here(&p) {
-        return Err(Error::Invalid(crate::i18n::tr("el proyecto no tiene un ejecutable Windows comprobado", "the project has no verified Windows executable").into()));
+        return Err(Error::Invalid(crate::platform::not_installable_text().into()));
     }
     // An installed game keeps its build (a Windows build opened with Proton stays Windows).
     let installed_os: Option<String> = conn

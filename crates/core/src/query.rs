@@ -49,11 +49,19 @@ fn projects_where(conn: &Connection, sql_where: &str, p: impl rusqlite::Params) 
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
+/// SQL condition for "can be played on this computer" (see `platform::playable_sql`).
+fn playable(t: &str) -> String {
+    crate::platform::playable_sql(t)
+}
+
 pub fn summary(conn: &Connection) -> Result<Value> {
     let (projects, installable, games): (i64, i64, i64) = conn.query_row(
-        "SELECT (SELECT COUNT(*) FROM projects),
-                (SELECT COUNT(*) FROM projects WHERE listing = 'library'),
+        &format!(
+            "SELECT (SELECT COUNT(*) FROM projects),
+                (SELECT COUNT(*) FROM projects WHERE {}),
                 (SELECT COUNT(*) FROM games)",
+            playable("")
+        ),
         [],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
@@ -76,13 +84,14 @@ pub fn summary(conn: &Connection) -> Result<Value> {
 }
 
 pub fn platforms(conn: &Connection) -> Result<Vec<Value>> {
-    let mut st = conn.prepare(
+    let mut st = conn.prepare(&format!(
         "SELECT p.slug, p.name, p.short, p.family,
                 COUNT(pr.slug) AS total,
-                COALESCE(SUM(pr.listing = 'library'), 0) AS installable
+                COALESCE(SUM({}), 0) AS installable
          FROM platforms p LEFT JOIN projects pr ON pr.platform = p.slug
          GROUP BY p.slug ORDER BY p.sort",
-    )?;
+        playable("pr.")
+    ))?;
     let rows = st.query_map([], |r| {
         Ok(json!({
             "slug": r.get::<_, String>(0)?,
@@ -108,8 +117,11 @@ pub fn game(conn: &Connection, slug: &str) -> Result<Value> {
         .ok_or_else(|| Error::NotFound(crate::t!("juego {slug}", "game {slug}")))?;
     let projects = projects_where(
         conn,
-        "WHERE slug IN (SELECT project FROM project_games WHERE game = ?1)
-         ORDER BY listing = 'library' DESC, takedown, COALESCE(stars, 0) DESC, name",
+        &format!(
+            "WHERE slug IN (SELECT project FROM project_games WHERE game = ?1)
+         ORDER BY {} DESC, takedown, COALESCE(stars, 0) DESC, name",
+            playable("")
+        ),
         params![slug],
     )?;
     Ok(json!({ "game": game, "projects": projects }))
@@ -143,7 +155,7 @@ pub fn set_custom_cover(conn: &Connection, game: &str, image: Option<&str>) -> R
 pub fn platform_projects(conn: &Connection, platform: &str) -> Result<Vec<Value>> {
     projects_where(
         conn,
-        "WHERE platform = ?1 ORDER BY listing = 'library' DESC, COALESCE(stars, 0) DESC, name",
+        &format!("WHERE platform = ?1 ORDER BY {} DESC, COALESCE(stars, 0) DESC, name", playable("")),
         params![platform],
     )
 }
@@ -164,8 +176,9 @@ pub fn search(conn: &Connection, q: &str, limit: i64) -> Result<Vec<Value>> {
         "SELECT pr.data, {EFFECTIVE_COVER} AS cover FROM projects pr
          JOIN games g ON g.slug = pr.game JOIN platforms pl ON pl.slug = pr.platform
          WHERE {}
-         ORDER BY pr.listing = 'library' DESC, COALESCE(pr.stars, 0) DESC LIMIT {}",
+         ORDER BY {} DESC, COALESCE(pr.stars, 0) DESC LIMIT {}",
         clauses.join(" AND "),
+        playable("pr."),
         limit.clamp(1, 500),
     );
     let mut st = conn.prepare(&sql)?;
@@ -210,7 +223,14 @@ pub fn discover(conn: &Connection, f: &DiscoverFilter) -> Result<Value> {
             "(g.search LIKE ?{n} OR pr.search LIKE ?{n} OR LOWER(pl.name) LIKE ?{n} OR LOWER(COALESCE(pl.short, '')) LIKE ?{n})"
         ));
     }
-    for (column, value) in [("pr.listing", &f.listing), ("pr.kind", &f.kind), ("pr.platform", &f.platform), ("pl.family", &f.family)] {
+    // "Playable" follows this computer (on a Mac, projects with a macOS build).
+    match f.listing.as_deref() {
+        Some("library") => clauses.push(playable("pr.")),
+        Some("in_development") if crate::platform::is_macos() => clauses.push(format!("NOT {}", playable("pr."))),
+        _ => {}
+    }
+    let listing = f.listing.as_ref().filter(|l| l.as_str() != "library" && !(l.as_str() == "in_development" && crate::platform::is_macos()));
+    for (column, value) in [("pr.listing", &listing.cloned()), ("pr.kind", &f.kind), ("pr.platform", &f.platform), ("pl.family", &f.family)] {
         if let Some(v) = value.as_deref().filter(|v| !v.is_empty()) {
             args.push(v.to_owned());
             clauses.push(format!("{column} = ?{}", args.len()));
@@ -238,11 +258,12 @@ pub fn discover(conn: &Connection, f: &DiscoverFilter) -> Result<Value> {
     let w = if clauses.is_empty() { String::new() } else { format!("WHERE {}", clauses.join(" AND ")) };
     let from = "FROM projects pr JOIN games g ON g.slug = pr.game JOIN platforms pl ON pl.slug = pr.platform";
     let sort = f.sort.as_deref().unwrap_or(if terms.is_empty() { "title" } else { "relevance" });
+    let relevance = format!("{} DESC, pr.takedown ASC, COALESCE(pr.stars, 0) DESC, g.title", playable("pr."));
     let order = match sort {
         "updated" => "pr.release_published_at IS NULL, pr.release_published_at DESC, g.title",
         "newest" => "pr.created_at IS NULL, pr.created_at DESC, g.title",
         "stars" => "COALESCE(pr.stars, 0) DESC, g.title",
-        "relevance" => "pr.listing = 'library' DESC, pr.takedown ASC, COALESCE(pr.stars, 0) DESC, g.title",
+        "relevance" => relevance.as_str(),
         _ => "g.title, pr.name",
     };
     let total: i64 = conn.query_row(&format!("SELECT COUNT(*) {from} {w}"), rusqlite::params_from_iter(args.iter()), |r| r.get(0))?;
@@ -256,7 +277,7 @@ pub fn discover(conn: &Connection, f: &DiscoverFilter) -> Result<Value> {
 pub fn home(conn: &Connection, featured_game: &str) -> Result<Value> {
     let updated = projects_where(
         conn,
-        "WHERE listing = 'library' AND release_published_at IS NOT NULL ORDER BY release_published_at DESC LIMIT 6",
+        &format!("WHERE {} AND release_published_at IS NOT NULL ORDER BY release_published_at DESC LIMIT 6", playable("")),
         [],
     )?;
     let newest = projects_where(
@@ -299,13 +320,13 @@ mod tests {
         {"slug": "pokopia", "title": "Pokémon Pokopia", "platform": "switch2", "year": 2026}
       ],
       "projects": [
-        {"slug": "a", "game": "mm", "games": ["mm"], "platform": "n64", "name": "2 Ship 2 Harkinian", "developers": "HarbourMasters",
+        {"slug": "a", "macosAsset": {"name": "g-mac.zip", "url": "https://m", "arch": "universal"}, "macosIntelAsset": {"name": "g-mac.zip", "url": "https://m", "arch": "universal"}, "game": "mm", "games": ["mm"], "platform": "n64", "name": "2 Ship 2 Harkinian", "developers": "HarbourMasters",
          "kind": "decomp_port", "listing": "library", "hasWindowsExecutable": true, "repoUrl": "https://github.com/x/a",
          "release": {"tag": "5.0.1", "publishedAt": "2026-08-25T00:00:00Z"}, "stars": 10, "createdAt": "2024-01-01T00:00:00Z"},
-        {"slug": "b", "game": "mm", "games": ["mm"], "platform": "n64", "name": "Zelda64Recomp", "developers": "Wiseguy",
+        {"slug": "b", "macosAsset": {"name": "g-mac.zip", "url": "https://m", "arch": "universal"}, "macosIntelAsset": {"name": "g-mac.zip", "url": "https://m", "arch": "universal"}, "game": "mm", "games": ["mm"], "platform": "n64", "name": "Zelda64Recomp", "developers": "Wiseguy",
          "kind": "static_recomp", "listing": "library", "hasWindowsExecutable": true, "repoUrl": "https://github.com/x/b",
          "release": {"tag": "v1.2.2", "publishedAt": "2025-08-27T00:00:00Z"}, "stars": 99},
-        {"slug": "c", "game": "pokopia", "games": ["pokopia"], "platform": "switch2", "name": "Recompia", "developers": "someone",
+        {"slug": "c", "macosAsset": null, "macosIntelAsset": null, "game": "pokopia", "games": ["pokopia"], "platform": "switch2", "name": "Recompia", "developers": "someone",
          "kind": "static_recomp", "listing": "in_development", "hasWindowsExecutable": false, "repoUrl": "https://github.com/x/c",
          "release": null, "createdAt": "2026-10-01T00:00:00Z"}
       ]

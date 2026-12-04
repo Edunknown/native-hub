@@ -1,4 +1,6 @@
 //! Pruebas del Update Manager: conservar partidas y configuración, deshacer y recuperarse de fallos.
+// Windows builds (.exe): a Mac never installs or recognises them (see tests/macos.rs).
+#![cfg(not(target_os = "macos"))]
 
 use std::fs;
 use std::io::Write;

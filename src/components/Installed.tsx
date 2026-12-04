@@ -7,7 +7,7 @@ import { api, isTauri, pickPath } from '../lib/api'
 import { fmtDateTime } from '../lib/format'
 import type { Installation } from '../lib/types'
 import { tr } from '../lib/i18n'
-import { isLinux, platform } from '../lib/platform'
+import { isLinux, isMac, platform } from '../lib/platform'
 import { ErrorNote } from './ErrorNote'
 import { UserFileChecker } from './Install'
 import { UpdatePanel } from './UpdatePanel'
@@ -19,8 +19,9 @@ import {
   IconChevron, IconClock, IconDownload, IconTag, IconDeck, IconExe, IconFileCheck, IconFolder, IconPlay, IconSave, IconSteam, IconTrash, IconUndo, IconWine,
 } from '../app/icons'
 
-/** File filter of the executable picker: .exe on Windows; anything on Linux (AppImage, binary, script or .exe). */
-const exeExtensions = () => (isLinux() ? undefined : ['exe'])
+/** File filter of the executable picker: .exe on Windows; anything on Linux (AppImage, binary,
+ *  script or .exe) and on a Mac (an app, a binary or a script). */
+const exeExtensions = () => (isLinux() || isMac() ? undefined : ['exe'])
 
 export const isWindowsGame = (inst: Installation) => inst.config.assetOs === 'windows' || (!inst.config.assetOs && (inst.executablePath ?? '').toLowerCase().endsWith('.exe'))
 
@@ -70,7 +71,7 @@ export function Pending({ inst, onChange }: { inst: Installation; onChange: () =
           </ul>
         </>
       )}
-      {pending === 'no_exe' && <p>{isLinux() ? tr('No he encontrado ningún ejecutable dentro del archivo. Ábrelo en la carpeta y elige el ejecutable a mano.', 'No executable was found inside the file. Open it in the folder and choose the executable by hand.') : tr('No he encontrado ningún .exe dentro del archivo. Ábrelo en la carpeta y elige el ejecutable a mano.', 'No .exe was found inside the file. Open it in the folder and choose the executable by hand.')}</p>}
+      {pending === 'no_exe' && <p>{isLinux() || isMac() ? tr('No he encontrado ningún ejecutable dentro del archivo. Ábrelo en la carpeta y elige el ejecutable a mano.', 'No executable was found inside the file. Open it in the folder and choose the executable by hand.') : tr('No he encontrado ningún .exe dentro del archivo. Ábrelo en la carpeta y elige el ejecutable a mano.', 'No .exe was found inside the file. Open it in the folder and choose the executable by hand.')}</p>}
       {pending === 'manual_extract' && <p>{tr('Este formato no se extrae automáticamente. Descomprímelo en la carpeta del juego y después elige el ejecutable.', 'This format is not extracted automatically. Unpack it into the game folder and then choose the executable.')}</p>}
       {pending === 'run_installer' && (
         <>
@@ -171,13 +172,13 @@ export function InstalledOptions({ inst, openSaves }: { inst: Installation; open
             <SavesRow installation={inst.id} highlight={openSaves} />
           </Option>
         )}
-        {ready && !platform.steamDeck && isTauri && (
+        {ready && !platform.steamDeck && !isMac() && isTauri && (
           <Option icon={<IconDeck />} label={tr('Enviar a la Steam Deck', 'Send to the Steam Deck')} hint={tr('Copia el juego por tu red local', 'Copies the game over your local network')}
             open={open === 'deck'} onToggle={toggle('deck')}>
             <SendToDeck installation={inst.id} />
           </Option>
         )}
-        {ready && isTauri && (
+        {ready && isTauri && !isMac() && (
           <Option icon={<IconSteam />} label={tr('Añadir a Steam', 'Add to Steam')}
             hint={isLinux()
               ? tr('Con portada e icono, para abrirlo desde el modo Juego', 'With cover and icon, to open it from game mode')

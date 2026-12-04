@@ -1,4 +1,6 @@
 //! Importar a la biblioteca algo que ya estaba instalado en otra carpeta.
+// Windows builds (.exe): a Mac never installs or recognises them (see tests/macos.rs).
+#![cfg(not(target_os = "macos"))]
 
 use std::fs;
 use std::path::Path;

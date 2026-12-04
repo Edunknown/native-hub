@@ -36,6 +36,15 @@ fn importa_el_catalogo_real() {
         let rust = native_hub_core::releases::pick_linux_asset(&assets, p["linuxAssetPattern"].as_str()).map(|a| a.name.clone());
         let js = p.pointer("/linuxAsset/name").and_then(|v| v.as_str()).map(str::to_owned);
         assert_eq!(rust, js, "{}: Linux build differs between Rust and scripts/linux-asset.mjs", p["slug"]);
+        // scripts/macos-asset.mjs and releases::pick_macos_asset too, for both processors.
+        for (host, field) in [("arm64", "/macosAsset"), ("x86_64", "/macosIntelAsset")] {
+            let rust = native_hub_core::releases::pick_macos_asset(&assets, p["macosAssetPattern"].as_str(), host).map(|a| a.name.clone());
+            let js = p.pointer(&format!("{field}/name")).and_then(|v| v.as_str()).map(str::to_owned);
+            assert_eq!(rust, js, "{}: macOS build ({host}) differs between Rust and scripts/macos-asset.mjs", p["slug"]);
+            if let Some(name) = &rust {
+                assert_eq!(p.pointer(&format!("{field}/arch")).and_then(|v| v.as_str()), Some(native_hub_core::releases::mac_arch(name)), "{}", p["slug"]);
+            }
+        }
     }
 
     // Mods de Recompendium: todos se importan y los que van sobre una recompilación del
@@ -53,7 +62,9 @@ fn importa_el_catalogo_real() {
     assert!(switch2.iter().any(|p| p["gameTitle"] == "Fire Emblem: Fortune’s Weave"));
 }
 
-/// The import guesses the right project for the usual folders of the reviewed adapters.
+/// The import guesses the right project for the usual folders of the reviewed adapters (Windows
+/// folders, with .exe files: a Mac does not recognise them).
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn importar_reconoce_los_proyectos_conocidos() {
     let json = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog/catalog.json")).unwrap();

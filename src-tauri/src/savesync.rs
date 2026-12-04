@@ -52,7 +52,7 @@ pub fn save_dir_of(c: &Connection, data_dir: &Path, slug: &str) -> Result<Option
     }
     let data: Value = data.and_then(|d| serde_json::from_str(&d).ok()).unwrap_or(Value::Null);
     let rules = saves::rules_of(&data);
-    let asset_os = config["assetOs"].as_str().unwrap_or(if cfg!(windows) { "windows" } else { "linux" }).to_owned();
+    let asset_os = config["assetOs"].as_str().unwrap_or(native_hub_core::platform::native_os()).to_owned();
     let prefix = (platform::is_linux() && asset_os == "windows").then(|| proton::prefix_dir(data_dir, slug));
     let env = saves::Env::here(Path::new(&dir), &asset_os, prefix);
     Ok(saves::resolve(&rules, &env).map(|p| (p, "adapter")))

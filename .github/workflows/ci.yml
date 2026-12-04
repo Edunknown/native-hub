@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +31,7 @@ jobs:
         with:
           key: core
       - name: cargo test (core)
-        run: cargo test -p native-hub-core --locked
+        run: cargo test -p native-hub-core --locked --no-fail-fast
 
   frontend:
     name: Frontend (lint, types, build)
@@ -60,6 +60,8 @@ jobs:
             os: windows-latest
           - name: Linux
             os: ubuntu-22.04
+          - name: macOS
+            os: macos-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

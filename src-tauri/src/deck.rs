@@ -164,6 +164,13 @@ fn prepare(c: &Connection, installation: i64) -> Result<(PathBuf, Manifest)> {
         ).into()))?;
     let rel: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().to_string()).collect();
     let asset_os = match config["assetOs"].as_str() {
+        // A Mac build cannot run on the Steam Deck.
+        Some("macos") => {
+            return Err(Error::Invalid(native_hub_core::i18n::tr(
+                "es la versión para macOS y no funciona en la Steam Deck: instala allí la versión de Linux o la de Windows",
+                "it is the macOS build and it does not run on the Steam Deck: install the Linux or Windows build there",
+            ).into()));
+        }
         Some("linux") => "linux",
         _ if native_hub_core::launch::is_windows_exe(&exe) => "windows",
         _ if cfg!(windows) => "windows",

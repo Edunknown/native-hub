@@ -58,9 +58,16 @@ fn catalog_json(url: &str, sha: Option<&str>, listing: &str) -> String {
         "projects":[{{"slug":"p","game":"g","games":["g"],"platform":"switch2","name":"game-recomp","kind":"static_recomp",
           "listing":"{listing}","takedown":false,"repoUrl":"https://github.com/someone/game-recomp",
           "release":{{"tag":"v1"}},
-          "windowsAsset":{{"name":"game-recomp-win64.zip","url":"{url}","size":{size},"sha256":{sha}}}}}]}}"#,
+          "windowsAsset":{{"name":"game-recomp-win64.zip","url":"{url}","size":{size},"sha256":{sha}}},
+          "macosAsset":{mac},"macosIntelAsset":{mac}}}]}}"#,
         size = BODY.len(),
         sha = sha.map(|s| format!("\"{s}\"")).unwrap_or("null".into()),
+        // The same file stands for the macOS build, so a playable project downloads on a Mac too.
+        mac = if listing == "library" {
+            format!(r#"{{"name":"game-recomp-win64.zip","url":"{url}","size":{},"sha256":{}}}"#, BODY.len(), sha.map(|s| format!("\"{s}\"")).unwrap_or("null".into()))
+        } else {
+            "null".into()
+        },
     )
 }
 

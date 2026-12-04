@@ -91,10 +91,14 @@ fn latest_release(conn: &Connection, f: &dyn Fetcher, repo: &Repo) -> Result<Opt
     })
 }
 
-/// Archivo recomendado para este ordenador: la build nativa de Linux si la hay, si no la de Windows.
+/// Archivo recomendado para este ordenador: la build nativa de Linux o macOS si la hay; si no,
+/// la de Windows (en un Mac no hay alternativa: no puede abrirla).
 fn recommended(assets: &[AssetInfo]) -> (Option<&AssetInfo>, bool) {
-    if let Some(a) = crate::platform::is_linux().then(|| releases::pick_linux_asset(assets, None)).flatten() {
+    if let Some(a) = releases::pick_native_asset(assets, None, None) {
         return (Some(a), false);
+    }
+    if crate::platform::is_macos() {
+        return (None, false);
     }
     let pick = releases::pick_windows_asset(assets, None);
     (pick.asset, pick.ambiguous)
@@ -311,7 +315,8 @@ pub fn add(conn: &mut Connection, f: &dyn Fetcher, req: &AddRequest, free_bytes:
         "repo": {"host": "github", "owner": repo.owner, "name": repo.name}, "repoUrl": repo.url, "repoMovedFrom": null, "homepage": s(m, "homepage").filter(|h| h.starts_with("https://")),
         "repoExists": true, "release": null, "windowsAsset": null, "hasWindowsExecutable": null, "listing": "in_development",
         "windowsAssetPattern": if os == "windows" { pattern.clone() } else { None },
-        "linuxAssetPattern": if os == "linux" { pattern } else { None },
+        "linuxAssetPattern": if os == "linux" { pattern.clone() } else { None },
+        "macosAssetPattern": if os == "macos" { pattern } else { None },
         "summary": s(m, "description"), "requirementsText": null, "requirements": null, "tags": [],
         "stars": stars, "createdAt": created, "pushedAt": pushed,
         "license": m.pointer("/license/spdx_id").and_then(Value::as_str).filter(|l| *l != "NOASSERTION"),
@@ -410,6 +415,7 @@ mod tests {
             "assets": [
                 {"name": "CoolGame-1.2.0-windows-x64.zip", "browser_download_url": format!("{DL}CoolGame-1.2.0-windows-x64.zip"), "size": 1000, "digest": "sha256:abc"},
                 {"name": "CoolGame-1.2.0-linux.AppImage", "browser_download_url": format!("{DL}CoolGame-1.2.0-linux.AppImage"), "size": 900},
+                {"name": "CoolGame-1.2.0-macos-universal.zip", "browser_download_url": format!("{DL}CoolGame-1.2.0-macos-universal.zip"), "size": 800},
                 {"name": "checksums.txt", "browser_download_url": format!("{DL}checksums.txt"), "size": 10},
             ],
         }));
@@ -448,7 +454,7 @@ mod tests {
         assert_eq!(p["release"]["tag"], "v1.2.0");
         assert_eq!(p["existing"], Value::Null);
         // El archivo de sumas no se ofrece para descargar.
-        assert_eq!(p["assets"].as_array().unwrap().len(), 2);
+        assert_eq!(p["assets"].as_array().unwrap().len(), 3);
         let rec: Vec<&Value> = p["assets"].as_array().unwrap().iter().filter(|a| a["recommended"] == true).collect();
         assert_eq!(rec.len(), 1);
         let n: i64 = conn.query_row("SELECT COUNT(*) FROM projects", [], |r| r.get(0)).unwrap();
