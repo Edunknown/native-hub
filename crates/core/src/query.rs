@@ -320,13 +320,13 @@ mod tests {
         {"slug": "pokopia", "title": "Pokémon Pokopia", "platform": "switch2", "year": 2026}
       ],
       "projects": [
-        {"slug": "a", "game": "mm", "games": ["mm"], "platform": "n64", "name": "2 Ship 2 Harkinian", "developers": "HarbourMasters",
+        {"slug": "a", "macosAsset": {"name": "g-mac.zip", "url": "https://m", "arch": "universal"}, "macosIntelAsset": {"name": "g-mac.zip", "url": "https://m", "arch": "universal"}, "game": "mm", "games": ["mm"], "platform": "n64", "name": "2 Ship 2 Harkinian", "developers": "HarbourMasters",
          "kind": "decomp_port", "listing": "library", "hasWindowsExecutable": true, "repoUrl": "https://github.com/x/a",
          "release": {"tag": "5.0.1", "publishedAt": "2026-08-25T00:00:00Z"}, "stars": 10, "createdAt": "2024-01-01T00:00:00Z"},
-        {"slug": "b", "game": "mm", "games": ["mm"], "platform": "n64", "name": "Zelda64Recomp", "developers": "Wiseguy",
+        {"slug": "b", "macosAsset": {"name": "g-mac.zip", "url": "https://m", "arch": "universal"}, "macosIntelAsset": {"name": "g-mac.zip", "url": "https://m", "arch": "universal"}, "game": "mm", "games": ["mm"], "platform": "n64", "name": "Zelda64Recomp", "developers": "Wiseguy",
          "kind": "static_recomp", "listing": "library", "hasWindowsExecutable": true, "repoUrl": "https://github.com/x/b",
          "release": {"tag": "v1.2.2", "publishedAt": "2025-08-27T00:00:00Z"}, "stars": 99},
-        {"slug": "c", "game": "pokopia", "games": ["pokopia"], "platform": "switch2", "name": "Recompia", "developers": "someone",
+        {"slug": "c", "macosAsset": null, "macosIntelAsset": null, "game": "pokopia", "games": ["pokopia"], "platform": "switch2", "name": "Recompia", "developers": "someone",
          "kind": "static_recomp", "listing": "in_development", "hasWindowsExecutable": false, "repoUrl": "https://github.com/x/c",
          "release": null, "createdAt": "2026-10-01T00:00:00Z"}
       ]

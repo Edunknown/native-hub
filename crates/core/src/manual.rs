@@ -415,6 +415,7 @@ mod tests {
             "assets": [
                 {"name": "CoolGame-1.2.0-windows-x64.zip", "browser_download_url": format!("{DL}CoolGame-1.2.0-windows-x64.zip"), "size": 1000, "digest": "sha256:abc"},
                 {"name": "CoolGame-1.2.0-linux.AppImage", "browser_download_url": format!("{DL}CoolGame-1.2.0-linux.AppImage"), "size": 900},
+                {"name": "CoolGame-1.2.0-macos-universal.zip", "browser_download_url": format!("{DL}CoolGame-1.2.0-macos-universal.zip"), "size": 800},
                 {"name": "checksums.txt", "browser_download_url": format!("{DL}checksums.txt"), "size": 10},
             ],
         }));
@@ -453,7 +454,7 @@ mod tests {
         assert_eq!(p["release"]["tag"], "v1.2.0");
         assert_eq!(p["existing"], Value::Null);
         // El archivo de sumas no se ofrece para descargar.
-        assert_eq!(p["assets"].as_array().unwrap().len(), 2);
+        assert_eq!(p["assets"].as_array().unwrap().len(), 3);
         let rec: Vec<&Value> = p["assets"].as_array().unwrap().iter().filter(|a| a["recommended"] == true).collect();
         assert_eq!(rec.len(), 1);
         let n: i64 = conn.query_row("SELECT COUNT(*) FROM projects", [], |r| r.get(0)).unwrap();
