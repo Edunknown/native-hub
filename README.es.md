@@ -63,7 +63,7 @@ npm install                 # dependencias
 npm run dev                 # interfaz en el navegador: http://localhost:1420
 npm run tauri dev           # app de escritorio (necesita Rust y C++ Build Tools)
 npm run tauri build         # instalador NSIS en target\release\bundle\nsis (en un Mac: .app y .dmg en target/release/bundle)
-npm run catalog:update      # reimporta Recompendium y comprueba releases en GitHub
+npm run catalog:update      # reimporta Recompendium (catálogo JSON público + repositorio de datos) y comprueba releases en GitHub
 npm run catalog:build       # solo une fuentes y comprueba lo no revisado en 12 h
 npm run catalog:covers      # resuelve portadas y capturas de IGDB (necesita IGDB_CLIENT_ID / IGDB_CLIENT_SECRET)
 npm run catalog:funding     # enlaces de donación del FUNDING.yml de cada repositorio («Apoyar al autor»)
@@ -104,7 +104,7 @@ Estructura: `src/` interfaz, `src-tauri/` app de escritorio, `crates/core/` núc
 ## Licencias y atribución
 
 - **Código.** El código fuente de NATIVE HUB está bajo [licencia MIT](LICENSE). Los datos del catálogo en `catalog/` no: conservan su propia licencia, abajo.
-- **Catálogo.** Incluye datos de [Recompendium](https://recompendium.com) bajo licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). El catálogo derivado (`catalog/`) se distribuye bajo esa misma licencia; ver [catalog/LICENSE.md](catalog/LICENSE.md).
-- **Portadas.** Las portadas vienen de [IGDB](https://www.igdb.com). El catálogo guarda solo los identificadores de imagen de IGDB; la app descarga cada imagen de images.igdb.com la primera vez que se muestra y la guarda en caché local. Las imágenes pertenecen a sus editores.
+- **Catálogo.** Incluye datos de [Recompendium](https://recompendium.com) bajo licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). Las recompilaciones y los ports salen de su catálogo público ([catalogo.json](https://recompendium.com/unricopie/catalogo.json), el que usa su launcher Unricopie); las decompilaciones y los mods, todavía de su repositorio de datos ([Nio03/unricopie](https://github.com/Nio03/unricopie)). La app lee ese catálogo al arrancar como mucho una vez al día, con caché local y peticiones condicionales (ETag / Last-Modified), y lo nuevo pasa por la cola de revisión. El catálogo derivado (`catalog/`) se distribuye bajo esa misma licencia; ver [catalog/LICENSE.md](catalog/LICENSE.md).
+- **Portadas.** Las portadas vienen de [IGDB](https://www.igdb.com). El catálogo guarda solo los identificadores de imagen de IGDB; la app descarga cada imagen de images.igdb.com la primera vez que se muestra y la guarda en caché local. Los juegos sin ID de IGDB usan la portada del catálogo de Recompendium (que también sale de IGDB), descargada una vez de recompendium.com. Las imágenes pertenecen a sus editores.
 - **Proyectos enlazados.** Cada recompilación o port pertenece a sus autores y tiene su propia licencia; NATIVE HUB solo enlaza y descarga sus releases oficiales.
 - **Nombres de juegos y consolas.** Son marcas de sus respectivos propietarios. NATIVE HUB no está afiliado a ninguno.

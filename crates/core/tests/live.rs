@@ -32,9 +32,9 @@ impl Fetcher for Fake {
         let (status, body) = self.routes.lock().unwrap().get(url).cloned().unwrap_or((404, "{}".into()));
         let tag = format!("\"{}\"", body.len());
         if status == 200 && etag == Some(tag.as_str()) {
-            return Ok(Response { status: 304, etag: Some(tag), body: String::new(), rate: None });
+            return Ok(Response { status: 304, etag: Some(tag), body: String::new(), rate: None, last_modified: None });
         }
-        Ok(Response { status, etag: Some(tag), body, rate: None })
+        Ok(Response { status, etag: Some(tag), body, rate: None, last_modified: None })
     }
 }
 

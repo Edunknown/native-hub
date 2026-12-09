@@ -7,5 +7,8 @@ import { isTauri } from './api'
  * navegador (npm run dev) se carga directamente de images.igdb.com.
  */
 export function igdbSrc(imageId: string, size: string) {
-  return isTauri ? convertFileSrc(`${size}/${imageId}`, 'cover') : `https://images.igdb.com/igdb/image/upload/${size}/${imageId}.jpg`
+  if (isTauri) return convertFileSrc(`${size}/${imageId}`, 'cover')
+  // Portada del catálogo público de Recompendium (`rcp-<juego>`): un solo tamaño, en WebP.
+  if (imageId.startsWith('rcp-')) return `https://recompendium.com/portadas/${imageId.slice(4)}.webp`
+  return `https://images.igdb.com/igdb/image/upload/${size}/${imageId}.jpg`
 }

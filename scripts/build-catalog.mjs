@@ -53,9 +53,16 @@ for (const [slug, fix] of Object.entries(manual.gameOverrides ?? {})) {
 // Portadas de IGDB (scripts/fetch-covers.mjs). Se guarda solo el image_id; la imagen la
 // descarga la app. Un `cover` fijado a mano manda; `cover: null` la quita a propósito.
 const igdbCovers = (await readJson(join(ROOT, 'catalog/sources/igdb-covers.json'), { covers: {} })).covers
+// Si IGDB no da portada, la del catálogo público de Recompendium (`rcp-<juego>`, la app la
+// descarga de recompendium.com/portadas/; las versiones anteriores de la app la ignoran).
+const rcpCover = (url) => {
+  const m = /^https:\/\/recompendium\.com\/portadas\/([a-z0-9][a-z0-9-]{0,95})\.webp$/.exec(url ?? '')
+  return m ? `rcp-${m[1]}` : null
+}
 for (const g of games.values()) {
-  if (!('cover' in g)) g.cover = (g.igdb && igdbCovers[g.igdb]?.imageId) || null
-  if (g.cover != null && !/^[a-z0-9]{1,40}$/.test(g.cover)) throw new Error(`Juego ${g.slug}: portada no válida ${g.cover}`)
+  if (!('cover' in g)) g.cover = (g.igdb && igdbCovers[g.igdb]?.imageId) || rcpCover(g.coverUrl) || null
+  if (g.cover != null && !/^([a-z0-9]{1,40}|rcp-[a-z0-9][a-z0-9-]{0,95})$/.test(g.cover)) throw new Error(`Juego ${g.slug}: portada no válida ${g.cover}`)
+  delete g.coverUrl
 }
 
 // Capturas de IGDB (también de scripts/fetch-covers.mjs), solo image_id. `screenshots`
@@ -119,9 +126,23 @@ for (const p of projects.values()) {
   if (!platformSlugs.has(p.platform)) throw new Error(`Proyecto ${p.repo}: plataforma desconocida ${p.platform}`)
 }
 
-// Slugs estables y únicos a partir del repositorio.
+// Slugs estables y únicos a partir del repositorio. Un proyecto que ya estaba en el catálogo
+// conserva su slug: primero por repositorio y, si Recompendium le cambió el repositorio, por
+// sourceId. La biblioteca, las descargas y las partidas guardadas se enlazan por slug.
+const previous = await readJson(join(ROOT, 'catalog/catalog.json'), { projects: [] })
+const prevByRepo = new Map((previous.projects ?? []).filter((p) => p.repoUrl).map((p) => [p.repoUrl.toLowerCase(), p.slug]))
+const prevBySource = new Map((previous.projects ?? []).filter((p) => p.sourceId).map((p) => [p.sourceId, p.slug]))
 const used = new Set()
+const urlOf = (p) => (p.repo ? `https://github.com/${p.repo}` : p.repoUrl).toLowerCase()
+for (const pass of [(p) => prevByRepo.get(urlOf(p)), (p) => (p.sourceId ? prevBySource.get(p.sourceId) : null)]) {
+  for (const p of projects.values()) {
+    if (p.slug) continue
+    const keep = pass(p)
+    if (keep && !used.has(keep)) { used.add(keep); p.slug = keep }
+  }
+}
 for (const p of projects.values()) {
+  if (p.slug) continue
   const base = (p.repo ?? p.repoUrl.replace(/^https?:\/\/[^/]+\//, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   let slug = base, n = 2
   while (used.has(slug)) slug = `${base}-${n++}`
@@ -264,6 +285,9 @@ for (const p of projects.values()) {
     devStatus: p.devStatus,
     abandoned: p.abandoned,
     takedown: p.takedown,
+    // Marcas del catálogo de Recompendium: «retirado» y «sin_enlace» (repositorio no enlazado).
+    withdrawn: p.withdrawn ?? false,
+    noLink: p.noLink ?? false,
     forkOf: p.forkOf ?? null,
     toolchain: p.toolchain ?? null,
     repo: p.repo ? { host: 'github', owner: p.repo.split('/')[0], name: p.repo.split('/')[1] } : repoFromUrl(p.repoUrl),
@@ -343,14 +367,14 @@ const modsOut = mods.map((m) => {
 
 const usedGames = new Set([...out.flatMap((p) => p.games), ...modsOut.flatMap((m) => m.games)])
 const catalog = {
-  $comment: 'Generado por scripts/build-catalog.mjs. No editar a mano. Datos de Recompendium bajo CC BY-SA 4.0.',
+  $comment: 'Generado por scripts/build-catalog.mjs. No editar a mano. Datos de Recompendium (recompendium.com/unricopie/catalogo.json y github.com/Nio03/unricopie) bajo CC BY-SA 4.0.',
   // Catalog format. Bump it only for changes older apps cannot read (they then ignore the
   // catalog published on GitHub until they are updated). Keep in sync with remote::SCHEMA.
   schema: 1,
   generatedAt: new Date().toISOString(),
   sources: [
     { name: 'NATIVE HUB (curado a mano)', url: null, license: null },
-    recomp.source && { name: recomp.source.name, url: recomp.source.url, data: recomp.source.data, license: recomp.source.license, commit: recomp.source.commit },
+    recomp.source && { name: recomp.source.name, url: recomp.source.url, catalog: recomp.source.catalog ?? null, catalogGenerated: recomp.source.catalogGenerated ?? null, data: recomp.source.data, license: recomp.source.license, commit: recomp.source.commit },
     Object.keys(igdbCovers).length && { name: 'IGDB (portadas)', url: 'https://www.igdb.com', license: null },
   ].filter(Boolean),
   families: manual.families,

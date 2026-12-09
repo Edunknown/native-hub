@@ -106,7 +106,7 @@ pub fn import(conn: &mut Connection, cat: &CatalogFile) -> Result<()> {
         )?;
         for g in &cat.games {
             // Solo se guardan identificadores válidos: el valor acaba en una URL.
-            let cover = g.cover.as_deref().filter(|c| crate::cover::valid_image_id(c));
+            let cover = g.cover.as_deref().filter(|c| crate::cover::valid_cover_id(c));
             let shots: Vec<&str> = g.screenshots.iter().map(String::as_str).filter(|c| crate::cover::valid_image_id(c)).collect();
             let shots = (!shots.is_empty()).then(|| serde_json::to_string(&shots)).transpose()?;
             st.execute(params![g.slug, g.title, g.platform, g.year, g.igdb, fold(&g.title), cover, shots])?;

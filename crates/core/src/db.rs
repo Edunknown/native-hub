@@ -135,6 +135,11 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX mods_base ON mods(base_project);
     "#,
+    // v9 · catálogo público de Recompendium: se guarda también `Last-Modified` para pedirlo
+    // con `If-Modified-Since` además de con el ETag.
+    r#"
+    ALTER TABLE http_cache ADD COLUMN last_modified TEXT;
+    "#,
 ];
 
 pub fn open(path: &Path) -> Result<Connection> {

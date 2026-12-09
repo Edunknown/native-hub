@@ -1,9 +1,13 @@
 //! Expansión del catálogo (fase 7).
 //!
-//! - **Recompendium**: la app consulta la lista de fichas de su repositorio de datos
-//!   (github.com/Nio03/unricopie, CC BY-SA 4.0) y descarga solo las que aún no conoce. Cada
-//!   ficha nueva entra en la **cola de revisión** con juego, consola y tipo ya sugeridos: no
-//!   pasa al catálogo hasta que alguien la aprueba (en un clic o en bloque).
+//! - **Recompendium**: la fuente principal es su catálogo público
+//!   (recompendium.com/unricopie/catalogo.json, CC BY-SA 4.0), con las recompilaciones y los
+//!   ports. Se pide como mucho una vez al día, de forma condicional (ETag y Last-Modified), y
+//!   si falla se usa la última copia guardada. Las decompilaciones aún no están en ese JSON:
+//!   salen de las fichas YAML de su repositorio de datos (github.com/Nio03/unricopie), que
+//!   también sirven de respaldo si nunca se ha podido leer el catálogo. Cada ficha nueva entra
+//!   en la **cola de revisión** con juego, consola y tipo ya sugeridos: no pasa al catálogo
+//!   hasta que alguien la aprueba (en un clic o en bloque).
 //! - **GitLab**: búsquedas en la API oficial de GitLab que también van a la cola.
 
 use std::collections::{HashMap, HashSet};
@@ -17,6 +21,12 @@ use crate::{Error, Result, text::fold, time};
 
 const RECOMPENDIUM_TREE: &str = "https://api.github.com/repos/Nio03/unricopie/git/trees/main?recursive=1";
 const RECOMPENDIUM_RAW: &str = "https://raw.githubusercontent.com/Nio03/unricopie/main/";
+/// Catálogo público de Recompendium (el mismo que usa su launcher, Unricopie).
+pub const RECOMPENDIUM_CATALOG: &str = "https://recompendium.com/unricopie/catalogo.json";
+/// Como mucho una petición al día al catálogo (la web se regenera con cada actualización).
+pub const RECOMPENDIUM_CATALOG_MAX_AGE: i64 = 24 * 3600;
+/// Formato del catálogo que entiende esta versión (`formato`). Uno mayor se lee igual, con aviso.
+pub const RECOMPENDIUM_FORMAT: i64 = 1;
 
 #[derive(Debug, Default, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,6 +37,12 @@ pub struct SyncSummary {
     pub new_candidates: usize,
     pub remaining: usize,
     pub errors: Vec<String>,
+    /// De dónde salió el catálogo JSON (`network`, `not_modified`, `cache`, `stale_cache`), o
+    /// `None` si no se pudo leer y se usaron solo las fichas YAML.
+    pub catalog_origin: Option<crate::http::Origin>,
+    /// `generado` del catálogo leído.
+    pub catalog_generated: Option<String>,
+    pub catalog_format: Option<i64>,
 }
 
 fn es(v: &Value) -> Option<String> {
@@ -115,6 +131,113 @@ pub fn suggestion_from_yaml(source_id: &str, yaml: &Value, games: &Value) -> Opt
     }))
 }
 
+/// Primer campo de texto no vacío entre varios nombres (el catálogo puede ir ganando campos,
+/// p. ej. en inglés, y estos se aceptan junto a los actuales).
+fn text<'a>(e: &'a Value, keys: &[&str]) -> Option<&'a str> {
+    keys.iter().filter_map(|k| e.get(*k).and_then(Value::as_str)).map(str::trim).find(|s| !s.is_empty())
+}
+
+fn flag(e: &Value, keys: &[&str]) -> bool {
+    keys.iter().any(|k| e.get(*k).and_then(Value::as_bool).unwrap_or(false))
+}
+
+/// Una imagen del catálogo solo vale si está en el propio Recompendium y por https.
+fn recompendium_image(v: &Value) -> Option<String> {
+    v.as_str().filter(|u| u.starts_with("https://recompendium.com/")).map(str::to_owned)
+}
+
+/// Comprueba que un texto es el catálogo de Recompendium antes de guardarlo.
+pub fn validate_catalog(body: &str) -> std::result::Result<(), String> {
+    let v: Value = serde_json::from_str(body).map_err(|e| crate::t!("catálogo de Recompendium no válido: {e}", "invalid Recompendium catalog: {e}"))?;
+    match v.get("entradas").or_else(|| v.get("entries")).and_then(Value::as_array) {
+        Some(a) if !a.is_empty() => Ok(()),
+        _ => Err(crate::i18n::tr("el catálogo de Recompendium no trae fichas", "the Recompendium catalog has no entries").into()),
+    }
+}
+
+/// Convierte una entrada de catalogo.json en la sugerencia que guarda la cola de revisión.
+///
+/// Campos de hoy (formato 1): entry, juego, nombre, proyecto, repo («owner/repo» de GitHub),
+/// consola, anio, estado, desc y requisitos ({es, en}), metodo, toolchain, autor, retirado,
+/// sin_enlace, version, fecha, estrellas y arte (portada, fondo, capturas). Si Recompendium
+/// añade un id estable, la URL completa del repositorio, la fecha de actualización, las
+/// plataformas, el patrón de assets o los archivos que aporta el usuario, se guardan también.
+pub fn suggestion_from_entry(e: &Value) -> Option<Value> {
+    let source_id = text(e, &["entry"])?.to_owned();
+    let folder = source_id.split('/').next().unwrap_or_default();
+    let repo = text(e, &["repo"]).filter(|r| r.split('/').count() == 2 && !r.contains(' '));
+    let repo_url = match (text(e, &["repo_url", "repoUrl"]), repo) {
+        (Some(u), _) if u.starts_with("https://") => u.trim_end_matches('/').trim_end_matches(".git").to_owned(),
+        (_, Some(r)) => format!("https://github.com/{r}"),
+        _ => return None,
+    };
+    let game = text(e, &["juego", "game"])?.to_owned();
+    let title = text(e, &["nombre", "game_name"]).unwrap_or(&game).to_owned();
+    let platform = text(e, &["consola", "console"]).unwrap_or("other").to_owned();
+    let raw_name = text(e, &["proyecto", "project", "name"]).unwrap_or_default();
+    let base_title = title.trim_end_matches(|c: char| c == ')' || c.is_ascii_digit() || c == '(' || c == ' ');
+    let repo_name = repo_url.rsplit('/').next().unwrap_or_default().to_owned();
+    // Muchas fichas se llaman como el juego: para el selector de recompilador se usa el nombre
+    // del repositorio, que es lo que distingue a cada proyecto (como con las fichas YAML).
+    let name = if raw_name.is_empty() || raw_name.starts_with(&title) || raw_name.starts_with(base_title) { repo_name } else { raw_name.to_owned() };
+    let owner = repo_url.splitn(5, '/').nth(3).map(str::to_owned);
+    let art = &e["arte"];
+    let screenshots: Vec<String> = art["capturas"].as_array().into_iter().flatten().filter_map(recompendium_image).collect();
+    let mut extra = serde_json::Map::new();
+    for (k, keys) in [
+        ("id", &["id"][..]),
+        ("updatedAt", &["updated_at", "actualizado"][..]),
+        ("platforms", &["plataformas", "platforms"][..]),
+        ("assetPattern", &["patron_assets", "asset_pattern", "assets"][..]),
+        ("userFiles", &["archivos_usuario", "user_files"][..]),
+    ] {
+        if let Some(v) = keys.iter().filter_map(|k| e.get(*k)).find(|v| !v.is_null()) {
+            extra.insert(k.into(), v.clone());
+        }
+    }
+    Some(json!({
+        "sourceId": source_id,
+        "repoUrl": repo_url,
+        "game": game,
+        "gameTitle": title,
+        "gameYear": e["anio"].as_i64().filter(|y| *y > 0),
+        "platform": platform,
+        "kind": kind_for(folder, text(e, &["metodo", "category"])),
+        "name": name,
+        "developers": text(e, &["autor", "author"]).map(str::to_owned).or(owner),
+        "devStatus": status_for(text(e, &["estado", "status"])),
+        "abandoned": flag(e, &["abandonado", "abandoned"]),
+        // El JSON no dice si fue por una reclamación (DMCA): «retirado» va aparte de `takedown`.
+        "takedown": flag(e, &["takedown"]),
+        // «retirado»: Recompendium lo marca como retirado.
+        "withdrawn": flag(e, &["retirado"]),
+        // «sin_enlace»: Recompendium no enlaza el repositorio (ya no está o es privado).
+        "noLink": flag(e, &["sin_enlace"]),
+        "forkOf": Value::Null,
+        "toolchain": text(e, &["toolchain"]),
+        "homepage": text(e, &["homepage", "web"]),
+        "summary": es(&e["desc"]),
+        "summaryEn": en(&e["desc"]),
+        "requirementsText": es(&e["requisitos"]),
+        "requirementsTextEn": en(&e["requisitos"]),
+        "tags": e.get("tags").filter(|t| t.is_array()).cloned().unwrap_or_else(|| json!([])),
+        "stars": e["estrellas"].as_i64(),
+        "latestVersion": text(e, &["version"]),
+        "latestVersionDate": text(e, &["fecha"]),
+        "coverUrl": recompendium_image(&art["portada"]),
+        "backgroundUrl": recompendium_image(&art["fondo"]),
+        "screenshotUrls": screenshots,
+        "recompendium": extra,
+    }))
+}
+
+/// Lee el catálogo público de Recompendium (como mucho una vez al día salvo `force`).
+pub fn fetch_catalog(conn: &Connection, f: &dyn Fetcher, force: bool) -> Result<(Value, crate::http::Daily)> {
+    let d = http::daily_get(conn, f, RECOMPENDIUM_CATALOG, RECOMPENDIUM_CATALOG_MAX_AGE, force, &validate_catalog)?;
+    let v: Value = serde_json::from_str(&d.body)?;
+    Ok((v, d))
+}
+
 fn known_source_ids(conn: &Connection) -> Result<HashSet<String>> {
     let mut set = HashSet::new();
     let mut st = conn.prepare("SELECT json_extract(data, '$.sourceId') FROM projects WHERE json_extract(data, '$.sourceId') IS NOT NULL")?;
@@ -142,44 +265,132 @@ fn repo_known(conn: &Connection, repo_url: &str) -> Result<bool> {
         .is_some())
 }
 
-/// Sincroniza con Recompendium: las fichas nuevas pasan a la cola de revisión.
-/// `max_new` limita cuántas fichas se descargan en una pasada (el resto queda para la siguiente).
-pub fn sync_recompendium(conn: &Connection, f: &dyn Fetcher, max_new: usize) -> SyncSummary {
-    let mut sum = SyncSummary::default();
-    let tree = match http::cached_get(conn, f, RECOMPENDIUM_TREE) {
-        Ok(r) if r.status == 200 => r,
-        Ok(r) => {
-            sum.errors.push(format!("lista de fichas: HTTP {}", r.status));
-            return sum;
-        }
-        Err(e) => {
-            sum.errors.push(format!("lista de fichas: {e}"));
-            return sum;
-        }
-    };
-    let tree: Value = serde_json::from_str(&tree.body).unwrap_or(Value::Null);
-    let mut entries: Vec<String> = tree["tree"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|e| e["path"].as_str())
-        .filter(|p| {
-            ["src/data/recomps/", "src/data/ports/", "src/data/decomps/"].iter().any(|pre| p.starts_with(pre))
-                && p.ends_with(".yaml")
-                && p.matches('/').count() == 3
-        })
-        .map(str::to_owned)
-        .collect();
-    entries.sort();
-    sum.entries = entries.len();
+/// Pone una sugerencia en la cola de revisión, salvo que su repositorio ya se conozca.
+fn queue_suggestion(conn: &Connection, id: &str, sug: &Value, sum: &mut SyncSummary) {
+    let repo_url = sug["repoUrl"].as_str().unwrap_or_default().to_owned();
+    if repo_known(conn, &repo_url).unwrap_or(true) {
+        // Ya está (quizá con otro nombre de ficha): recordar la ficha para no volver a pedirla.
+        let _ = conn.execute(
+            "INSERT OR IGNORE INTO scan_candidates (repo_url, host, full_name, reason, status, source, suggestion)
+             VALUES (?1 || '#' || ?2, 'recompendium', ?2, 'Recompendium (ya en el catálogo)', 'rejected', 'recompendium', ?3)",
+            params![repo_url, id, sug.to_string()],
+        );
+        return;
+    }
+    let host = if repo_url.starts_with("https://github.com/") { "github" } else if repo_url.starts_with("https://gitlab.com/") { "gitlab" } else { "other" };
+    let full = repo_url.splitn(4, '/').nth(3).unwrap_or(&repo_url).to_owned();
+    let ins = conn.execute(
+        "INSERT OR IGNORE INTO scan_candidates (repo_url, host, full_name, description, stars, reason, source, suggestion)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'recompendium', ?7)",
+        params![repo_url, host, full, sug["summary"].as_str(), sug["stars"].as_i64(), format!("Recompendium · {}", sug["gameTitle"].as_str().unwrap_or("")), sug.to_string()],
+    );
+    match ins {
+        Ok(n) => sum.new_candidates += n,
+        Err(e) => sum.errors.push(e.to_string()),
+    }
+}
 
-    let known = match known_source_ids(conn) {
+/// Sincroniza con Recompendium sin forzar la descarga del catálogo (como mucho una al día).
+pub fn sync_recompendium(conn: &Connection, f: &dyn Fetcher, max_new: usize) -> SyncSummary {
+    sync_recompendium_with(conn, f, max_new, false)
+}
+
+/// Sincroniza con Recompendium: las fichas nuevas pasan a la cola de revisión.
+///
+/// Recompilaciones y ports salen del catálogo público JSON; las decompilaciones, de las fichas
+/// YAML del repositorio de datos. Si el catálogo no se ha podido leer nunca, todo sale de las
+/// fichas YAML como antes. `max_new` limita cuántas fichas YAML se descargan en una pasada (el
+/// resto queda para la siguiente); `force` pide el catálogo aunque la copia sea de hoy (la
+/// petición sigue siendo condicional).
+pub fn sync_recompendium_with(conn: &Connection, f: &dyn Fetcher, max_new: usize, force: bool) -> SyncSummary {
+    let mut sum = SyncSummary::default();
+    let mut known = match known_source_ids(conn) {
         Ok(k) => k,
         Err(e) => {
             sum.errors.push(e.to_string());
             return sum;
         }
     };
+
+    let json_ok = match fetch_catalog(conn, f, force) {
+        Ok((cat, d)) => {
+            sum.catalog_origin = Some(d.origin);
+            if let Some(err) = d.error {
+                sum.errors.push(crate::t!(
+                    "catálogo de Recompendium: {err} (se usa la copia guardada)",
+                    "Recompendium catalog: {err} (using the saved copy)"
+                ));
+            }
+            sum.catalog_generated = text(&cat, &["generado", "generated", "updated_at"]).map(str::to_owned);
+            sum.catalog_format = cat.get("formato").or_else(|| cat.get("schema_version")).and_then(Value::as_i64);
+            if let Some(v) = sum.catalog_format.filter(|v| *v > RECOMPENDIUM_FORMAT) {
+                sum.errors.push(crate::t!(
+                    "el catálogo de Recompendium tiene un formato más nuevo ({v}); se lee lo que se entiende",
+                    "the Recompendium catalog has a newer format ({v}); reading what is understood"
+                ));
+            }
+            for e in cat.get("entradas").or_else(|| cat.get("entries")).and_then(Value::as_array).into_iter().flatten() {
+                let Some(id) = e["entry"].as_str() else { continue };
+                sum.entries += 1;
+                if known.contains(id) {
+                    sum.already_known += 1;
+                    continue;
+                }
+                let Some(sug) = suggestion_from_entry(e) else { continue };
+                queue_suggestion(conn, id, &sug, &mut sum);
+                known.insert(id.to_owned());
+            }
+            true
+        }
+        Err(e) => {
+            sum.errors.push(crate::t!(
+                "catálogo de Recompendium: {e}; se usan las fichas del repositorio",
+                "Recompendium catalog: {e}; using the repository's entries"
+            ));
+            false
+        }
+    };
+
+    let folders: &[&str] = if json_ok { &["decomps"] } else { &["recomps", "ports", "decomps"] };
+    sync_yaml(conn, f, max_new, folders, &known, &mut sum);
+
+    let _ = conn.execute(
+        "INSERT INTO settings (key, value) VALUES ('last_recompendium_sync', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![time::now_iso()],
+    );
+    let _ = conn.execute(
+        "INSERT INTO audit_log (action, detail) VALUES ('sync_recompendium', ?1)",
+        params![serde_json::to_string(&sum).unwrap_or_default()],
+    );
+    sum
+}
+
+/// Fichas YAML del repositorio de datos de Recompendium, de las carpetas indicadas.
+fn sync_yaml(conn: &Connection, f: &dyn Fetcher, max_new: usize, folders: &[&str], known: &HashSet<String>, sum: &mut SyncSummary) {
+    let tree = match http::cached_get(conn, f, RECOMPENDIUM_TREE) {
+        Ok(r) if r.status == 200 => r,
+        Ok(r) => {
+            sum.errors.push(format!("lista de fichas: HTTP {}", r.status));
+            return;
+        }
+        Err(e) => {
+            sum.errors.push(format!("lista de fichas: {e}"));
+            return;
+        }
+    };
+    let tree: Value = serde_json::from_str(&tree.body).unwrap_or(Value::Null);
+    let prefixes: Vec<String> = folders.iter().map(|d| format!("src/data/{d}/")).collect();
+    let mut entries: Vec<String> = tree["tree"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e["path"].as_str())
+        .filter(|p| prefixes.iter().any(|pre| p.starts_with(pre.as_str())) && p.ends_with(".yaml") && p.matches('/').count() == 3)
+        .map(str::to_owned)
+        .collect();
+    entries.sort();
+    sum.entries += entries.len();
+
     let new: Vec<(String, String)> = entries
         .iter()
         .map(|p| {
@@ -188,16 +399,16 @@ pub fn sync_recompendium(conn: &Connection, f: &dyn Fetcher, max_new: usize) -> 
         })
         .filter(|(_, id)| !known.contains(id))
         .collect();
-    sum.already_known = entries.len() - new.len();
+    sum.already_known += entries.len() - new.len();
     if new.is_empty() {
-        return sum;
+        return;
     }
 
     let games: Value = match http::cached_get(conn, f, &format!("{RECOMPENDIUM_RAW}src/data/games.yaml")) {
         Ok(r) if r.status == 200 => serde_yaml_ng::from_str(&r.body).unwrap_or(Value::Null),
         _ => {
             sum.errors.push(crate::i18n::tr("no se pudo leer games.yaml", "could not read games.yaml").into());
-            return sum;
+            return;
         }
     };
 
@@ -222,38 +433,9 @@ pub fn sync_recompendium(conn: &Connection, f: &dyn Fetcher, max_new: usize) -> 
             }
         };
         let Some(sug) = suggestion_from_yaml(id, &yaml, &games) else { continue };
-        let repo_url = sug["repoUrl"].as_str().unwrap_or_default().to_owned();
-        if repo_known(conn, &repo_url).unwrap_or(true) {
-            // Ya está (quizá con otro nombre de ficha): recordar la ficha para no volver a pedirla.
-            let _ = conn.execute(
-                "INSERT OR IGNORE INTO scan_candidates (repo_url, host, full_name, reason, status, source, suggestion)
-                 VALUES (?1 || '#' || ?2, 'recompendium', ?2, 'Recompendium (ya en el catálogo)', 'rejected', 'recompendium', ?3)",
-                params![repo_url, id, sug.to_string()],
-            );
-            continue;
-        }
-        let host = if repo_url.starts_with("https://github.com/") { "github" } else if repo_url.starts_with("https://gitlab.com/") { "gitlab" } else { "other" };
-        let full = repo_url.splitn(4, '/').nth(3).unwrap_or(&repo_url).to_owned();
-        let ins = conn.execute(
-            "INSERT OR IGNORE INTO scan_candidates (repo_url, host, full_name, description, reason, source, suggestion)
-             VALUES (?1, ?2, ?3, ?4, ?5, 'recompendium', ?6)",
-            params![repo_url, host, full, sug["summary"].as_str(), format!("Recompendium · {}", sug["gameTitle"].as_str().unwrap_or("")), sug.to_string()],
-        );
-        match ins {
-            Ok(n) => sum.new_candidates += n,
-            Err(e) => sum.errors.push(e.to_string()),
-        }
+        queue_suggestion(conn, id, &sug, sum);
     }
-    sum.remaining = new.len().saturating_sub(max_new);
-    let _ = conn.execute(
-        "INSERT INTO settings (key, value) VALUES ('last_recompendium_sync', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        params![time::now_iso()],
-    );
-    let _ = conn.execute(
-        "INSERT INTO audit_log (action, detail) VALUES ('sync_recompendium', ?1)",
-        params![serde_json::to_string(&sum).unwrap_or_default()],
-    );
-    sum
+    sum.remaining += new.len().saturating_sub(max_new);
 }
 
 /// Búsquedas en GitLab que también alimentan la cola de revisión.
@@ -329,10 +511,15 @@ pub fn approve_suggested(conn: &mut Connection, id: i64) -> Result<String> {
     let game = s["game"].as_str().unwrap_or_default().to_owned();
     let title = s["gameTitle"].as_str().unwrap_or(&game).to_owned();
     if tx.query_row("SELECT 1 FROM games WHERE slug = ?1", params![game], |_| Ok(())).optional()?.is_none() {
+        // Portada de Recompendium (sale de IGDB, pero el catálogo solo da la imagen ya hecha).
+        let cover = s["coverUrl"].as_str().and_then(crate::cover::recompendium_id_from_url);
         tx.execute(
-            "INSERT INTO games (slug, title, platform, year, igdb, search, origin) VALUES (?1, ?2, ?3, ?4, NULL, ?5, 'local')",
-            params![game, title, platform, s["gameYear"].as_i64(), fold(&title)],
+            "INSERT INTO games (slug, title, platform, year, igdb, search, origin, cover) VALUES (?1, ?2, ?3, ?4, NULL, ?5, 'local', ?6)",
+            params![game, title, platform, s["gameYear"].as_i64(), fold(&title), cover],
         )?;
+    } else if let Some(cover) = s["coverUrl"].as_str().and_then(crate::cover::recompendium_id_from_url) {
+        // Un juego que ya existía sin portada se queda con la de Recompendium.
+        tx.execute("UPDATE games SET cover = ?2 WHERE slug = ?1 AND cover IS NULL", params![game, cover])?;
     }
     let repo_url = s["repoUrl"].as_str().unwrap_or_default().to_owned();
     let path = repo_url.splitn(4, '/').nth(3).unwrap_or_default().to_owned();
@@ -360,7 +547,9 @@ pub fn approve_suggested(conn: &mut Connection, id: i64) -> Result<String> {
         "repo": {"host": host, "owner": owner, "name": repo}, "repoUrl": repo_url, "repoMovedFrom": null, "homepage": s["homepage"],
         "repoExists": null, "release": null, "windowsAsset": null, "hasWindowsExecutable": null, "listing": "in_development",
         "summary": s["summary"], "summaryEn": s["summaryEn"], "requirementsText": s["requirementsText"], "requirementsTextEn": s["requirementsTextEn"], "requirements": null, "tags": s["tags"],
-        "adapter": null, "stars": null, "createdAt": null, "pushedAt": null, "license": null,
+        "adapter": null, "stars": s["stars"], "createdAt": null, "pushedAt": null, "license": null,
+        "withdrawn": s["withdrawn"], "noLink": s["noLink"], "latestVersion": s["latestVersion"], "latestVersionDate": s["latestVersionDate"],
+        "recompendium": s["recompendium"],
         "source": "Recompendium (sincronizado y aprobado)", "checkedAt": null,
     });
     tx.execute(

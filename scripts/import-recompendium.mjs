@@ -1,11 +1,16 @@
 // Importa el catálogo de Recompendium (https://recompendium.com) a catalog/sources/recompendium.json.
 //
-// Recompendium publica sus datos en https://github.com/Nio03/unricopie (src/data/).
+// Fuente principal de recompilaciones y ports: el catálogo público JSON de Recompendium
+// (https://recompendium.com/unricopie/catalogo.json, el mismo que usa su launcher Unricopie).
+// Las decompilaciones, los mods, las estadísticas de GitHub (stats.json) y algunos campos que
+// el JSON aún no trae (homepage, tags, forkOf, abandoned, takedown, repoUrl fuera de GitHub)
+// salen de su repositorio de datos, https://github.com/Nio03/unricopie (src/data/).
 // Licencia de los datos y textos: CC BY-SA 4.0. Hay que mantener la atribución y,
 // si se redistribuye el catálogo derivado, compartirlo con la misma licencia.
 //
 // Uso:  node scripts/import-recompendium.mjs
-// Clona (o actualiza) el repositorio en .cache/recompendium y lo convierte.
+// Descarga el JSON (condicional, con ETag/Last-Modified, en .cache/recompendium-catalogo.json),
+// clona (o actualiza) el repositorio en .cache/recompendium y lo convierte todo.
 
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -13,12 +18,14 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
+import { fetchCatalog, gameFromEntry, projectFromEntry } from './recompendium-catalog.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const CACHE = join(ROOT, '.cache', 'recompendium')
 const REPO_URL = 'https://github.com/Nio03/unricopie'
 
 await mkdir(join(ROOT, '.cache'), { recursive: true })
+const { catalog, url: CATALOG_URL, fromCache } = await fetchCatalog(join(ROOT, '.cache', 'recompendium-catalogo.json'))
 if (existsSync(join(CACHE, '.git'))) {
   execFileSync('git', ['-C', CACHE, 'pull', '--ff-only', '-q'], { stdio: 'inherit' })
 } else {
@@ -44,12 +51,30 @@ const STATUS = { fully: 'complete', playable: 'playable', experimental: 'experim
 
 const es = (v) => (v == null ? null : typeof v === 'string' ? v : (v.es ?? v.en ?? null))
 const en = (v) => (v == null ? null : typeof v === 'string' ? v : (v.en ?? v.es ?? null))
+const readYaml = async (rel) => {
+  try { return parse(await readFile(join(DATA, `${rel}.yaml`), 'utf8')) } catch { return null }
+}
 
 const projects = []
 const usedGames = new Set()
+// Juegos que aporta el JSON (título, consola y año); games.yaml añade plataformas e IGDB.
+const jsonGames = new Map()
 
-for (const folder of ['recomps', 'ports', 'decomps']) {
+// 1. Recompilaciones y ports: catálogo público JSON.
+for (const e of catalog.entradas ?? catalog.entries ?? []) {
+  const yaml = e.entry ? await readYaml(e.entry) : null
+  const p = projectFromEntry(e, { yaml, stats, gamesYaml })
+  if (!p) continue
+  projects.push(p)
+  if (!jsonGames.has(p.game)) jsonGames.set(p.game, gameFromEntry(e))
+  for (const g of p.games) usedGames.add(g)
+}
+const jsonIds = new Set(projects.map((p) => p.sourceId))
+
+// 2. Decompilaciones: aún no están en el JSON, salen de las fichas YAML del repositorio.
+for (const folder of ['decomps']) {
   for (const file of (await readdir(join(DATA, folder))).filter((f) => /\.ya?ml$/.test(f)).sort()) {
+    if (jsonIds.has(`${folder}/${file.replace(/\.ya?ml$/, '')}`)) continue
     const y = parse(await readFile(join(DATA, folder, file), 'utf8'))
     if (!y || (!y.repo && !y.repoUrl)) continue
     const gameSlug = y.games?.[0]
@@ -135,17 +160,30 @@ for (const file of (await readdir(join(DATA, 'mods'))).filter((f) => /\.ya?ml$/.
 }
 
 const games = [...usedGames]
-  .filter((slug) => gamesYaml[slug])
+  .filter((slug) => gamesYaml[slug] || jsonGames.has(slug))
   .sort()
   .map((slug) => {
     const g = gamesYaml[slug]
-    return { slug, title: g.name, platform: g.platforms?.[0] ?? 'other', platforms: g.platforms ?? [], year: g.year ?? null, igdb: g.igdb ?? null }
+    const j = jsonGames.get(slug)
+    return {
+      slug,
+      title: j?.title ?? g.name,
+      platform: g?.platforms?.[0] ?? j?.platform ?? 'other',
+      platforms: g?.platforms ?? (j?.platform ? [j.platform] : []),
+      year: g?.year ?? j?.year ?? null,
+      igdb: g?.igdb ?? null,
+      // Portada del catálogo de Recompendium: build-catalog la usa si IGDB no da una.
+      coverUrl: j?.coverUrl ?? null,
+    }
   })
 
 const out = {
   source: {
     name: 'Recompendium',
     url: 'https://recompendium.com',
+    catalog: CATALOG_URL,
+    catalogFormat: catalog.formato ?? catalog.schema_version ?? null,
+    catalogGenerated: catalog.generado ?? null,
     data: REPO_URL,
     license: 'CC BY-SA 4.0',
     commit,
@@ -157,4 +195,4 @@ const out = {
 }
 await mkdir(join(ROOT, 'catalog', 'sources'), { recursive: true })
 await writeFile(join(ROOT, 'catalog', 'sources', 'recompendium.json'), JSON.stringify(out, null, 1) + '\n')
-console.log(`Recompendium ${commit.slice(0, 7)} (${commitDate}) · ${games.length} juegos · ${projects.length} proyectos · ${mods.length} mods`)
+console.log(`Recompendium · catálogo JSON ${catalog.generado ?? '?'}${fromCache ? ' (sin cambios o copia guardada)' : ''} · repo ${commit.slice(0, 7)} (${commitDate}) · ${games.length} juegos · ${projects.length} proyectos (${jsonIds.size} del JSON) · ${mods.length} mods`)

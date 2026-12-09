@@ -105,13 +105,24 @@ function ApproveForm({ c, onDone, onCancel }: { c: Candidate; onDone: () => void
   )
 }
 
+/** De dónde salió el catálogo público de Recompendium en la última sincronización. */
+function catalogOriginText(origin: string | null | undefined) {
+  switch (origin) {
+    case 'network': return tr('Catálogo descargado ahora.', 'Catalog downloaded now.')
+    case 'not_modified': return tr('El catálogo no ha cambiado desde la última vez.', 'The catalog has not changed since last time.')
+    case 'cache': return tr('Catálogo de la copia de hoy (se pide como mucho una vez al día).', 'Catalog from today\'s copy (requested at most once a day).')
+    case 'stale_cache': return tr('No se pudo descargar el catálogo; se ha usado la última copia guardada.', 'Could not download the catalog; the last saved copy was used.')
+    default: return tr('Sin catálogo JSON: se han leído las fichas del repositorio.', 'No JSON catalog: the repository entries were read.')
+  }
+}
+
 function Suggested({ c, onChanged }: { c: Candidate; onChanged: () => void }) {
   const { platformOf } = useCatalog()
   const task = useTask()
   const s = c.suggestion!
   return (
     <div className="suggest-box">
-      <span className="note-line">{tr('Sugerido por Recompendium', 'Suggested by Recompendium')}: <span className="fg">{s.gameTitle}</span> · {platformOf(s.platform)?.name ?? s.platform} · {kindLabel[s.kind] ?? s.kind}{s.takedown ? tr(' · retirado por DMCA', ' · DMCA takedown') : ''}</span>
+      <span className="note-line">{tr('Sugerido por Recompendium', 'Suggested by Recompendium')}: <span className="fg">{s.gameTitle}</span> · {platformOf(s.platform)?.name ?? s.platform} · {kindLabel[s.kind] ?? s.kind}{s.takedown ? tr(' · retirado por DMCA', ' · DMCA takedown') : s.withdrawn ? tr(' · retirado en Recompendium', ' · withdrawn on Recompendium') : ''}{s.noLink ? tr(' · sin enlace al repositorio', ' · no repository link') : ''}</span>
       <button type="button" className="btn-line" onClick={() => task({ title: `${tr('Añadiendo', 'Adding')} ${s.name} ${tr('al catálogo', 'to the catalog')}`, steps: [tr('Creando la ficha del juego y del proyecto', 'Creating the game and project pages'), tr('Comprobando su release', 'Checking its release'), tr('Buscando el ejecutable Windows', 'Looking for the Windows executable')], minMs: 1800, done: tr('Añadido', 'Added') }, () => api.approveSuggested(c.id)).then(onChanged, () => {})}>{tr('Aprobar', 'Approve')}</button>
     </div>
   )
@@ -185,13 +196,14 @@ export function Review() {
         <button type="button" className="btn-line" disabled={live.status?.busy} onClick={live.startSync}>{tr('Sincronizar con Recompendium', 'Sync with Recompendium')}</button>
         <span className="note-line"><QuotaLine /></span>
       </div>
-      <p className="note-line">{tr('La búsqueda mira GitHub y GitLab. La sincronización trae las fichas nuevas de Recompendium con juego, consola y tipo ya rellenos. Todo llega aquí y nada entra en el catálogo sin que lo apruebes.', 'Search looks at GitHub and GitLab. Sync brings new Recompendium entries with game, console and type already filled in. Everything lands here and nothing enters the catalog until you approve it.')}</p>
+      <p className="note-line">{tr('La búsqueda mira GitHub y GitLab. La sincronización lee el catálogo público de Recompendium (como mucho una vez al día) y trae sus fichas nuevas con juego, consola, tipo y portada ya rellenos. Todo llega aquí y nada entra en el catálogo sin que lo apruebes.', 'Search looks at GitHub and GitLab. Sync reads Recompendium\'s public catalog (at most once a day) and brings its new entries with game, console, type and cover already filled in. Everything lands here and nothing enters the catalog until you approve it.')}</p>
       {live.error && <ErrorNote error={live.error} />}
       <JobBar />
       {live.lastFinished?.job === 'sync' && live.lastFinished.result.sync != null && (
         <p className="note-line">
           Recompendium: {String((live.lastFinished.result.sync as { entries: number }).entries)} {tr('fichas', 'entries')}, {String((live.lastFinished.result.sync as { newCandidates: number }).newCandidates)} {tr('nuevas en la cola', 'new in the queue')}
           {(live.lastFinished.result.sync as { remaining: number }).remaining > 0 ? ` (${(live.lastFinished.result.sync as { remaining: number }).remaining} ${tr('quedan para la próxima', 'left for next time')})` : ''}.
+          {' '}{catalogOriginText((live.lastFinished.result.sync as { catalogOrigin?: string | null }).catalogOrigin)}
         </p>
       )}
       {live.lastFinished?.job === 'scan' && live.lastFinished.result.scan != null && (
