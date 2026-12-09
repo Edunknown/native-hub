@@ -254,6 +254,8 @@ export interface Candidate {
   suggestion: {
     game: string; gameTitle: string; platform: string; kind: ProjectKind; name: string
     developers: string | null; devStatus: DevStatus; summary: string | null; summaryEn?: string | null; takedown: boolean
+    /** Catálogo JSON de Recompendium: marcado como retirado / sin enlace al repositorio. */
+    withdrawn?: boolean; noLink?: boolean; coverUrl?: string | null; stars?: number | null
   } | null
 }
 

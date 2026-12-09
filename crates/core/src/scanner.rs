@@ -486,7 +486,7 @@ mod tests {
         fn get(&self, url: &str, _etag: Option<&str>) -> Result<Response> {
             self.asked.lock().unwrap().push(url.to_owned());
             let (status, body) = self.routes.lock().unwrap().get(url).cloned().unwrap_or((404, "{}".into()));
-            Ok(Response { status, etag: None, body, rate: None })
+            Ok(Response { status, etag: None, body, rate: None, last_modified: None })
         }
     }
 

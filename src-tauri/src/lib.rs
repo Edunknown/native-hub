@@ -329,7 +329,8 @@ fn candidates(s: State<AppState>, status: Option<String>, source: Option<String>
 fn sync_recompendium(app: AppHandle) -> Result<bool> {
     start_job(&app, "sync", |app, s, conn| {
         let _ = app.emit("job-progress", json!({ "job": "sync", "done": 0, "total": 1, "current": "Recompendium" }));
-        let sum = sync::sync_recompendium(conn, s.fetcher().as_ref(), 300);
+        // A mano se vuelve a preguntar por el catálogo aunque sea de hoy (con ETag, cuesta poco).
+        let sum = sync::sync_recompendium_with(conn, s.fetcher().as_ref(), 300, true);
         json!({ "sync": sum })
     })
 }
@@ -433,6 +434,14 @@ fn start_scheduler(app: AppHandle) {
             if !s.busy.load(Ordering::Relaxed) {
                 if due("remote_catalog_checked_at", &cat_mode) {
                     let _ = catalog_remote_check(app.clone());
+                } else if disc_mode != "off" && due("last_recompendium_sync", "24h") {
+                    // Al arrancar (primera vuelta) y luego como mucho una vez al día: el catálogo
+                    // público de Recompendium, con su caché local y petición condicional.
+                    let _ = start_job(&app, "sync", |app, s, conn| {
+                        let _ = app.emit("job-progress", json!({ "job": "sync", "done": 0, "total": 1, "current": "Recompendium" }));
+                        let sum = sync::sync_recompendium(conn, s.fetcher().as_ref(), 300);
+                        json!({ "sync": sum, "automatic": true })
+                    });
                 } else if due("last_auto_refresh", &rel_mode) {
                     let _ = s.with(|c| {
                         c.execute("INSERT INTO settings (key, value) VALUES ('last_auto_refresh', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [native_hub_core::time::now_iso()])?;

@@ -16,8 +16,8 @@ impl Fetcher for Fake {
     fn get(&self, url: &str, _etag: Option<&str>) -> Result<Response> {
         let body = self.routes.lock().unwrap().get(url).cloned();
         Ok(match body {
-            Some(b) => Response { status: 200, etag: None, body: b, rate: None },
-            None => Response { status: 404, etag: None, body: "{}".into(), rate: None },
+            Some(b) => Response { status: 200, etag: None, body: b, rate: None, last_modified: None },
+            None => Response { status: 404, etag: None, body: "{}".into(), rate: None, last_modified: None },
         })
     }
 }

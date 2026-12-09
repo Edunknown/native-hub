@@ -65,7 +65,7 @@ npm install                 # dependencies
 npm run dev                 # UI in the browser: http://localhost:1420
 npm run tauri dev           # desktop app (needs Rust and C++ Build Tools)
 npm run tauri build         # NSIS installer in target\release\bundle\nsis (on a Mac: .app and .dmg in target/release/bundle)
-npm run catalog:update      # re-import Recompendium and check releases on GitHub
+npm run catalog:update      # re-import Recompendium (public JSON catalog + data repo) and check releases on GitHub
 npm run catalog:build       # only merge sources and check entries not reviewed in 12 h
 npm run catalog:covers      # resolve IGDB covers and screenshots (needs IGDB_CLIENT_ID / IGDB_CLIENT_SECRET)
 npm run catalog:funding     # donation links from each repository's FUNDING.yml ("Support the author")
@@ -114,7 +114,7 @@ Layout: `src/` UI, `src-tauri/` desktop app, `crates/core/` Rust core (SQLite, r
 ## Licenses and attribution
 
 - **Code.** NATIVE HUB's source code is under the [MIT license](LICENSE). The catalog data in `catalog/` is not: it keeps its own license, below.
-- **Catalog.** Includes data from [Recompendium](https://recompendium.com) under the [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. The derived catalog (`catalog/`) is distributed under the same license; see [catalog/LICENSE.md](catalog/LICENSE.md).
-- **Covers.** Cover art comes from [IGDB](https://www.igdb.com). The catalog only stores IGDB image IDs; the app downloads each image from images.igdb.com the first time it is shown and caches it locally. The images belong to their publishers.
+- **Catalog.** Includes data from [Recompendium](https://recompendium.com) under the [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. Recompilations and ports come from Recompendium's public catalog ([catalogo.json](https://recompendium.com/unricopie/catalogo.json), the one its Unricopie launcher uses); decompilations and mods still come from its data repository ([Nio03/unricopie](https://github.com/Nio03/unricopie)). The app reads that catalog at startup at most once a day, with a local cache and conditional requests (ETag / Last-Modified), and anything new goes to the review queue. The derived catalog (`catalog/`) is distributed under the same license; see [catalog/LICENSE.md](catalog/LICENSE.md).
+- **Covers.** Cover art comes from [IGDB](https://www.igdb.com). The catalog only stores IGDB image IDs; the app downloads each image from images.igdb.com the first time it is shown and caches it locally. Games with no IGDB ID use the cover from Recompendium's catalog (also sourced from IGDB), downloaded once from recompendium.com. The images belong to their publishers.
 - **Linked projects.** Each recompilation or port belongs to its authors and has its own license; NATIVE HUB only links to and downloads their official releases.
 - **Game and console names.** They are trademarks of their respective owners. NATIVE HUB is not affiliated with any of them.

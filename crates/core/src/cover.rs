@@ -8,6 +8,11 @@
 //! está en IGDB). Se guarda en `custom/` dentro de la misma carpeta, con un identificador
 //! propio (`nhc` + 16 cifras hexadecimales) que nunca se pide a IGDB, y la tabla
 //! `custom_covers` la asocia al juego. Vaciar la caché no la borra.
+//!
+//! Los juegos que llegan del catálogo público de Recompendium sin image_id de IGDB usan su
+//! portada (`https://recompendium.com/portadas/<juego>.webp`, que Recompendium saca de IGDB),
+//! con el identificador `rcp-<juego>`. Se descarga una vez, se convierte a JPEG y vale para
+//! todos los tamaños.
 
 use std::fs;
 use std::io::Read;
@@ -18,6 +23,8 @@ use std::time::Duration;
 use crate::{Error, Result};
 
 const HOST: &str = "images.igdb.com";
+const RECOMPENDIUM_HOST: &str = "recompendium.com";
+const RECOMPENDIUM_PREFIX: &str = "rcp-";
 const USER_AGENT: &str = concat!("NATIVE-HUB/", env!("CARGO_PKG_VERSION"));
 /// Una portada de IGDB pesa decenas de KB; más de esto no es una portada.
 const MAX_BYTES: u64 = 4 * 1024 * 1024;
@@ -39,11 +46,33 @@ pub fn valid_image_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 40 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
 }
 
+/// ¿Es una portada de Recompendium (`rcp-<juego>`)?
+pub fn is_recompendium(id: &str) -> bool {
+    id.strip_prefix(RECOMPENDIUM_PREFIX).is_some_and(|slug| {
+        !slug.is_empty()
+            && slug.len() <= 96
+            && !slug.starts_with('-')
+            && slug.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    })
+}
+
+/// Cualquier identificador de portada que admite la app: IGDB, Recompendium o propia.
+pub fn valid_cover_id(id: &str) -> bool {
+    valid_image_id(id) || is_recompendium(id)
+}
+
+/// `https://recompendium.com/portadas/<juego>.webp` → `rcp-<juego>`.
+pub fn recompendium_id_from_url(url: &str) -> Option<String> {
+    let slug = url.strip_prefix("https://recompendium.com/portadas/")?.strip_suffix(".webp")?;
+    let id = format!("{RECOMPENDIUM_PREFIX}{slug}");
+    is_recompendium(&id).then_some(id)
+}
+
 fn check(size: &str, image_id: &str) -> Result<()> {
     if !SIZES.contains(&size) {
         return Err(Error::Http(crate::t!("tamaño de portada no válido: {size}", "invalid cover size: {size}")));
     }
-    if !valid_image_id(image_id) {
+    if !valid_cover_id(image_id) {
         return Err(Error::Http(crate::t!("portada no válida: {image_id}", "invalid cover: {image_id}")));
     }
     Ok(())
@@ -114,14 +143,20 @@ pub fn parse_request_path(path: &str) -> Option<(&'static str, String)> {
     let (size, file) = p.split_once('/')?;
     let id = file.strip_suffix(".jpg").unwrap_or(file);
     let size = SIZES.iter().copied().find(|s| *s == size)?;
-    valid_image_id(id).then(|| (size, id.to_owned()))
+    valid_cover_id(id).then(|| (size, id.to_owned()))
 }
 
 pub fn url(size: &str, image_id: &str) -> String {
-    format!("https://{HOST}/igdb/image/upload/{size}/{image_id}.jpg")
+    match image_id.strip_prefix(RECOMPENDIUM_PREFIX) {
+        Some(slug) => format!("https://{RECOMPENDIUM_HOST}/portadas/{slug}.webp"),
+        None => format!("https://{HOST}/igdb/image/upload/{size}/{image_id}.jpg"),
+    }
 }
 
 pub fn cache_path(cache_dir: &Path, size: &str, image_id: &str) -> PathBuf {
+    if is_recompendium(image_id) {
+        return cache_dir.join("recompendium").join(format!("{image_id}.jpg"));
+    }
     cache_dir.join(size).join(format!("{image_id}.jpg"))
 }
 
@@ -147,7 +182,12 @@ impl Default for UreqImages {
 
 impl ImageFetcher for UreqImages {
     fn get(&self, url: &str) -> Result<Vec<u8>> {
-        if crate::http::host_of(url) != Some(HOST) {
+        let ok = match crate::http::host_of(url) {
+            Some(HOST) => true,
+            Some(RECOMPENDIUM_HOST) => url.starts_with("https://recompendium.com/portadas/"),
+            _ => false,
+        };
+        if !ok {
             return Err(Error::Http(crate::t!("host no permitido: {url}", "host not allowed: {url}")));
         }
         let mut resp = self.agent.get(url).header("User-Agent", USER_AGENT).call().map_err(|e| Error::Http(e.to_string()))?;
@@ -177,7 +217,10 @@ pub fn get(cache_dir: &Path, f: &dyn ImageFetcher, size: &str, image_id: &str) -
             return Ok(bytes);
         }
     }
-    let bytes = f.get(&url(size, image_id))?;
+    let mut bytes = f.get(&url(size, image_id))?;
+    if is_recompendium(image_id) {
+        bytes = to_jpeg(&bytes)?;
+    }
     if !is_jpeg(&bytes) {
         return Err(Error::Http(crate::i18n::tr("la portada no es una imagen JPEG", "the cover is not a JPEG image").into()));
     }
@@ -197,6 +240,20 @@ fn io(e: std::io::Error) -> Error {
     Error::Invalid(crate::t!("caché de portadas: {e}", "cover cache: {e}"))
 }
 
+/// Las portadas de Recompendium son WebP: se guardan como JPEG, como todas las demás.
+fn to_jpeg(bytes: &[u8]) -> Result<Vec<u8>> {
+    if is_jpeg(bytes) {
+        return Ok(bytes.to_vec());
+    }
+    let img = image::load_from_memory(bytes)
+        .map_err(|e| Error::Http(crate::t!("no se puede leer la portada: {e}", "cannot read the cover: {e}")))?;
+    let mut out = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90)
+        .encode_image(&image::DynamicImage::ImageRgb8(img.to_rgb8()))
+        .map_err(|e| Error::Http(e.to_string()))?;
+    Ok(out)
+}
+
 fn is_jpeg(b: &[u8]) -> bool {
     b.len() > 3 && b[..3] == [0xFF, 0xD8, 0xFF]
 }
@@ -205,6 +262,7 @@ fn is_jpeg(b: &[u8]) -> bool {
 pub fn cache_size(cache_dir: &Path) -> u64 {
     SIZES
         .iter()
+        .chain(std::iter::once(&"recompendium"))
         .filter_map(|s| fs::read_dir(cache_dir.join(s)).ok())
         .flatten()
         .filter_map(|e| e.ok()?.metadata().ok())
@@ -215,7 +273,7 @@ pub fn cache_size(cache_dir: &Path) -> u64 {
 
 /// Borra la caché de portadas. Se vuelven a descargar cuando hagan falta.
 pub fn clear_cache(cache_dir: &Path) -> Result<()> {
-    for s in SIZES {
+    for s in SIZES.iter().chain(std::iter::once(&"recompendium")) {
         let dir = cache_dir.join(s);
         if dir.exists() {
             fs::remove_dir_all(dir).map_err(io)?;

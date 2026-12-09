@@ -17,7 +17,7 @@ impl Fake {
 impl Fetcher for Fake {
     fn get(&self, url: &str, _etag: Option<&str>) -> Result<Response> {
         let (status, body) = self.0.lock().unwrap().get(url).cloned().unwrap_or((404, "{}".into()));
-        Ok(Response { status, etag: None, body, rate: None })
+        Ok(Response { status, etag: None, body, rate: None, last_modified: None })
     }
 }
 
@@ -66,7 +66,9 @@ fn sincroniza_solo_lo_nuevo_y_a_la_cola() {
     assert_eq!(s.entries, 4);
     assert_eq!(s.already_known, 1, "la ficha ya importada no se pide");
     assert_eq!(s.new_candidates, 2, "el duplicado por repositorio no entra: {s:?}");
-    assert!(s.errors.is_empty(), "{:?}", s.errors);
+    // Sin catálogo JSON (aquí no hay ruta para él) se leen todas las fichas YAML, como antes.
+    assert!(s.catalog_origin.is_none());
+    assert_eq!(s.errors.len(), 1, "{:?}", s.errors);
 
     // Nada entra en el catálogo sin aprobar.
     assert!(query::search(&conn, "nuevo-recomp", 10).unwrap().is_empty());
