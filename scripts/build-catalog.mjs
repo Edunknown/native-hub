@@ -126,9 +126,23 @@ for (const p of projects.values()) {
   if (!platformSlugs.has(p.platform)) throw new Error(`Proyecto ${p.repo}: plataforma desconocida ${p.platform}`)
 }
 
-// Slugs estables y únicos a partir del repositorio.
+// Slugs estables y únicos a partir del repositorio. Un proyecto que ya estaba en el catálogo
+// conserva su slug: primero por repositorio y, si Recompendium le cambió el repositorio, por
+// sourceId. La biblioteca, las descargas y las partidas guardadas se enlazan por slug.
+const previous = await readJson(join(ROOT, 'catalog/catalog.json'), { projects: [] })
+const prevByRepo = new Map((previous.projects ?? []).filter((p) => p.repoUrl).map((p) => [p.repoUrl.toLowerCase(), p.slug]))
+const prevBySource = new Map((previous.projects ?? []).filter((p) => p.sourceId).map((p) => [p.sourceId, p.slug]))
 const used = new Set()
+const urlOf = (p) => (p.repo ? `https://github.com/${p.repo}` : p.repoUrl).toLowerCase()
+for (const pass of [(p) => prevByRepo.get(urlOf(p)), (p) => (p.sourceId ? prevBySource.get(p.sourceId) : null)]) {
+  for (const p of projects.values()) {
+    if (p.slug) continue
+    const keep = pass(p)
+    if (keep && !used.has(keep)) { used.add(keep); p.slug = keep }
+  }
+}
 for (const p of projects.values()) {
+  if (p.slug) continue
   const base = (p.repo ?? p.repoUrl.replace(/^https?:\/\/[^/]+\//, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   let slug = base, n = 2
   while (used.has(slug)) slug = `${base}-${n++}`
