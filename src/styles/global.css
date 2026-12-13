@@ -264,6 +264,39 @@ button.row:hover .game { color: var(--accent-ink); }
 .dl-bar { display: flex; align-items: center; gap: 14px; font-size: 12.5px; margin-top: 4px; }
 .dl-end { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: 12.5px; }
 .dl-actions { display: flex; align-items: center; gap: 14px; }
+
+/* Panel flotante de descargas (abajo a la derecha). Plano: borde fino, sin sombra. */
+.dock {
+  position: fixed; right: 20px; bottom: 20px; z-index: 60; width: min(360px, calc(100vw - 40px));
+  background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 3px;
+  font-size: 12.5px; animation: nh-dock .18s ease both;
+}
+:root[data-theme='light'] .dock { border-color: color-mix(in srgb, var(--fg) 16%, transparent); }
+@keyframes nh-dock { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .dock { animation: none; } }
+.dock-head { display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 14px; }
+.dock-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 500; font-size: 13px; padding: 4px 0; }
+.dock-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: none; }
+.dock-dot.on { background: var(--accent); animation: nh-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .dock-dot.on { animation: none; } }
+.dock-icon { display: inline-flex; padding: 6px; color: var(--muted); border-radius: 2px; }
+.dock-icon:hover { color: var(--fg); }
+.dock-list { list-style: none; margin: 0; padding: 0 14px; border-top: 1px solid var(--line); }
+.dock-row { padding: 11px 0; display: flex; flex-direction: column; gap: 6px; }
+.dock-row + .dock-row { border-top: 1px solid var(--line); }
+.dock-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.dock-name { font-weight: 500; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+button.dock-name:hover { color: var(--accent-ink); }
+.dock-meta .ellipsis { max-width: none; flex: 1; }
+.dock-actions { display: flex; gap: 12px; flex: none; }
+.dock-actions .link { font-size: 12.5px; }
+.dock-bar { height: 2px; background: var(--line); position: relative; }
+.dock-bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .3s; }
+.dock-bar.idle i { background: var(--muted); }
+.dock-folded .dock-bar { margin: 0 14px 12px; }
+.dock-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 14px; border-top: 1px solid var(--line); }
+.dock-foot .link { margin-left: auto; font-size: 12.5px; }
+.dock-foot .link:hover { color: var(--fg); }
 .ellipsis-wide { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 640px; }
 
 /* ---------- Fase 5: instalación y biblioteca ---------- */
