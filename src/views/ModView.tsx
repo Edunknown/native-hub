@@ -118,7 +118,7 @@ function ModPage({ mod: m }: { mod: Mod }) {
           {m.repoUrl && <button type="button" className="link" onClick={() => openExternal(m.repoUrl!)}>{tr('Ver el mod en', 'View the mod on')} {host}<IconOut /></button>}
           {m.homepage && <button type="button" className="link" onClick={() => openExternal(m.homepage!)}>{tr('Web oficial', 'Official website')}<IconOut /></button>}
           {m.links.map((l) => <button key={l.url} type="button" className="link" onClick={() => openExternal(l.url)}>{(lang === 'en' ? l.labelEn ?? l.label : l.label) ?? l.url}<IconOut /></button>)}
-          <button type="button" className="link" onClick={() => openExternal(`https://recompendium.com/${lang === 'en' ? 'en' : 'es'}/mod/${m.sourceId.replace(/^mods\//, '')}`)}>{tr('Ficha en Recompendium', 'Recompendium page')}<IconOut /></button>
+          <button type="button" className="link" onClick={() => openExternal(m.recompendium?.url?.[lang === 'en' ? 'en' : 'es'] ?? `https://recompendium.com/${lang === 'en' ? 'en' : 'es'}/mod/${m.sourceId.replace(/^mods\//, '')}`)}>{tr('Ficha en Recompendium', 'Recompendium page')}<IconOut /></button>
         </div>
       </aside>
     </div>

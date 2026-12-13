@@ -6,6 +6,7 @@ import { useDownloads } from './downloads'
 import type { View } from '../lib/types'
 import { useNav } from './nav'
 import { GamepadNav } from './gamepad'
+import { DownloadDock } from './DownloadDock'
 import { IconSearch, IconSettings, Mark } from './icons'
 
 type Section = 'library' | 'discover' | 'mods' | 'downloads'
@@ -92,6 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <AppUpdateBanner />
       <div className="scroll" ref={scroller}>{children}</div>
+      <DownloadDock />
     </div>
   )
 }

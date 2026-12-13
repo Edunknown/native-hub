@@ -33,7 +33,7 @@ function Router({ theme, setTheme }: ReturnType<typeof useTheme>) {
     case 'updates': return <Updates />
     case 'downloads': return <Downloads />
     case 'settings': return <Settings theme={theme} setTheme={setTheme} />
-    case 'game': return <GameView slug={view.slug} project={view.project} />
+    case 'game': return <GameView slug={view.slug} project={view.project} openUpdate={view.update} />
     case 'search': return <Search query={view.query} />
     case 'mods': return <Mods key={view.game ?? ''} game={view.game} />
     case 'mod': return <ModView slug={view.slug} />

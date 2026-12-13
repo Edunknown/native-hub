@@ -23,7 +23,7 @@ function ago(iso: string) {
 function cardMeta(i: Installation, running: boolean) {
   if (running) return <span className="yes-plain">{tr('Jugando', 'Playing')}</span>
   if (i.state !== 'ready') return <span className="warn">{tr('Falta un paso', 'One step left')}</span>
-  if (i.updateAvailable) return <span className="upd"><span className="udot" />{tr('Actualización', 'Update')}</span>
+  if (i.updateAvailable) return <span className="upd"><span className="udot" /><span className="mono">{i.releaseTag ?? '?'} → {i.latestTag}</span></span>
   if (i.lastPlayedAt) { const s = ago(i.lastPlayedAt); return s.charAt(0).toUpperCase() + s.slice(1) }
   return tr('Sin jugar', 'Not played yet')
 }
@@ -150,6 +150,9 @@ export function Library() {
               <GameCard key={i.id} cover={p?.cover} title={p?.gameTitle ?? i.project} platform={platformOf(p?.platform ?? '')?.short}
                 label={p ? platformOf(p.platform)?.name ?? p.platform : null} mods={p ? modCount(p.game) : 0}
                 meta={cardMeta(i, lib.isRunning(i.id))}
+                action={i.updateAvailable && i.state === 'ready' && !lib.isRunning(i.id)
+                  ? <button type="button" className="link gcard-act" onClick={() => go({ name: 'game', slug: p?.game ?? i.project, project: i.project, update: true })}>{tr('Actualizar', 'Update')}</button>
+                  : undefined}
                 onOpen={() => go({ name: 'game', slug: p?.game ?? i.project, project: i.project })} />
             )
           })}

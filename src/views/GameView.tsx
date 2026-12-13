@@ -11,6 +11,8 @@ import { InstallPanel } from '../components/Install'
 import { ReleasePicker } from '../components/ReleasePicker'
 import { InstalledFacts, InstalledOptions, Pending, PlayActions } from '../components/Installed'
 import { UpdatePanel } from '../components/UpdatePanel'
+import { UpdateAsk } from '../components/UpdateAsk'
+import { useDownloads } from '../app/downloads'
 import { ErrorNote } from '../components/ErrorNote'
 import { Screenshots } from '../components/Screenshots'
 import { RichText } from '../components/RichText'
@@ -18,16 +20,17 @@ import { ModRow } from '../components/ModRow'
 import { SupportAuthor } from '../components/SupportAuthor'
 import { api, isTauri, openExternal, pickPath } from '../lib/api'
 import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, requirementsOf, summaryOf } from '../lib/format'
-import type { GameDetail } from '../lib/types'
+import type { GameDetail, Installation } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
-import { tr } from '../lib/i18n'
+import { lang, tr } from '../lib/i18n'
 import { preferredAsset } from '../lib/platform'
 
-export function GameView({ slug, project: initialProject }: { slug: string; project?: string }) {
+export function GameView({ slug, project: initialProject, openUpdate }: { slug: string; project?: string; openUpdate?: boolean }) {
   const { back, canGoBack, go } = useNav()
   const live = useLive()
   const task = useTask()
   const lib = useLibrary()
+  const dls = useDownloads()
   const { platformOf } = useCatalog()
   const loaded = useAsync(() => api.game(slug), [slug, live.version])
   const mods = useAsync(() => api.modsForGame(slug), [slug, live.version])
@@ -35,7 +38,9 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
   const detail = fresh?.slug === slug ? { status: 'ok' as const, data: fresh.detail } : loaded
   // The slug is kept, not the position: the order can change after a release check.
   const [selSlug, setSelSlug] = useState(initialProject)
-  const [panel, setPanel] = useState<'update' | 'install' | 'pick' | null>(null)
+  const [panel, setPanel] = useState<'update' | 'install' | 'pick' | null>(openUpdate ? 'update' : null) // From the Library's «Actualizar»
+  // A check found a new version of the installed game: ask before doing anything.
+  const [ask, setAsk] = useState<Installation | null>(null)
   const [more, setMore] = useState<'tech' | 'all' | null>(null)
   const [checking, setChecking] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
@@ -66,12 +71,27 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
       const r = await task({ title: tr('Buscando versiones nuevas', 'Looking for new versions'), steps: [tr('Consultando el repositorio oficial', 'Querying the official repository'), tr('Leyendo la última versión', 'Reading the latest version')], minMs: 1600 }, () => api.refreshProject(selected.slug))
       setFresh({ slug, detail: r.detail })
       live.reload()
+      lib.reload()
       const o = r.outcome
+      // Installed and behind the latest release: ask whether to update now.
+      const now = await api.installations().then((xs) => xs.find((x) => x.project === selected.slug), () => undefined)
+      if (now?.updateAvailable && now.latestTag && now.state === 'ready') setAsk(now)
       setMsg(o.status === 'repo_missing' ? tr('El repositorio ya no existe.', 'The repository no longer exists.')
         : o.status === 'no_release' ? tr('El proyecto todavía no ha publicado ninguna versión.', 'The project has not published any version yet.')
         : o.events.includes('new_version') ? `${tr('Hay una versión nueva', 'A new version is available')}: ${o.tag}.`
         : `${tr('Está al día', 'Up to date')}: ${o.tag}.`)
     } catch (e) { setMsg(String(e)) } finally { setChecking(false) }
+  }
+
+  // «Actualizar» in the dialog: start downloading the new version and open the update panel,
+  // where the changes are reviewed and applied (nothing is replaced before «Aplicar»).
+  const acceptUpdate = () => {
+    const a = ask
+    setAsk(null)
+    if (!a) return
+    const dl = dls.items.find((d) => d.project === a.project && d.releaseTag === a.latestTag && d.state !== 'cancelled')
+    if (!dl) dls.start(a.project)
+    setPanel('update')
   }
 
   // A project added by hand from Settings can be taken off the list (while it is not installed).
@@ -103,6 +123,7 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
 
   return (
     <main className="content page-game">
+      {ask && <UpdateAsk inst={ask} onYes={acceptUpdate} onNo={() => setAsk(null)} />}
       {canGoBack && <button type="button" className="back" onClick={back} data-cancel-back><IconBack width={14} height={14} />{tr('Volver', 'Back')}</button>}
 
       <div className="game">
@@ -191,10 +212,12 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
               {selected.release?.publishedAt && <div><dt><IconCalendar />{tr('Publicada', 'Published')}</dt><dd className="num">{fmtDate(selected.release.publishedAt)}</dd></div>}
               {a?.size ? <div><dt><IconDisk />{tr('Tamaño', 'Size')}</dt><dd className="num">{fmtSize(a.size, a.sizeApprox)}</dd></div> : null}
               {selected.license && <div><dt><IconLicense />{tr('Licencia', 'License')}</dt><dd><span className="chip mono">{selected.license}</span></dd></div>}
+              {selected.recompendium?.updatedAt && <div><dt><IconCalendar />{tr('Ficha revisada', 'Entry updated')}</dt><dd className="num">{fmtDate(selected.recompendium.updatedAt)}</dd></div>}
             </dl>
             <div className="facts-links">
               <button type="button" className="link" onClick={() => openExternal(selected.repoUrl)}>{tr('Ver el proyecto en', 'View the project on')} {selected.repo.host === 'gitlab' ? 'GitLab' : selected.repo.host === 'codeberg' ? 'Codeberg' : 'GitHub'}<IconOut /></button>
               {selected.release && <button type="button" className="link" onClick={() => openExternal(selected.release!.url)}>{tr('Notas de la versión', 'Release notes')} {selected.release.tag}<IconOut /></button>}
+              {selected.recompendium?.url && <button type="button" className="link" onClick={() => openExternal(lang === 'en' ? selected.recompendium!.url!.en : selected.recompendium!.url!.es)}>{tr('Ficha en Recompendium', 'Recompendium page')}<IconOut /></button>}
               {!live.status?.unsupported && selected.repoUrl && <button type="button" className="link" disabled={checking} onClick={refresh}>{checking ? tr('Buscando…', 'Checking…') : tr('Buscar versión nueva', 'Check for a new version')}</button>}
               {selected.source === 'manual' && !inst && <button type="button" className="link" onClick={removeManual}>{tr('Quitar de la lista', 'Remove from the list')}</button>}
               {msg && <span className="note-line">{msg}</span>}

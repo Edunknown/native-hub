@@ -1,10 +1,11 @@
 // Importa el catálogo de Recompendium (https://recompendium.com) a catalog/sources/recompendium.json.
 //
-// Fuente principal de recompilaciones y ports: el catálogo público JSON de Recompendium
-// (https://recompendium.com/unricopie/catalogo.json, el mismo que usa su launcher Unricopie).
-// Las decompilaciones, los mods, las estadísticas de GitHub (stats.json) y algunos campos que
-// el JSON aún no trae (homepage, tags, forkOf, abandoned, takedown, repoUrl fuera de GitHub)
-// salen de su repositorio de datos, https://github.com/Nio03/unricopie (src/data/).
+// Fuente principal: los datos abiertos de Recompendium (https://recompendium.com/datos/catalogo.json,
+// documentados en https://recompendium.com/es/datos/), con recomps, ports, decompilaciones y
+// mods. Las herramientas no se importan (no son juegos). Las estadísticas de GitHub (stats.json),
+// IGDB (games.yaml) y algunos campos que el JSON no trae (homepage, forkOf, el `base` de los
+// mods, sus enlaces y la dirección de los repositorios fuera de GitHub) salen de su repositorio
+// de datos, https://github.com/Nio03/unricopie (src/data/).
 // Licencia de los datos y textos: CC BY-SA 4.0. Hay que mantener la atribución y,
 // si se redistribuye el catálogo derivado, compartirlo con la misma licencia.
 //
@@ -14,11 +15,11 @@
 
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
-import { fetchCatalog, gameFromEntry, projectFromEntry } from './recompendium-catalog.mjs'
+import { CATALOG_FORMAT, entryId, entryType, fetchCatalog, gamesFromEntry, modFromEntry, projectFromEntry } from './recompendium-catalog.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const CACHE = join(ROOT, '.cache', 'recompendium')
@@ -34,129 +35,43 @@ if (existsSync(join(CACHE, '.git'))) {
 const commit = execFileSync('git', ['-C', CACHE, 'rev-parse', 'HEAD']).toString().trim()
 const commitDate = execFileSync('git', ['-C', CACHE, 'log', '-1', '--format=%cI']).toString().trim()
 
+if (Number(catalog.formato) > CATALOG_FORMAT) console.warn(`Catálogo de Recompendium en formato ${catalog.formato} (este script entiende el ${CATALOG_FORMAT}): se lee lo que se entiende`)
+
 const DATA = join(CACHE, 'src', 'data')
 const gamesYaml = parse(await readFile(join(DATA, 'games.yaml'), 'utf8'))
 // Datos de GitHub que Recompendium refresca a diario: estrellas, fechas, licencia y fork.
 const stats = JSON.parse(await readFile(join(DATA, 'stats.json'), 'utf8'))
 
-// Carpeta de Recompendium → tipo de proyecto de NATIVE HUB.
-const KIND_BY_CATEGORY = {
-  'decomp-port': 'decomp_port',
-  'fan-remake': 'fan_remake',
-  'game-engine': 'engine_reimpl',
-  'native-layer': 'native_layer',
-  'source-port': 'source_port',
-}
-const STATUS = { fully: 'complete', playable: 'playable', experimental: 'experimental', stable: 'stable', usable: 'playable', beta: 'beta' }
-
-const es = (v) => (v == null ? null : typeof v === 'string' ? v : (v.es ?? v.en ?? null))
-const en = (v) => (v == null ? null : typeof v === 'string' ? v : (v.en ?? v.es ?? null))
 const readYaml = async (rel) => {
   try { return parse(await readFile(join(DATA, `${rel}.yaml`), 'utf8')) } catch { return null }
 }
 
 const projects = []
+const mods = []
 const usedGames = new Set()
 // Juegos que aporta el JSON (título, consola y año); games.yaml añade plataformas e IGDB.
 const jsonGames = new Map()
+const counts = { recomp: 0, port: 0, decomp: 0, mod: 0, tool: 0, skipped: 0 }
 
-// 1. Recompilaciones y ports: catálogo público JSON.
 for (const e of catalog.entradas ?? catalog.entries ?? []) {
-  const yaml = e.entry ? await readYaml(e.entry) : null
-  const p = projectFromEntry(e, { yaml, stats, gamesYaml })
-  if (!p) continue
-  projects.push(p)
-  if (!jsonGames.has(p.game)) jsonGames.set(p.game, gameFromEntry(e))
-  for (const g of p.games) usedGames.add(g)
+  const id = entryId(e)
+  const type = entryType(e)
+  // Las herramientas (recompiladores, bibliotecas, launchers) no son juegos: no entran.
+  if (!id || type === 'tool') { if (type === 'tool') counts.tool++; continue }
+  const yaml = await readYaml(id)
+  const item = type === 'mod' ? modFromEntry(e, { yaml, stats }) : projectFromEntry(e, { yaml, stats, gamesYaml })
+  if (!item) { counts.skipped++; continue }
+  counts[type] = (counts[type] ?? 0) + 1
+  ;(type === 'mod' ? mods : projects).push(item)
+  for (const g of gamesFromEntry(e)) if (!jsonGames.has(g.slug)) jsonGames.set(g.slug, g)
+  for (const g of item.games) usedGames.add(g)
 }
-const jsonIds = new Set(projects.map((p) => p.sourceId))
-
-// 2. Decompilaciones: aún no están en el JSON, salen de las fichas YAML del repositorio.
-for (const folder of ['decomps']) {
-  for (const file of (await readdir(join(DATA, folder))).filter((f) => /\.ya?ml$/.test(f)).sort()) {
-    if (jsonIds.has(`${folder}/${file.replace(/\.ya?ml$/, '')}`)) continue
-    const y = parse(await readFile(join(DATA, folder, file), 'utf8'))
-    if (!y || (!y.repo && !y.repoUrl)) continue
-    const gameSlug = y.games?.[0]
-    if (!gameSlug || !gamesYaml[gameSlug]) continue
-    const kind = folder === 'recomps' ? 'static_recomp' : folder === 'decomps' ? 'decompilation' : (KIND_BY_CATEGORY[y.category] ?? 'other')
-    const gameTitle = gamesYaml[gameSlug].name
-    const repoName = y.repo ? y.repo.split('/')[1] : null
-    // Muchas fichas se llaman como el juego («Pokémon Pokopia (featureJosh)»): para el selector
-    // de recompilador se usa el nombre del repositorio, que es lo que distingue a cada proyecto.
-    const baseTitle = gameTitle.replace(/\s*\(\d{4}\)$/, '')
-    const name = (y.name.startsWith(gameTitle) || y.name.startsWith(baseTitle)) && repoName ? repoName : y.name
-    projects.push({
-      sourceId: `${folder}/${file.replace(/\.ya?ml$/, '')}`,
-      repo: y.repo ?? null,
-      repoUrl: y.repoUrl ?? null,
-      name,
-      game: gameSlug,
-      games: y.games,
-      platform: y.console,
-      kind,
-      devStatus: STATUS[y.status] ?? 'unknown',
-      abandoned: Boolean(y.abandoned),
-      takedown: Boolean(y.takedown),
-      developers: y.author ?? (y.repo ? y.repo.split('/')[0] : null),
-      toolchain: y.toolchain ?? null,
-      homepage: y.homepage ?? null,
-      summary: es(y.desc),
-      summaryEn: en(y.desc),
-      requirementsText: es(y.requirements),
-      requirementsTextEn: en(y.requirements),
-      tags: y.tags ?? [],
-      stars: stats[y.repo]?.stars ?? null,
-      createdAt: stats[y.repo]?.createdAt ?? null,
-      pushedAt: stats[y.repo]?.pushedAt ?? null,
-      license: stats[y.repo]?.license ?? null,
-      forkOf: y.forkOf?.label ?? stats[y.repo]?.fork ?? null,
-    })
-    for (const g of y.games ?? []) usedGames.add(g)
-  }
-}
-
-// Mods, editores y gestores de mods (src/data/mods). `base` apunta a la ficha del port o la
-// recompilación sobre la que funciona («recomps/zelda-majoras-mask»): la app avisa de que hay
-// que instalarla antes. Sin `base`, el mod va sobre el juego original (casi siempre de PC).
-const MOD_STATUS = { usable: 'playable', stable: 'stable', beta: 'beta', experimental: 'experimental' }
-const baseGames = async (base) => {
-  try { return parse(await readFile(join(DATA, `${base}.yaml`), 'utf8'))?.games ?? [] } catch { return [] }
-}
-const mods = []
-for (const file of (await readdir(join(DATA, 'mods'))).filter((f) => /\.ya?ml$/.test(f)).sort()) {
-  const y = parse(await readFile(join(DATA, 'mods', file), 'utf8'))
-  if (!y || (!y.repo && !y.repoUrl && !y.homepage)) continue
-  const base = y.base ? String(y.base).replace(/\.ya?ml$/, '') : null
-  const modGames = (y.games?.length ? y.games : base ? await baseGames(base) : []).filter((g) => gamesYaml[g])
-  mods.push({
-    sourceId: `mods/${file.replace(/\.ya?ml$/, '')}`,
-    name: y.name,
-    kind: y.kind ?? 'mod',
-    platform: y.console ?? 'pc',
-    games: modGames,
-    gameLabel: es(y.game),
-    gameLabelEn: en(y.game),
-    base,
-    repo: y.repo ?? null,
-    repoUrl: y.repoUrl ?? null,
-    homepage: y.homepage ?? null,
-    developers: y.author ?? (y.repo ? y.repo.split('/')[0] : null),
-    devStatus: MOD_STATUS[y.status] ?? 'unknown',
-    abandoned: Boolean(y.abandoned),
-    takedown: Boolean(y.takedown),
-    forkOf: y.forkOf?.label ?? stats[y.repo]?.fork ?? null,
-    summary: es(y.desc),
-    summaryEn: en(y.desc),
-    requirementsText: es(y.requirements),
-    requirementsTextEn: en(y.requirements),
-    tags: y.tags ?? [],
-    links: (y.links ?? []).filter((l) => /^https:\/\//.test(l?.url ?? '')).map((l) => ({ label: es(l.label), labelEn: en(l.label), url: l.url })),
-    stars: stats[y.repo]?.stars ?? null,
-    pushedAt: stats[y.repo]?.pushedAt ?? null,
-    license: stats[y.repo]?.license ?? null,
-  })
-  for (const g of modGames) usedGames.add(g)
+// Un mod sin juegos propios va sobre los de su ficha base.
+const bySource = new Map(projects.map((p) => [p.sourceId, p]))
+for (const m of mods) {
+  if (!m.games.length && m.base) m.games = bySource.get(m.base)?.games ?? (await readYaml(m.base))?.games ?? []
+  m.games = m.games.filter((g) => gamesYaml[g] || jsonGames.has(g))
+  for (const g of m.games) usedGames.add(g)
 }
 
 const games = [...usedGames]
@@ -195,4 +110,4 @@ const out = {
 }
 await mkdir(join(ROOT, 'catalog', 'sources'), { recursive: true })
 await writeFile(join(ROOT, 'catalog', 'sources', 'recompendium.json'), JSON.stringify(out, null, 1) + '\n')
-console.log(`Recompendium · catálogo JSON ${catalog.generado ?? '?'}${fromCache ? ' (sin cambios o copia guardada)' : ''} · repo ${commit.slice(0, 7)} (${commitDate}) · ${games.length} juegos · ${projects.length} proyectos (${jsonIds.size} del JSON) · ${mods.length} mods`)
+console.log(`Recompendium · catálogo JSON ${catalog.generado ?? '?'}${fromCache ? ' (sin cambios o copia guardada)' : ''} · repo ${commit.slice(0, 7)} (${commitDate}) · ${games.length} juegos · ${counts.recomp} recomps · ${counts.port} ports · ${counts.decomp} decomps · ${counts.mod} mods · ${counts.tool} herramientas sin importar · ${counts.skipped} sin repositorio o sin juego`)

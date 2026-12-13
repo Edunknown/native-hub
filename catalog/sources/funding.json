@@ -189,11 +189,6 @@
    "from": null,
    "checkedAt": "2026-12-09T13:49:58.691Z"
   },
-  "Adoregabriel2005/mushroomrecompiled": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:49:58.841Z"
-  },
   "adriadam10/mkw-recomp": {
    "links": [],
    "from": null,
@@ -418,6 +413,11 @@
    "from": null,
    "checkedAt": "2026-12-09T13:50:04.984Z"
   },
+  "andreyvdl/fuc-recomp": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-13T01:03:36.132Z"
+  },
   "andyvand/opentyrian2000": {
    "links": [],
    "from": null,
@@ -596,6 +596,11 @@
    "links": [],
    "from": null,
    "checkedAt": "2026-12-09T13:50:10.324Z"
+  },
+  "azmasm/pokopia-native": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-13T01:03:37.652Z"
   },
   "azmawee/EmperorReborn": {
    "links": [],
@@ -1387,6 +1392,11 @@
    "from": null,
    "checkedAt": "2026-12-09T13:50:30.859Z"
   },
+  "curiosity-led-me-here/fireemblem8j": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-13T01:03:36.454Z"
+  },
   "cxong/cdogs-sdl": {
    "links": [
     {
@@ -1507,10 +1517,10 @@
    "from": null,
    "checkedAt": "2026-12-09T13:50:34.230Z"
   },
-  "Darkluiside305/Extreme-G-2-Recompilation-": {
+  "Darkluiside305/Extreme-G-2-Recompilation": {
    "links": [],
    "from": null,
-   "checkedAt": "2026-12-09T13:50:34.050Z"
+   "checkedAt": "2026-12-13T01:03:36.261Z"
   },
   "DarkPlacesEngine/DarkPlaces": {
    "links": [],
@@ -2077,11 +2087,6 @@
    "from": null,
    "checkedAt": "2026-12-09T13:50:50.319Z"
   },
-  "elprogramadorloco-arch/fuc-recomp": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:50:50.319Z"
-  },
   "elprogramadorloco-arch/jim2-recomp": {
    "links": [],
    "from": null,
@@ -2446,6 +2451,11 @@
    "from": null,
    "checkedAt": "2026-12-09T13:50:59.296Z"
   },
+  "FrightWorks/FrightWorks-no100f": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-13T01:03:36.405Z"
+  },
   "fselich/redcomp-dream": {
    "links": [],
    "from": null,
@@ -2719,6 +2729,11 @@
    "from": null,
    "checkedAt": "2026-12-09T13:51:05.346Z"
   },
+  "gorigamia/mushroomrecompiled": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-13T01:03:36.192Z"
+  },
   "gothamor/gta-vcs-recomp": {
    "links": [],
    "from": null,
@@ -2773,11 +2788,6 @@
    "links": [],
    "from": null,
    "checkedAt": "2026-12-09T13:51:07.514Z"
-  },
-  "GTTeancum/OpenGTPS1": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:51:07.800Z"
   },
   "GTTeancum/OpenH3M": {
    "links": [],
@@ -3737,11 +3747,6 @@
    "from": null,
    "checkedAt": "2026-12-09T13:51:31.635Z"
   },
-  "juans-collab/infamous-2-recomp": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:51:31.384Z"
-  },
   "Juansolo457/fear360-recomp": {
    "links": [],
    "from": null,
@@ -4137,11 +4142,6 @@
    "from": null,
    "checkedAt": "2026-12-09T13:51:42.043Z"
   },
-  "laqieer/fireemblem8j": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:51:42.046Z"
-  },
   "laqieer/fireemblem8u": {
    "links": [],
    "from": null,
@@ -4350,6 +4350,11 @@
    "from": null,
    "checkedAt": "2026-12-09T13:51:47.448Z"
   },
+  "lukerb52/WebOfShadowsRecomp": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-13T01:03:37.443Z"
+  },
   "LunarLaurus/adams-ant-farm-recomp": {
    "links": [],
    "from": null,
@@ -4459,6 +4464,11 @@
    "links": [],
    "from": null,
    "checkedAt": "2026-12-09T13:51:50.407Z"
+  },
+  "markers12312312/infamous-2-recomp": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-13T01:03:36.445Z"
   },
   "MarkPremier/EvolutionRecomp": {
    "links": [],
@@ -4670,6 +4680,11 @@
    "from": null,
    "checkedAt": "2026-12-09T13:51:56.963Z"
   },
+  "Mhanna112-code/RatDecomp": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-13T01:03:37.692Z"
+  },
   "MiddleDucky/HP-COS-Xbox-Recomp": {
    "links": [],
    "from": null,
@@ -4739,11 +4754,6 @@
    "links": [],
    "from": null,
    "checkedAt": "2026-12-09T13:51:59.332Z"
-  },
-  "mlgprorektm8/RyGT": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:51:59.434Z"
   },
   "moesuito/gt4-staticrecomp": {
    "links": [
@@ -5660,7 +5670,12 @@
    "from": "owner",
    "checkedAt": "2026-12-09T13:52:19.456Z"
   },
-  "Nycolazs/ACNHRecomp": {
+  "Nycolazs/EoWRecomp": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-09T13:52:19.843Z"
+  },
+  "Nycolazs/ProjectDodo": {
    "links": [
     {
      "kind": "github",
@@ -5676,12 +5691,7 @@
     }
    ],
    "from": "repo",
-   "checkedAt": "2026-12-09T13:52:18.532Z"
-  },
-  "Nycolazs/EoWRecomp": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:52:19.843Z"
+   "checkedAt": "2026-12-13T01:03:35.687Z"
   },
   "nynjardin/OpenRedRacing": {
    "links": [],
@@ -5716,16 +5726,6 @@
    ],
    "from": "repo",
    "checkedAt": "2026-12-09T13:52:19.380Z"
-  },
-  "Odrannnn/MetroidPrime2Port": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:52:20.280Z"
-  },
-  "Odrannnn/MetroidPrimePort": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:52:20.280Z"
   },
   "official-kryo-to/ctw-native": {
    "links": [],
@@ -5980,6 +5980,11 @@
    "links": [],
    "from": null,
    "checkedAt": "2026-12-09T13:52:27.364Z"
+  },
+  "OrcaStrike777/OpenGTPS1": {
+   "links": [],
+   "from": null,
+   "checkedAt": "2026-12-13T01:03:36.183Z"
   },
   "oric212/BT2-Recomp": {
    "links": [],
@@ -6825,6 +6830,16 @@
    "from": null,
    "checkedAt": "2026-12-09T13:52:49.669Z"
   },
+  "RyGT-Team/RyGT": {
+   "links": [
+    {
+     "kind": "ko_fi",
+     "url": "https://ko-fi.com/mlgprorektm8"
+    }
+   ],
+   "from": "repo",
+   "checkedAt": "2026-12-13T01:03:35.485Z"
+  },
   "Ryu7w7/OCTR-NitroFueled-PC": {
    "links": [],
    "from": null,
@@ -7297,7 +7312,7 @@
    "from": null,
    "checkedAt": "2026-12-09T13:52:59.839Z"
   },
-  "SlickAmogus/silent-hill-decomp": {
+  "SlickAmogus/sh1pc": {
    "links": [
     {
      "kind": "ko_fi",
@@ -7305,7 +7320,7 @@
     }
    ],
    "from": "repo",
-   "checkedAt": "2026-12-09T13:52:58.881Z"
+   "checkedAt": "2026-12-13T01:03:36.380Z"
   },
   "SlippyGetBackHere/looney_tunes_b-ball_recomp": {
    "links": [],
@@ -8249,10 +8264,10 @@
    "from": "repo",
    "checkedAt": "2026-12-09T13:53:21.145Z"
   },
-  "theokyr/Project8Recomp": {
+  "theokyr/Project8Native": {
    "links": [],
    "from": null,
-   "checkedAt": "2026-12-09T13:53:22.177Z"
+   "checkedAt": "2026-12-13T01:03:37.443Z"
   },
   "TheOnlyZac/sly1": {
    "links": [],
@@ -8384,6 +8399,30 @@
    "from": null,
    "checkedAt": "2026-12-09T13:53:26.278Z"
   },
+  "Tokaroy/MetroidPrime2Port": {
+   "links": [
+    {
+     "kind": "github",
+     "url": "https://github.com/sponsors/Odrannnn"
+    },
+    {
+     "kind": "ko_fi",
+     "url": "https://ko-fi.com/odrannnn"
+    }
+   ],
+   "from": "repo",
+   "checkedAt": "2026-12-13T01:03:36.030Z"
+  },
+  "Tokaroy/MetroidPrimePort": {
+   "links": [
+    {
+     "kind": "github",
+     "url": "https://github.com/sponsors/Odrannnn"
+    }
+   ],
+   "from": "repo",
+   "checkedAt": "2026-12-13T01:03:36.428Z"
+  },
   "Tokatta007/OpenTM2": {
    "links": [],
    "from": null,
@@ -8439,10 +8478,10 @@
    "from": null,
    "checkedAt": "2026-12-09T13:53:27.027Z"
   },
-  "toowasmir/WebOfShadowsRecomp": {
+  "Torisutan/rayman2-pc-sdl": {
    "links": [],
    "from": null,
-   "checkedAt": "2026-12-09T13:53:28.091Z"
+   "checkedAt": "2026-12-13T01:03:37.560Z"
   },
   "ToShredsYouSay/RumbleRecomp": {
    "links": [],
@@ -8954,11 +8993,6 @@
    "from": null,
    "checkedAt": "2026-12-09T13:53:40.823Z"
   },
-  "xFractals/pokopia-native": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:53:40.705Z"
-  },
   "xgcModding/platinum": {
    "links": [],
    "from": null,
@@ -9273,11 +9307,6 @@
    "links": [],
    "from": null,
    "checkedAt": "2026-12-09T13:53:49.995Z"
-  },
-  "ZounaModding/RatDecomp": {
-   "links": [],
-   "from": null,
-   "checkedAt": "2026-12-09T13:53:50.267Z"
   },
   "ZuanCrisp/Zelda-OOT-Port": {
    "links": [],

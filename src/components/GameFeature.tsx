@@ -29,6 +29,8 @@ export function Cover({ game }: { game: Game }) {
   )
 }
 
+const SYSTEM_NAMES: Record<string, string> = { windows: 'Windows', linux: 'Linux', macos: 'macOS' }
+
 const tbd = <dd className="tbd">{tr('por verificar', 'to be verified')}</dd>
 function Bool({ v }: { v: boolean | null | undefined }) {
   if (v == null) return tbd
@@ -107,6 +109,7 @@ export function CompatSheet({ project }: { project: Project }) {
       <div><dt>{tr('Tamaño', 'Size')}</dt>{a?.size ? <dd className="num">{fmtSize(a.size, a.sizeApprox)}</dd> : <dd className="tbd">—</dd>}</div>
       <div><dt>{tr('SHA-256 publicado', 'SHA-256 published')}</dt>{a ? <Bool v={Boolean(a.sha256)} /> : <dd className="tbd">—</dd>}</div>
       <div><dt>{tr('Licencia', 'License')}</dt>{project.license ? <dd className="mono">{project.license}</dd> : tbd}</div>
+      {project.recompendium?.systems?.length ? <div className="wide"><dt>{tr('Sistemas según Recompendium', 'Systems according to Recompendium')}</dt><dd>{project.recompendium.systems.map((s) => SYSTEM_NAMES[s] ?? s).join(' · ')}</dd></div> : null}
     </dl>
   )
 }
@@ -238,6 +241,7 @@ export function ProjectPicker({ projects, selected, onSelect, gamePlatform }: {
 export function Notes({ project, platform }: { project: Project; platform: string }) {
   const notes: string[] = []
   if (project.takedown) notes.push(tr('Retirado por una reclamación de derechos (DMCA). Se muestra como referencia, no se puede instalar.', 'Taken down after a copyright claim (DMCA). Shown for reference; it cannot be installed.'))
+  if (project.noLink) notes.push(tr('Recompendium no enlaza este repositorio (por ejemplo, proyectos de Switch 2 que todavía no cumplen su regla). Se muestra como referencia y no aparece en la biblioteca instalable.', 'Recompendium does not link this repository (for example, Switch 2 projects that do not meet its rule yet). Shown for reference; it is not in the installable library.'))
   if (project.repoExists === false) notes.push(tr('El repositorio ya no está disponible en GitHub.', 'The repository is no longer available on GitHub.'))
   if (project.repoMovedFrom) notes.push(`${tr('El repositorio se ha movido desde', 'The repository moved from')} ${project.repoMovedFrom}.`)
   if (project.forkOf) notes.push(`${tr('Fork de', 'Fork of')} ${project.forkOf}.`)

@@ -17,7 +17,12 @@
   --font-brand: 'Silkscreen', var(--font-mono);
   --font-mono: 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --rail: 76px;
-  --pad-x: 40px;
+  /* Margen lateral: 40 px hasta ~1600 px de ancho y crece con la ventana hasta 72 px. */
+  --pad-x: clamp(40px, 2.5vw, 72px);
+  /* Ancho de una portada en estanterías y cuadrículas: crece un poco en pantallas grandes. */
+  --cover: clamp(156px, 7.2vw, 188px);
+  /* Por encima de este ancho (ultrapanorámicos) el contenido se centra. */
+  --page-max: 2400px;
   color-scheme: dark;
 }
 :root[data-theme='light'] {
@@ -259,6 +264,39 @@ button.row:hover .game { color: var(--accent-ink); }
 .dl-bar { display: flex; align-items: center; gap: 14px; font-size: 12.5px; margin-top: 4px; }
 .dl-end { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: 12.5px; }
 .dl-actions { display: flex; align-items: center; gap: 14px; }
+
+/* Panel flotante de descargas (abajo a la derecha). Plano: borde fino, sin sombra. */
+.dock {
+  position: fixed; right: 20px; bottom: 20px; z-index: 60; width: min(360px, calc(100vw - 40px));
+  background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 3px;
+  font-size: 12.5px; animation: nh-dock .18s ease both;
+}
+:root[data-theme='light'] .dock { border-color: color-mix(in srgb, var(--fg) 16%, transparent); }
+@keyframes nh-dock { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .dock { animation: none; } }
+.dock-head { display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 14px; }
+.dock-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 500; font-size: 13px; padding: 4px 0; }
+.dock-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: none; }
+.dock-dot.on { background: var(--accent); animation: nh-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .dock-dot.on { animation: none; } }
+.dock-icon { display: inline-flex; padding: 6px; color: var(--muted); border-radius: 2px; }
+.dock-icon:hover { color: var(--fg); }
+.dock-list { list-style: none; margin: 0; padding: 0 14px; border-top: 1px solid var(--line); }
+.dock-row { padding: 11px 0; display: flex; flex-direction: column; gap: 6px; }
+.dock-row + .dock-row { border-top: 1px solid var(--line); }
+.dock-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.dock-name { font-weight: 500; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+button.dock-name:hover { color: var(--accent-ink); }
+.dock-meta .ellipsis { max-width: none; flex: 1; }
+.dock-actions { display: flex; gap: 12px; flex: none; }
+.dock-actions .link { font-size: 12.5px; }
+.dock-bar { height: 2px; background: var(--line); position: relative; }
+.dock-bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .3s; }
+.dock-bar.idle i { background: var(--muted); }
+.dock-folded .dock-bar { margin: 0 14px 12px; }
+.dock-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 14px; border-top: 1px solid var(--line); }
+.dock-foot .link { margin-left: auto; font-size: 12.5px; }
+.dock-foot .link:hover { color: var(--fg); }
 .ellipsis-wide { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 640px; }
 
 /* ---------- Fase 5: instalación y biblioteca ---------- */
@@ -344,6 +382,16 @@ button.row:hover .game { color: var(--accent-ink); }
 .task-steps li.ok::before { border-color: var(--accent); background: var(--accent); }
 .task-steps li.bad { color: #E5484D; }
 .task-steps li.bad::before { border-color: #E5484D; }
+/* «¿Actualizar?»: asks once after a check finds a new version of an installed game. */
+.ask { width: min(460px, calc(100vw - 48px)); background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 24px 26px 20px; display: flex; flex-direction: column; gap: 10px; animation: nh-rise .18s ease both; opacity: 0; transform: translateY(4px); }
+.ask-title { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+.ask-tags { margin: 0; display: flex; gap: 8px; font-size: 13px; }
+.ask-body { margin: 4px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+.ask .actions { padding-top: 8px; }
+/* Library: the update stays one click away under the cover. */
+.gcard-wrap { display: flex; flex-direction: column; min-width: 0; }
+.gcard-act.link { align-self: flex-start; margin-top: 5px; font-size: 12.5px; font-weight: 500; color: var(--accent-ink); }
+.gcard-act.link:hover { color: var(--fg); }
 /* What's new after an update: the release notes, plain and readable, in a scrollable sheet. */
 .news { width: min(620px, calc(100vw - 48px)); max-height: min(80vh, 760px); background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 26px 28px 22px; display: flex; flex-direction: column; gap: 10px; }
 .news-title { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
@@ -471,7 +519,7 @@ button.row:hover .game { color: var(--accent-ink); }
 /* ---------- Barra superior ---------- */
 .top {
   display: flex; align-items: center; gap: 36px; height: 64px; flex: none;
-  padding: 0 var(--pad-x); border-bottom: 1px solid var(--line);
+  padding: 0 max(var(--pad-x), calc((100% - var(--page-max)) / 2 + var(--pad-x))); border-bottom: 1px solid var(--line);
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; }
 .brand .mark { width: 20px; height: 20px; color: var(--fg); }
@@ -505,7 +553,9 @@ button.row:hover .game { color: var(--accent-ink); }
 .gear[aria-current='page'] svg { color: var(--accent-ink); }
 
 /* ---------- Página ---------- */
-.content { max-width: 1440px; padding: 34px var(--pad-x) 80px; gap: 34px; }
+/* El contenido ocupa todo el ancho de la ventana; solo en ultrapanorámicos se limita a
+   --page-max y se centra. La barra superior usa el mismo margen para alinearse con él. */
+.content { max-width: var(--page-max); margin-inline: auto; padding: 34px var(--pad-x) 80px; gap: 34px; }
 .page-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; }
 .page-head .page-title { margin: 0; }
 .page-head-end { margin-left: auto; display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 28px; }
@@ -533,7 +583,7 @@ button.row:hover .game { color: var(--accent-ink); }
 .art-plat { font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 30px 22px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cover), 1fr)); gap: 30px 22px; }
 .gcard { display: flex; flex-direction: column; gap: 0; min-width: 0; text-align: left; border-radius: 4px; }
 .gcard .art { transition: outline-color .12s; outline: 2px solid transparent; outline-offset: 4px; }
 .gcard:hover .art, .gcard:focus-visible .art { outline-color: var(--accent); }
@@ -566,7 +616,7 @@ button.row:hover .game { color: var(--accent-ink); }
 .shelf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .shelf-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -.005em; }
 .shelf-row {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 156px; gap: 22px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: var(--cover); gap: 22px;
   overflow-x: auto; overflow-y: hidden; padding: 6px 6px 14px; margin: -6px -6px 0;
   scroll-snap-type: x proximity; scroll-padding-inline: 6px;
 }
@@ -584,7 +634,7 @@ button.row:hover .game { color: var(--accent-ink); }
   .shelf-row, .shots-strip { scrollbar-width: thin; scrollbar-color: var(--faint) var(--line); }
 }
 .explore-grid { display: flex; flex-direction: column; gap: 18px; }
-.consoles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px 40px; }
+.consoles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px 40px; }
 .console-fam ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
 .console-link { display: flex; justify-content: space-between; width: 100%; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; text-align: left; }
 .console-link:hover { color: var(--accent-ink); }
@@ -675,7 +725,10 @@ button.row:hover .game { color: var(--accent-ink); }
 .page-game { gap: 26px; }
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13.5px; align-self: flex-start; }
 .back:hover { color: var(--fg); }
-.game { display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; gap: 44px; align-items: start; }
+.game { display: grid; grid-template-columns: clamp(240px, 13vw, 320px) minmax(0, 1fr) clamp(280px, 15vw, 360px); gap: 44px clamp(44px, 3vw, 72px); align-items: start; }
+/* La ficha es sobre todo texto: en pantallas grandes se centra con un ancho cómodo en lugar
+   de estirar las líneas (como la página de un juego en Steam). */
+.content.page-game { max-width: 1760px; }
 .game-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; }
 .cover-links { display: flex; gap: 16px; }
 .cover-links .link { font-size: 12.5px; }

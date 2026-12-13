@@ -1,5 +1,5 @@
 //! Acceso HTTP a las APIs oficiales de forjas (GitHub, GitLab, Codeberg) y al catálogo público
-//! de Recompendium (recompendium.com/unricopie/catalogo.json).
+//! de Recompendium (recompendium.com/datos/catalogo.json).
 //!
 //! Solo se permiten estos hosts. Las respuestas se guardan con su ETag en `http_cache`:
 //! una petición condicional que devuelve 304 no gasta cuota en GitHub.
