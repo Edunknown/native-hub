@@ -531,8 +531,8 @@ pub fn reapply_live_state(conn: &Connection) -> Result<usize> {
             for (k, v) in l {
                 d.insert(k.clone(), v.clone());
             }
-            // Un proyecto retirado por DMCA nunca es instalable, diga lo que diga la release.
-            if d.get("takedown").and_then(Value::as_bool) == Some(true) {
+            // Un proyecto retirado por DMCA o sin enlace en Recompendium nunca es instalable, diga lo que diga la release.
+            if d.get("takedown").and_then(Value::as_bool) == Some(true) || d.get("noLink").and_then(Value::as_bool) == Some(true) {
                 d.insert("listing".into(), json!("in_development"));
             }
         }
@@ -711,7 +711,11 @@ pub fn project_releases(conn: &Connection, f: &dyn Fetcher, slug: &str, limit: u
     let pattern = data["windowsAssetPattern"].as_str().map(str::to_owned);
     let linux_pattern = data["linuxAssetPattern"].as_str().map(str::to_owned);
     let macos_pattern = data["macosAssetPattern"].as_str().map(str::to_owned);
-    let releases = list_releases(conn, f, &forge, limit)?;
+    let mut releases = list_releases(conn, f, &forge, limit)?;
+    // Repositorio con varios juegos: solo las releases de este (`releaseTagPattern`).
+    if let Some(re) = data["releaseTagPattern"].as_str().and_then(|p| Regex::new(p).ok()) {
+        releases.retain(|r| re.is_match(&r.tag));
+    }
     Ok(json!({
         "project": slug,
         "repoUrl": repo_url,

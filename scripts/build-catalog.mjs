@@ -213,7 +213,9 @@ async function checkRepo(repo) {
   }
   const page = await get(`https://github.com/${repo}/releases/expanded_assets/${encodeURIComponent(tag)}`)
   const html = page.ok ? await page.text() : ''
-  const assets = parseAssets(html, repo, tag)
+  // Un repositorio renombrado redirige: los enlaces de descarga llevan el nombre nuevo.
+  const actual = page.url?.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\//)?.[1] ?? repo
+  const assets = parseAssets(html, actual, tag)
   const publishedAt = assets.map((a) => a.uploadedAt).filter(Boolean).sort().at(-1) ?? null
   return { repoExists: true, release: { tag, url: `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`, publishedAt, prerelease: null, assets } }
 }
@@ -238,7 +240,10 @@ for (const m of recomp.mods ?? []) {
 
 const ghRepos = [...[...projects.values()].filter((p) => p.repo).map((p) => p.repo), ...mods.filter((m) => m.repo).map((m) => m.repo)]
 // Una release que ya no encaja con su `releaseTagPattern` se vuelve a comprobar.
-const offPattern = (r) => tagPatternByRepo.has(r) && cache[r]?.release && !new RegExp(tagPatternByRepo.get(r)).test(cache[r].release.tag)
+// También si el patrón es nuevo o cambió (la comprobación guardada se hizo con otro).
+const offPattern = (r) =>
+  (tagPatternByRepo.get(r) ?? null) !== (cache[r]?.tagPattern ?? null) ||
+  (tagPatternByRepo.has(r) && cache[r]?.release && !new RegExp(tagPatternByRepo.get(r)).test(cache[r].release.tag))
 const todo = OFFLINE ? [] : ghRepos.filter((r) => FORCE || !cache[r] || offPattern(r) || Date.now() - Date.parse(cache[r].checkedAt) > MAX_AGE_MS)
 console.log(`${projects.size} proyectos · ${ghRepos.length} en GitHub · ${todo.length} por comprobar`)
 
@@ -247,7 +252,7 @@ async function worker() {
   while (todo.length) {
     const repo = todo.shift()
     try {
-      cache[repo] = { ...(await checkRepo(repo)), checkedAt: new Date().toISOString() }
+      cache[repo] = { ...(await checkRepo(repo)), tagPattern: tagPatternByRepo.get(repo) ?? null, checkedAt: new Date().toISOString() }
     } catch (err) {
       failed++
       console.warn(`  ${repo}: ${err.message} (se mantiene la comprobación anterior)`)

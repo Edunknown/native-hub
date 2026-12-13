@@ -100,6 +100,10 @@
     { "repo": "ArtBreguez/pokopia-recomp", "game": "pokemon-pokopia", "platform": "switch2", "name": "pokopia-recomp", "developers": "ArtBreguez", "kind": "static_recomp", "devStatus": "experimental",
       "summary": "Recompilación estática de Pokémon Pokopia (Switch 2) para Windows. Según el perfil de drakolordx7, su switch2-recomp es un fork de este repositorio.", "summaryEn": "Static recompilation of Pokémon Pokopia (Switch 2) for Windows. According to drakolordx7's profile, their switch2-recomp is a fork of this repository." },
     { "repo": "Dittobyte/Recompia", "game": "pokemon-pokopia", "platform": "switch2", "name": "Recompia (Dittobyte)", "developers": "Dittobyte", "kind": "static_recomp", "devStatus": "experimental", "forkOf": "Pokopia Recomp 0.1.1",
-      "summary": "Fork de Pokopia Recomp que recompila Pokémon Pokopia (Switch 2) para Windows, con juego en red.", "summaryEn": "Fork of Pokopia Recomp that recompiles Pokémon Pokopia (Switch 2) for Windows, with online play." }
+      "summary": "Fork de Pokopia Recomp que recompila Pokémon Pokopia (Switch 2) para Windows, con juego en red.", "summaryEn": "Fork of Pokopia Recomp that recompiles Pokémon Pokopia (Switch 2) for Windows, with online play." },
+    { "repo": "dguillot-gh/phantom-hourglass-recomp", "releaseTagPattern": "^ph-v", "windowsAssetPattern": "^PhantomHourglass\\.exe$" },
+    { "repo": "mstan/PokemonRedAndBlueRecomp", "windowsAssetPattern": "\\.zip$" },
+    { "repo": "mstan/SuperMarioLand2Recomp", "windowsAssetPattern": "\\.zip$" },
+    { "repo": "mstan/TetrisGBRecomp", "windowsAssetPattern": "\\.zip$" }
   ]
 }
