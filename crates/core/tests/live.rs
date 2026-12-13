@@ -99,6 +99,31 @@ fn nueva_version_con_ejecutable_windows() {
 }
 
 #[test]
+fn patron_de_etiqueta_elige_la_release_del_juego() {
+    // Un repositorio con dos juegos: la última release es del otro (st-), se usa la de ph-.
+    let cat = CATALOG.replace(r#""checkedAt": "2026-11-01T00:00:00Z"}"#, r#""checkedAt": "2026-11-01T00:00:00Z", "releaseTagPattern": "^v0\\.4"}"#);
+    let mut conn = db::open_in_memory().unwrap();
+    catalog::import(&mut conn, &catalog::parse(&cat).unwrap()).unwrap();
+    let fake = Fake::default();
+    let other = RELEASE.replace("v0.4.1", "st-v0.1.0").replace("fefw-recomp-0.4.1-win64.zip", "st-win64.zip");
+    fake.route("https://api.github.com/repos/metrist38/fefw-recomp/releases?per_page=30", 200, &format!("[{other},{RELEASE}]"));
+    let out = releases::refresh_project(&conn, &fake, "fefw-recomp").unwrap();
+    assert_eq!(out.tag.as_deref(), Some("v0.4.1"));
+    assert_eq!(project(&conn, "fefw-recomp")["windowsAsset"]["name"], "fefw-recomp-0.4.1-win64.zip");
+}
+
+#[test]
+fn sin_enlace_no_entra_en_la_biblioteca() {
+    let cat = CATALOG.replace(r#""takedown": false,"#, r#""takedown": false, "noLink": true,"#);
+    let mut conn = db::open_in_memory().unwrap();
+    catalog::import(&mut conn, &catalog::parse(&cat).unwrap()).unwrap();
+    let fake = Fake::default();
+    fake.route(LATEST, 200, RELEASE);
+    releases::refresh_project(&conn, &fake, "fefw-recomp").unwrap();
+    assert_eq!(project(&conn, "fefw-recomp")["listing"], "in_development");
+}
+
+#[test]
 fn reimportar_el_catalogo_conserva_lo_comprobado_en_vivo() {
     let mut conn = setup();
     let fake = Fake::default();

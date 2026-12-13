@@ -188,16 +188,34 @@ function parseAssets(html, repo, tag) {
   return assets.filter((a) => a.url.includes(`/download/${encodeURIComponent(tag)}/`) || a.url.includes(`/download/${tag}/`))
 }
 
+// Repositorios que publican varios juegos: `releaseTagPattern` (manual.json) elige la release
+// más reciente cuya etiqueta encaja, en vez de la última del repositorio.
+const tagPatternByRepo = new Map(manual.projects.filter((m) => m.releaseTagPattern).map((m) => [m.repo, m.releaseTagPattern]))
+
 async function checkRepo(repo) {
-  const res = await get(`https://github.com/${repo}/releases/latest`, { redirect: 'manual' })
-  if (res.status === 404) return { repoExists: false, release: null }
-  const loc = res.headers.get('location') ?? ''
-  const m = loc.match(/\/releases\/tag\/([^/?#]+)$/)
-  if (!m) return { repoExists: true, release: null } // sin releases publicadas
-  const tag = decodeURIComponent(m[1])
+  let tag
+  const pattern = tagPatternByRepo.get(repo)
+  if (pattern) {
+    const res = await get(`https://github.com/${repo}/releases`)
+    if (res.status === 404) return { repoExists: false, release: null }
+    const html = res.ok ? await res.text() : ''
+    const re = new RegExp(pattern)
+    const tags = [...html.matchAll(/\/releases\/tag\/([^"/?#]+)"/g)].map((x) => decodeURIComponent(x[1]))
+    tag = tags.find((t) => re.test(t))
+    if (!tag) return { repoExists: true, release: null }
+  } else {
+    const res = await get(`https://github.com/${repo}/releases/latest`, { redirect: 'manual' })
+    if (res.status === 404) return { repoExists: false, release: null }
+    const loc = res.headers.get('location') ?? ''
+    const m = loc.match(/\/releases\/tag\/([^/?#]+)$/)
+    if (!m) return { repoExists: true, release: null } // sin releases publicadas
+    tag = decodeURIComponent(m[1])
+  }
   const page = await get(`https://github.com/${repo}/releases/expanded_assets/${encodeURIComponent(tag)}`)
   const html = page.ok ? await page.text() : ''
-  const assets = parseAssets(html, repo, tag)
+  // Un repositorio renombrado redirige: los enlaces de descarga llevan el nombre nuevo.
+  const actual = page.url?.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\//)?.[1] ?? repo
+  const assets = parseAssets(html, actual, tag)
   const publishedAt = assets.map((a) => a.uploadedAt).filter(Boolean).sort().at(-1) ?? null
   return { repoExists: true, release: { tag, url: `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`, publishedAt, prerelease: null, assets } }
 }
@@ -221,7 +239,12 @@ for (const m of recomp.mods ?? []) {
 }
 
 const ghRepos = [...[...projects.values()].filter((p) => p.repo).map((p) => p.repo), ...mods.filter((m) => m.repo).map((m) => m.repo)]
-const todo = OFFLINE ? [] : ghRepos.filter((r) => FORCE || !cache[r] || Date.now() - Date.parse(cache[r].checkedAt) > MAX_AGE_MS)
+// Una release que ya no encaja con su `releaseTagPattern` se vuelve a comprobar.
+// También si el patrón es nuevo o cambió (la comprobación guardada se hizo con otro).
+const offPattern = (r) =>
+  (tagPatternByRepo.get(r) ?? null) !== (cache[r]?.tagPattern ?? null) ||
+  (tagPatternByRepo.has(r) && cache[r]?.release && !new RegExp(tagPatternByRepo.get(r)).test(cache[r].release.tag))
+const todo = OFFLINE ? [] : ghRepos.filter((r) => FORCE || !cache[r] || offPattern(r) || Date.now() - Date.parse(cache[r].checkedAt) > MAX_AGE_MS)
 console.log(`${projects.size} proyectos · ${ghRepos.length} en GitHub · ${todo.length} por comprobar`)
 
 let done = 0, failed = 0
@@ -229,7 +252,7 @@ async function worker() {
   while (todo.length) {
     const repo = todo.shift()
     try {
-      cache[repo] = { ...(await checkRepo(repo)), checkedAt: new Date().toISOString() }
+      cache[repo] = { ...(await checkRepo(repo)), tagPattern: tagPatternByRepo.get(repo) ?? null, checkedAt: new Date().toISOString() }
     } catch (err) {
       failed++
       console.warn(`  ${repo}: ${err.message} (se mantiene la comprobación anterior)`)
@@ -267,7 +290,9 @@ for (const p of projects.values()) {
   const release = c?.release ?? null
   const windowsAsset = pickWindowsAsset(p, release?.assets)
   const linuxAsset = pickLinuxAsset(p, release?.assets)
-  const installable = Boolean(windowsAsset) && !p.takedown
+  // «sin_enlace»: Recompendium no enlaza el repositorio (Switch 2 que aún no cumple su regla):
+  // se muestra en «En desarrollo», no en la biblioteca instalable.
+  const installable = Boolean(windowsAsset) && !p.takedown && !p.noLink
   // Si la release tiene archivos genéricos (.zip/.7z sin sistema en el nombre) no se puede
   // saber si son para Windows: queda «por verificar» hasta revisarlo a mano en manual.json.
   const ambiguous = !windowsAsset && (release?.assets ?? []).some((a) => /\.(zip|7z|rar|exe)$/i.test(a.name) && !NOT_WINDOWS.test(a.name))
@@ -285,9 +310,15 @@ for (const p of projects.values()) {
     devStatus: p.devStatus,
     abandoned: p.abandoned,
     takedown: p.takedown,
-    // Marcas del catálogo de Recompendium: «retirado» y «sin_enlace» (repositorio no enlazado).
+    // Marcas del catálogo de Recompendium: «retirado» (aviso legal, ya va en `takedown`) y
+    // «sin_enlace» (Recompendium no enlaza el repositorio).
     withdrawn: p.withdrawn ?? false,
     noLink: p.noLink ?? false,
+    // Id estable, fecha de la última edición, sistemas que instala Unricopie y ficha en la web.
+    recompendium: p.recompendium ?? null,
+    // Patrones de manual.json: la app los usa al buscar versiones nuevas en vivo.
+    ...(p.windowsAssetPattern ? { windowsAssetPattern: p.windowsAssetPattern } : {}),
+    ...(p.releaseTagPattern ? { releaseTagPattern: p.releaseTagPattern } : {}),
     forkOf: p.forkOf ?? null,
     toolchain: p.toolchain ?? null,
     repo: p.repo ? { host: 'github', owner: p.repo.split('/')[0], name: p.repo.split('/')[1] } : repoFromUrl(p.repoUrl),
@@ -344,6 +375,7 @@ const modsOut = mods.map((m) => {
     devStatus: m.devStatus,
     abandoned: m.abandoned,
     takedown: m.takedown,
+    noLink: m.noLink ?? false,
     forkOf: m.forkOf ?? null,
     repoUrl: m.repo ? `https://github.com/${m.repo}` : m.repoUrl ?? null,
     homepage: m.homepage ?? null,
@@ -360,6 +392,7 @@ const modsOut = mods.map((m) => {
     stars: m.stars ?? null,
     pushedAt: m.pushedAt ?? null,
     license: m.license ?? null,
+    recompendium: m.recompendium ?? null,
     source: 'recompendium',
     checkedAt: c?.checkedAt ?? null,
   }
@@ -367,7 +400,7 @@ const modsOut = mods.map((m) => {
 
 const usedGames = new Set([...out.flatMap((p) => p.games), ...modsOut.flatMap((m) => m.games)])
 const catalog = {
-  $comment: 'Generado por scripts/build-catalog.mjs. No editar a mano. Datos de Recompendium (recompendium.com/unricopie/catalogo.json y github.com/Nio03/unricopie) bajo CC BY-SA 4.0.',
+  $comment: 'Generado por scripts/build-catalog.mjs. No editar a mano. Datos de Recompendium (recompendium.com/datos/catalogo.json y github.com/Nio03/unricopie) bajo CC BY-SA 4.0.',
   // Catalog format. Bump it only for changes older apps cannot read (they then ignore the
   // catalog published on GitHub until they are updated). Keep in sync with remote::SCHEMA.
   schema: 1,

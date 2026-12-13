@@ -20,7 +20,7 @@ import { api, isTauri, openExternal, pickPath } from '../lib/api'
 import { fmtDate, fmtDateTime, fmtNum, fmtSize, kindLabel, requirementsOf, summaryOf } from '../lib/format'
 import type { GameDetail } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
-import { tr } from '../lib/i18n'
+import { lang, tr } from '../lib/i18n'
 import { preferredAsset } from '../lib/platform'
 
 export function GameView({ slug, project: initialProject }: { slug: string; project?: string }) {
@@ -191,10 +191,12 @@ export function GameView({ slug, project: initialProject }: { slug: string; proj
               {selected.release?.publishedAt && <div><dt><IconCalendar />{tr('Publicada', 'Published')}</dt><dd className="num">{fmtDate(selected.release.publishedAt)}</dd></div>}
               {a?.size ? <div><dt><IconDisk />{tr('Tamaño', 'Size')}</dt><dd className="num">{fmtSize(a.size, a.sizeApprox)}</dd></div> : null}
               {selected.license && <div><dt><IconLicense />{tr('Licencia', 'License')}</dt><dd><span className="chip mono">{selected.license}</span></dd></div>}
+              {selected.recompendium?.updatedAt && <div><dt><IconCalendar />{tr('Ficha revisada', 'Entry updated')}</dt><dd className="num">{fmtDate(selected.recompendium.updatedAt)}</dd></div>}
             </dl>
             <div className="facts-links">
               <button type="button" className="link" onClick={() => openExternal(selected.repoUrl)}>{tr('Ver el proyecto en', 'View the project on')} {selected.repo.host === 'gitlab' ? 'GitLab' : selected.repo.host === 'codeberg' ? 'Codeberg' : 'GitHub'}<IconOut /></button>
               {selected.release && <button type="button" className="link" onClick={() => openExternal(selected.release!.url)}>{tr('Notas de la versión', 'Release notes')} {selected.release.tag}<IconOut /></button>}
+              {selected.recompendium?.url && <button type="button" className="link" onClick={() => openExternal(lang === 'en' ? selected.recompendium!.url!.en : selected.recompendium!.url!.es)}>{tr('Ficha en Recompendium', 'Recompendium page')}<IconOut /></button>}
               {!live.status?.unsupported && selected.repoUrl && <button type="button" className="link" disabled={checking} onClick={refresh}>{checking ? tr('Buscando…', 'Checking…') : tr('Buscar versión nueva', 'Check for a new version')}</button>}
               {selected.source === 'manual' && !inst && <button type="button" className="link" onClick={removeManual}>{tr('Quitar de la lista', 'Remove from the list')}</button>}
               {msg && <span className="note-line">{msg}</span>}

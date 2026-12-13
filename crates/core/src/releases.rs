@@ -402,6 +402,16 @@ fn release_json(r: &ReleaseInfo) -> Value {
     })
 }
 
+/// La última release, o, si el proyecto fija `releaseTagPattern` (un repositorio que publica
+/// varios juegos, como Phantom Hourglass y Spirit Tracks), la más reciente cuya etiqueta encaja.
+pub fn fetch_latest_for(conn: &Connection, f: &dyn Fetcher, forge: &Forge, tag_pattern: Option<&str>) -> Result<Latest> {
+    let Some(re) = tag_pattern.and_then(|p| Regex::new(p).ok()) else {
+        return fetch_latest(conn, f, forge);
+    };
+    let list = list_releases(conn, f, forge, 30)?;
+    Ok(list.into_iter().find(|r| re.is_match(&r.tag)).map(Latest::Release).unwrap_or(Latest::NoRelease))
+}
+
 /// Comprueba en vivo un proyecto y guarda el resultado.
 pub fn refresh_project(conn: &Connection, f: &dyn Fetcher, slug: &str) -> Result<RefreshOutcome> {
     let (data, repo_url): (String, Option<String>) = conn
@@ -412,11 +422,12 @@ pub fn refresh_project(conn: &Connection, f: &dyn Fetcher, slug: &str) -> Result
     let repo_url = repo_url.ok_or_else(|| Error::Invalid(crate::t!("{slug} no tiene repositorio", "{slug} has no repository")))?;
     let forge = Forge::from_repo_url(&repo_url).ok_or_else(|| Error::Invalid(crate::t!("forja no soportada: {repo_url}", "unsupported forge: {repo_url}")))?;
 
-    let latest = fetch_latest(conn, f, &forge)?;
+    let latest = fetch_latest_for(conn, f, &forge, data["releaseTagPattern"].as_str())?;
     let prev_tag = data.pointer("/release/tag").and_then(Value::as_str).map(str::to_owned);
     let prev_win = data["hasWindowsExecutable"].as_bool() == Some(true);
     let prev_exists = data["repoExists"].as_bool() != Some(false);
-    let takedown = data["takedown"].as_bool() == Some(true);
+    // «sin_enlace» de Recompendium: como una retirada, no pasa a la biblioteca instalable.
+    let takedown = data["takedown"].as_bool() == Some(true) || data["noLink"].as_bool() == Some(true);
     let pattern = data["windowsAssetPattern"].as_str().map(str::to_owned);
     let mut events = Vec::new();
 
@@ -520,8 +531,8 @@ pub fn reapply_live_state(conn: &Connection) -> Result<usize> {
             for (k, v) in l {
                 d.insert(k.clone(), v.clone());
             }
-            // Un proyecto retirado por DMCA nunca es instalable, diga lo que diga la release.
-            if d.get("takedown").and_then(Value::as_bool) == Some(true) {
+            // Un proyecto retirado por DMCA o sin enlace en Recompendium nunca es instalable, diga lo que diga la release.
+            if d.get("takedown").and_then(Value::as_bool) == Some(true) || d.get("noLink").and_then(Value::as_bool) == Some(true) {
                 d.insert("listing".into(), json!("in_development"));
             }
         }
@@ -700,7 +711,11 @@ pub fn project_releases(conn: &Connection, f: &dyn Fetcher, slug: &str, limit: u
     let pattern = data["windowsAssetPattern"].as_str().map(str::to_owned);
     let linux_pattern = data["linuxAssetPattern"].as_str().map(str::to_owned);
     let macos_pattern = data["macosAssetPattern"].as_str().map(str::to_owned);
-    let releases = list_releases(conn, f, &forge, limit)?;
+    let mut releases = list_releases(conn, f, &forge, limit)?;
+    // Repositorio con varios juegos: solo las releases de este (`releaseTagPattern`).
+    if let Some(re) = data["releaseTagPattern"].as_str().and_then(|p| Regex::new(p).ok()) {
+        releases.retain(|r| re.is_match(&r.tag));
+    }
     Ok(json!({
         "project": slug,
         "repoUrl": repo_url,

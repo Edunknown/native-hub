@@ -1,5 +1,5 @@
-//! Catálogo público de Recompendium (recompendium.com/unricopie/catalogo.json), sin red.
-//! La muestra de `fixtures/` son 8 entradas reales del 8 dic 2026 con los textos recortados.
+//! Datos abiertos de Recompendium (recompendium.com/datos/catalogo.json), sin red.
+//! La muestra de `fixtures/` son 12 entradas reales del 12 dic 2026 con los textos recortados.
 
 use std::sync::Mutex;
 
@@ -63,7 +63,7 @@ impl Fetcher for Fake {
                 }),
             };
         }
-        // Repositorio de datos: solo una decompilación (aún no está en el JSON).
+        // Repositorio de datos: solo se usa si nunca se pudo leer el catálogo.
         if url == TREE {
             return Ok(resp(200, r#"{"tree":[{"path":"src/data/recomps/banjo-kazooie.yaml"},{"path":"src/data/decomps/sm64.yaml"}]}"#));
         }
@@ -115,22 +115,27 @@ fn convierte_las_entradas_del_json() {
     assert_eq!(s["toolchain"], "XboxXBE-Recomp");
     assert_eq!(s["summaryEn"].as_str().unwrap().split(',').next().unwrap(), "An unofficial native PC port of the original Xbox version");
     assert!(s["requirementsText"].as_str().unwrap().starts_with("Tu propia copia"));
-    assert_eq!(s["stars"], 90);
+    assert_eq!(s["stars"], 93);
+    assert_eq!(s["latestVersionDate"], "2026-11-15");
+    assert_eq!(s["tags"][0], "x86");
+    assert_eq!(s["recompendium"]["id"], "recomps/007-agent-under-fire");
+    assert_eq!(s["recompendium"]["updatedAt"], "2026-11-08");
+    assert_eq!(s["recompendium"]["url"]["en"], "https://recompendium.com/en/recomp/007-agent-under-fire/");
+    assert!(s["recompendium"].get("systems").is_none(), "solo si Unricopie lo instala");
     assert_eq!(s["latestVersion"], "v1.0.3");
     assert_eq!(s["coverUrl"], "https://recompendium.com/portadas/007-agent-under-fire.webp");
     assert_eq!(s["takedown"], false);
 
     let ace = sync::suggestion_from_entry(&e[1]).unwrap();
-    assert_eq!(ace["withdrawn"], true, "«retirado» no se confunde con una retirada por DMCA");
-    assert_eq!(ace["takedown"], false);
+    assert_eq!(ace["withdrawn"], true);
+    assert_eq!(ace["takedown"], true, "«retirado» es un aviso legal (DMCA): no se instala");
     assert_eq!(ace["name"], "AC6_recomp", "«Juego (autor)» → nombre del repositorio, como con el YAML");
     assert!(ace["latestVersion"].is_null(), "versión vacía → null");
 
     let banjo = sync::suggestion_from_entry(&e[2]).unwrap();
-    assert_eq!(banjo["screenshotUrls"].as_array().unwrap().len(), 2);
-    assert_eq!(banjo["backgroundUrl"], "https://recompendium.com/arte/banjo-kazooie/fondo.webp");
+    assert_eq!(banjo["recompendium"]["systems"], json!(["windows", "linux"]));
 
-    assert!(sync::suggestion_from_entry(&e[3]).is_none(), "sin repositorio no hay nada que instalar");
+    assert!(sync::suggestion_from_entry(&e[3]).is_none(), "forja vacía: el JSON no da la dirección del repositorio");
     assert_eq!(sync::suggestion_from_entry(&e[4]).unwrap()["noLink"], true);
 
     let ship = sync::suggestion_from_entry(&e[5]).unwrap();
@@ -141,31 +146,44 @@ fn convierte_las_entradas_del_json() {
     assert!(sync::suggestion_from_entry(&e[6]).is_none(), "ScummVM no tiene juego");
     let ipod = sync::suggestion_from_entry(&e[7]).unwrap();
     assert!(ipod["gameYear"].is_null(), "año 0 → desconocido");
-    assert!(ipod["coverUrl"].is_null(), "sin arte no hay portada");
+    assert!(ipod["coverUrl"].is_null(), "sin portada");
+    assert_eq!(ipod["games"].as_array().unwrap().len(), 6);
+
+    let anno = sync::suggestion_from_entry(&e[8]).unwrap();
+    assert_eq!(anno["games"], json!(["anno-1404", "anno-1404-venice"]));
+    assert_eq!(anno["platform"], "pc");
+
+    let sm64 = sync::suggestion_from_entry(&e[9]).unwrap();
+    assert_eq!(sm64["kind"], "decompilation");
+    assert_eq!(sm64["repoUrl"], "https://github.com/n64decomp/sm64");
+    assert_eq!(sm64["devStatus"], "unknown");
+    assert!(sm64["requirementsText"].is_null());
+
+    assert!(sync::suggestion_from_entry(&e[10]).is_none(), "los mods no van a la cola");
+    assert!(sync::suggestion_from_entry(&e[11]).is_none(), "las herramientas tampoco");
 }
 
 #[test]
-fn tolera_campos_nuevos() {
-    // Campos que se han pedido a Recompendium: si aparecen, se aceptan y se guardan.
+fn lee_tambien_el_formato_anterior() {
+    // El formato anterior (entry, juego, consola, proyecto, repo_url…) se sigue entendiendo.
     let e = json!({
-        "entry": "recomps/futuro", "id": "rcp_123", "juego": "futuro", "nombre": "Futuro",
+        "entry": "recomps/futuro", "juego": "futuro", "nombre": "Futuro",
         "proyecto": "Futuro Recomp", "repo": "", "repo_url": "https://gitlab.com/grupo/futuro-recomp.git",
         "consola": "n64", "estado": "beta", "updated_at": "2026-12-20T10:00:00Z",
-        "plataformas": ["windows", "linux"], "patron_assets": {"windows": "*-win64.zip"},
-        "archivos_usuario": [{"tipo": "rom", "sha1": "abc"}], "desconocido": {"x": 1},
+        "plataformas": ["windows", "linux", "android"], "desconocido": {"x": 1},
         "desc": "Solo en un idioma", "arte": {"portada": "http://otro.sitio/x.png"}
     });
     let s = sync::suggestion_from_entry(&e).unwrap();
+    assert_eq!(s["sourceId"], "recomps/futuro");
     assert_eq!(s["repoUrl"], "https://gitlab.com/grupo/futuro-recomp");
+    assert_eq!(s["name"], "futuro-recomp", "se llama como el juego: el nombre del repositorio");
     assert_eq!(s["devStatus"], "beta");
     assert_eq!(s["summary"], "Solo en un idioma");
     assert_eq!(s["summaryEn"], "Solo en un idioma");
     assert!(s["coverUrl"].is_null(), "solo imágenes del propio Recompendium");
-    assert_eq!(s["recompendium"]["id"], "rcp_123");
+    assert_eq!(s["recompendium"]["id"], "recomps/futuro");
     assert_eq!(s["recompendium"]["updatedAt"], "2026-12-20T10:00:00Z");
-    assert_eq!(s["recompendium"]["platforms"], json!(["windows", "linux"]));
-    assert_eq!(s["recompendium"]["assetPattern"]["windows"], "*-win64.zip");
-    assert_eq!(s["recompendium"]["userFiles"][0]["tipo"], "rom");
+    assert_eq!(s["recompendium"]["systems"], json!(["windows", "linux"]));
 }
 
 #[test]
@@ -175,18 +193,18 @@ fn sincroniza_desde_el_json_y_solo_a_la_cola() {
     assert!(s.errors.is_empty(), "{:?}", s.errors);
     assert_eq!(s.catalog_origin, Some(Origin::Network));
     assert_eq!(s.catalog_format, Some(1));
-    assert_eq!(s.catalog_generated.as_deref(), Some("2026-12-08T17:07:09.089Z"));
-    // 8 entradas del JSON + 1 decompilación del repositorio (la recompilación YAML se ignora).
-    assert_eq!(s.entries, 9);
+    assert_eq!(s.catalog_generated.as_deref(), Some("2026-12-12T21:06:27.374Z"));
+    // 12 entradas del JSON menos el mod y la herramienta; el repositorio de datos no se usa.
+    assert_eq!(s.entries, 10);
     assert_eq!(s.already_known, 1, "Banjo ya está en el catálogo");
-    // 007, Ace Combat, Pokopia, 2 Ship, iPod y la decompilación sm64 (Digimon y ScummVM no valen).
-    assert_eq!(s.new_candidates, 6, "{s:?}");
-    assert_eq!(s.fetched, 1, "solo se pide la ficha YAML de la decompilación");
+    // 007, Ace Combat, Pokopia, 2 Ship, iPod, Anno y la decompilación sm64 (Digimon y ScummVM no valen).
+    assert_eq!(s.new_candidates, 7, "{s:?}");
+    assert_eq!(s.fetched, 0, "las decompilaciones ya vienen en el JSON");
 
     // Nada entra en el catálogo sin aprobar.
     assert!(query::search(&conn, "007-agentunderfire", 10).unwrap().is_empty());
     let list = scanner::list_candidates_from(&conn, "new", Some("recompendium"), 50).unwrap();
-    assert_eq!(list.len(), 6);
+    assert_eq!(list.len(), 7);
     assert!(list.iter().any(|c| c["fullName"] == "n64decomp/sm64"));
 
     // La segunda pasada del día no vuelve a pedir el catálogo ni repite nada.
@@ -233,7 +251,7 @@ fn si_falla_usa_la_copia_guardada() {
         let s = sync::sync_recompendium(&conn, &f, 100);
         assert_eq!(s.catalog_origin, Some(Origin::StaleCache));
         assert_eq!(s.errors.len(), 1, "{:?}", s.errors);
-        assert_eq!(s.entries, 9, "las entradas salen de la copia guardada");
+        assert_eq!(s.entries, 10, "las entradas salen de la copia guardada");
     }
     // Una respuesta rota no sustituye a la copia buena.
     let body: String = conn.query_row("SELECT body FROM http_cache WHERE url = ?1", [sync::RECOMPENDIUM_CATALOG], |r| r.get(0)).unwrap();

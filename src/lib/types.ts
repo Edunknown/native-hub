@@ -61,6 +61,18 @@ export interface FundingLink {
   url: string
 }
 
+/** Data of the Recompendium entry (https://recompendium.com/es/datos/). Older catalogs lack it. */
+export interface RecompendiumInfo {
+  /** Stable id: collection and file of the entry («recomps/zelda-majoras-mask»). */
+  id?: string
+  /** Last change to the entry (YYYY-MM-DD). */
+  updatedAt?: string
+  /** Systems Recompendium's launcher installs it on. Only when it does. */
+  systems?: ('windows' | 'linux' | 'macos')[]
+  /** The entry on recompendium.com, in both languages. */
+  url?: { es: string; en: string }
+}
+
 export interface Project {
   slug: string
   game: string
@@ -106,6 +118,10 @@ export interface Project {
   createdAt: string | null
   pushedAt: string | null
   license: string | null
+  /** Recompendium marks: «retirado» (legal notice, also in `takedown`) and «sin_enlace». */
+  withdrawn?: boolean
+  noLink?: boolean
+  recompendium?: RecompendiumInfo | null
   source: string
   checkedAt: string | null
 }
@@ -622,6 +638,8 @@ export interface Mod {
   stars: number | null
   pushedAt: string | null
   license: string | null
+  noLink?: boolean
+  recompendium?: RecompendiumInfo | null
 }
 
 export interface ModReleases {

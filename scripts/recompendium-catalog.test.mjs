@@ -2,11 +2,11 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { fetchCatalog, gameFromEntry, projectFromEntry } from './recompendium-catalog.mjs'
+import { fetchCatalog, gameFromEntry, gamesFromEntry, modFromEntry, projectFromEntry } from './recompendium-catalog.mjs'
 
-// 8 entradas reales del catálogo (8 dic 2026), con los textos recortados.
+// 12 entradas reales de https://recompendium.com/datos/catalogo.json (12 dic 2026), con los textos recortados.
 const SAMPLE = JSON.parse(readFileSync(new URL('../crates/core/tests/fixtures/recompendium-catalogo.json', import.meta.url), 'utf8'))
-const byId = (id) => SAMPLE.entradas.find((e) => e.entry === id)
+const byId = (id) => SAMPLE.entradas.find((e) => e.id === id)
 
 describe('projectFromEntry', () => {
   it('maps a recomp entry', () => {
@@ -23,54 +23,109 @@ describe('projectFromEntry', () => {
       devStatus: 'playable',
       developers: 'hk21x',
       toolchain: 'XboxXBE-Recomp',
-      stars: 90,
+      stars: 93,
       latestVersion: 'v1.0.3',
+      latestVersionDate: '2026-11-15',
       pushedAt: '2026-11-20T00:00:00Z',
       license: 'MIT',
       withdrawn: false,
       takedown: false,
+      noLink: false,
+      tags: ['x86', 'fps', 'widescreen', '60fps+', 'ai-assisted'],
+    })
+    expect(p.recompendium).toEqual({
+      id: 'recomps/007-agent-under-fire',
+      updatedAt: '2026-11-08',
+      url: { es: 'https://recompendium.com/es/recomp/007-agent-under-fire/', en: 'https://recompendium.com/en/recomp/007-agent-under-fire/' },
     })
     expect(p.summaryEn).toMatch(/^An unofficial native PC port/)
     expect(p.requirementsText).toMatch(/^Tu propia copia/)
+    expect(p.requirementsTextEn).toMatch(/^Your own copy/)
   })
 
-  it('maps ports by method and keeps distinct project names', () => {
+  it('keeps the systems Unricopie installs', () => {
+    expect(projectFromEntry(byId('ports/2ship2harkinian')).recompendium.systems).toEqual(['windows', 'linux', 'macos'])
+    expect(projectFromEntry(byId('recomps/banjo-kazooie')).recompendium.systems).toEqual(['windows', 'linux'])
+  })
+
+  it('maps ports by category and keeps distinct project names', () => {
     const p = projectFromEntry(byId('ports/2ship2harkinian'))
     expect(p.kind).toBe('decomp_port')
     expect(p.name).toBe('2 Ship 2 Harkinian')
     expect(p.toolchain).toBeNull()
   })
 
-  it('takes fields the JSON lacks from the YAML entry', () => {
-    const yaml = { homepage: 'https://example.org', tags: ['vulkan'], takedown: true, forkOf: { label: 'otro/repo' }, games: ['ace-combat-6-fires-of-liberation', 'extra'] }
-    const p = projectFromEntry(byId('recomps/ace-combat-6'), { yaml })
-    expect(p).toMatchObject({ homepage: 'https://example.org', tags: ['vulkan'], takedown: true, withdrawn: true, forkOf: 'otro/repo' })
-    expect(p.games).toEqual(['ace-combat-6-fires-of-liberation', 'extra'])
+  it('treats «retirado» as a DMCA takedown', () => {
+    const p = projectFromEntry(byId('recomps/ace-combat-6'))
+    expect(p).toMatchObject({ takedown: true, withdrawn: true, name: 'AC6_recomp' })
     expect(p.latestVersion).toBeNull()
   })
 
-  it('uses the YAML repoUrl when the JSON has no GitHub repo, and skips entries without one', () => {
+  it('marks «sin_enlace»', () => {
+    expect(projectFromEntry(byId('recomps/pokemon-pokopia')).noLink).toBe(true)
+  })
+
+  it('takes fields the JSON lacks from the YAML entry', () => {
+    const yaml = { homepage: 'https://example.org', forkOf: { label: 'otro/repo' } }
+    const p = projectFromEntry(byId('recomps/banjo-kazooie'), { yaml })
+    expect(p).toMatchObject({ homepage: 'https://example.org', forkOf: 'otro/repo', takedown: false })
+  })
+
+  it('keeps every game of the entry', () => {
+    const p = projectFromEntry(byId('recomps/anno-1404'))
+    expect(p.games).toEqual(['anno-1404', 'anno-1404-venice'])
+    expect(projectFromEntry(byId('recomps/ipod-click-wheel-recomps')).games).toHaveLength(6)
+  })
+
+  it('maps decompilations from the JSON', () => {
+    const p = projectFromEntry(byId('decomps/super-mario-64'))
+    expect(p).toMatchObject({ kind: 'decompilation', repo: 'n64decomp/sm64', game: 'super-mario-64', devStatus: 'unknown', requirementsText: null })
+  })
+
+  it('uses the YAML repoUrl when the repository is not on GitHub (empty forja), and skips entries without one', () => {
     expect(projectFromEntry(byId('recomps/digimon-world'))).toBeNull()
-    const p = projectFromEntry(byId('recomps/digimon-world'), { yaml: { repoUrl: 'https://gitlab.com/x/digimon' } })
+    const p = projectFromEntry(byId('recomps/digimon-world'), { yaml: { repoUrl: 'https://gitlab.com/x/digimon', repo: 'no/usar' } })
     expect(p.repo).toBeNull()
     expect(p.repoUrl).toBe('https://gitlab.com/x/digimon')
     expect(p.name).toBe('digimon')
   })
 
-  it('skips entries without a game', () => {
+  it('skips entries without a game, mods and tools', () => {
     expect(projectFromEntry(byId('ports/scummvm'))).toBeNull()
+    expect(projectFromEntry(byId('mods/age-of-wonders-unofficial-patch'))).toBeNull()
+    expect(projectFromEntry(byId('tools/aurora'))).toBeNull()
   })
 
-  it('accepts fields Recompendium may add later', () => {
-    const p = projectFromEntry({ ...byId('recomps/banjo-kazooie'), id: 'b1', updated_at: '2026-12-20', plataformas: ['windows'], archivos_usuario: [{ tipo: 'rom' }] })
-    expect(p.recompendium).toEqual({ id: 'b1', updatedAt: '2026-12-20', platforms: ['windows'], userFiles: [{ tipo: 'rom' }] })
+  it('still reads the previous format (entry, juego, consola)', () => {
+    const p = projectFromEntry({ entry: 'ports/x', juego: 'g', nombre: 'Juego', proyecto: 'Proyecto X', repo: 'a/b', consola: 'n64', metodo: 'source-port' })
+    expect(p).toMatchObject({ sourceId: 'ports/x', game: 'g', platform: 'n64', kind: 'source_port', name: 'Proyecto X' })
   })
 })
 
-describe('gameFromEntry', () => {
-  it('keeps the cover from Recompendium only', () => {
+describe('modFromEntry', () => {
+  it('maps a mod and takes base and links from the YAML entry', () => {
+    const m = modFromEntry(byId('mods/age-of-wonders-unofficial-patch'), { yaml: { base: 'recomps/x.yaml', links: [{ label: 'Web', url: 'https://example.org' }, { label: 'mal', url: 'http://x' }] } })
+    expect(m).toMatchObject({
+      sourceId: 'mods/age-of-wonders-unofficial-patch',
+      kind: 'mod',
+      platform: 'pc',
+      games: ['age-of-wonders'],
+      base: 'recomps/x',
+      repo: 'int19h/aow-patch',
+      devStatus: 'playable',
+      stars: 47,
+      latestVersion: 'v3',
+      links: [{ label: 'Web', labelEn: 'Web', url: 'https://example.org' }],
+    })
+    expect(modFromEntry(byId('recomps/banjo-kazooie'))).toBeNull()
+  })
+})
+
+describe('gamesFromEntry', () => {
+  it('keeps the cover from Recompendium only, for the first game', () => {
     expect(gameFromEntry(byId('recomps/banjo-kazooie'))).toEqual({ slug: 'banjo-kazooie', title: 'Banjo-Kazooie', platform: 'n64', year: 1998, coverUrl: 'https://recompendium.com/portadas/banjo-kazooie.webp' })
     expect(gameFromEntry(byId('recomps/ipod-click-wheel-recomps'))).toMatchObject({ year: null, coverUrl: null })
+    expect(gamesFromEntry(byId('recomps/anno-1404'))[1]).toEqual({ slug: 'anno-1404-venice', title: 'Anno 1404: Venice', platform: 'pc', year: null, coverUrl: null })
   })
 })
 
