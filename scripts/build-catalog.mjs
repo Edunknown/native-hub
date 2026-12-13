@@ -267,7 +267,9 @@ for (const p of projects.values()) {
   const release = c?.release ?? null
   const windowsAsset = pickWindowsAsset(p, release?.assets)
   const linuxAsset = pickLinuxAsset(p, release?.assets)
-  const installable = Boolean(windowsAsset) && !p.takedown
+  // «sin_enlace»: Recompendium no enlaza el repositorio (Switch 2 que aún no cumple su regla):
+  // se muestra en «En desarrollo», no en la biblioteca instalable.
+  const installable = Boolean(windowsAsset) && !p.takedown && !p.noLink
   // Si la release tiene archivos genéricos (.zip/.7z sin sistema en el nombre) no se puede
   // saber si son para Windows: queda «por verificar» hasta revisarlo a mano en manual.json.
   const ambiguous = !windowsAsset && (release?.assets ?? []).some((a) => /\.(zip|7z|rar|exe)$/i.test(a.name) && !NOT_WINDOWS.test(a.name))
@@ -285,9 +287,12 @@ for (const p of projects.values()) {
     devStatus: p.devStatus,
     abandoned: p.abandoned,
     takedown: p.takedown,
-    // Marcas del catálogo de Recompendium: «retirado» y «sin_enlace» (repositorio no enlazado).
+    // Marcas del catálogo de Recompendium: «retirado» (aviso legal, ya va en `takedown`) y
+    // «sin_enlace» (Recompendium no enlaza el repositorio).
     withdrawn: p.withdrawn ?? false,
     noLink: p.noLink ?? false,
+    // Id estable, fecha de la última edición, sistemas que instala Unricopie y ficha en la web.
+    recompendium: p.recompendium ?? null,
     forkOf: p.forkOf ?? null,
     toolchain: p.toolchain ?? null,
     repo: p.repo ? { host: 'github', owner: p.repo.split('/')[0], name: p.repo.split('/')[1] } : repoFromUrl(p.repoUrl),
@@ -344,6 +349,7 @@ const modsOut = mods.map((m) => {
     devStatus: m.devStatus,
     abandoned: m.abandoned,
     takedown: m.takedown,
+    noLink: m.noLink ?? false,
     forkOf: m.forkOf ?? null,
     repoUrl: m.repo ? `https://github.com/${m.repo}` : m.repoUrl ?? null,
     homepage: m.homepage ?? null,
@@ -360,6 +366,7 @@ const modsOut = mods.map((m) => {
     stars: m.stars ?? null,
     pushedAt: m.pushedAt ?? null,
     license: m.license ?? null,
+    recompendium: m.recompendium ?? null,
     source: 'recompendium',
     checkedAt: c?.checkedAt ?? null,
   }
@@ -367,7 +374,7 @@ const modsOut = mods.map((m) => {
 
 const usedGames = new Set([...out.flatMap((p) => p.games), ...modsOut.flatMap((m) => m.games)])
 const catalog = {
-  $comment: 'Generado por scripts/build-catalog.mjs. No editar a mano. Datos de Recompendium (recompendium.com/unricopie/catalogo.json y github.com/Nio03/unricopie) bajo CC BY-SA 4.0.',
+  $comment: 'Generado por scripts/build-catalog.mjs. No editar a mano. Datos de Recompendium (recompendium.com/datos/catalogo.json y github.com/Nio03/unricopie) bajo CC BY-SA 4.0.',
   // Catalog format. Bump it only for changes older apps cannot read (they then ignore the
   // catalog published on GitHub until they are updated). Keep in sync with remote::SCHEMA.
   schema: 1,

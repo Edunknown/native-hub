@@ -1,11 +1,12 @@
 //! Expansión del catálogo (fase 7).
 //!
-//! - **Recompendium**: la fuente principal es su catálogo público
-//!   (recompendium.com/unricopie/catalogo.json, CC BY-SA 4.0), con las recompilaciones y los
-//!   ports. Se pide como mucho una vez al día, de forma condicional (ETag y Last-Modified), y
-//!   si falla se usa la última copia guardada. Las decompilaciones aún no están en ese JSON:
-//!   salen de las fichas YAML de su repositorio de datos (github.com/Nio03/unricopie), que
-//!   también sirven de respaldo si nunca se ha podido leer el catálogo. Cada ficha nueva entra
+//! - **Recompendium**: la fuente principal son sus datos abiertos
+//!   (recompendium.com/datos/catalogo.json, CC BY-SA 4.0, documentados en
+//!   recompendium.com/es/datos/), con recompilaciones, ports, decompilaciones, mods y
+//!   herramientas; a la cola van las tres primeras. Se pide como mucho una vez al día, de forma
+//!   condicional (ETag y Last-Modified), y si falla se usa la última copia guardada. Las fichas
+//!   YAML de su repositorio de datos (github.com/Nio03/unricopie) solo se usan de respaldo si
+//!   nunca se ha podido leer el catálogo. Cada ficha nueva entra
 //!   en la **cola de revisión** con juego, consola y tipo ya sugeridos: no pasa al catálogo
 //!   hasta que alguien la aprueba (en un clic o en bloque).
 //! - **GitLab**: búsquedas en la API oficial de GitLab que también van a la cola.
@@ -21,8 +22,8 @@ use crate::{Error, Result, text::fold, time};
 
 const RECOMPENDIUM_TREE: &str = "https://api.github.com/repos/Nio03/unricopie/git/trees/main?recursive=1";
 const RECOMPENDIUM_RAW: &str = "https://raw.githubusercontent.com/Nio03/unricopie/main/";
-/// Catálogo público de Recompendium (el mismo que usa su launcher, Unricopie).
-pub const RECOMPENDIUM_CATALOG: &str = "https://recompendium.com/unricopie/catalogo.json";
+/// Datos abiertos de Recompendium (https://recompendium.com/es/datos/).
+pub const RECOMPENDIUM_CATALOG: &str = "https://recompendium.com/datos/catalogo.json";
 /// Como mucho una petición al día al catálogo (la web se regenera con cada actualización).
 pub const RECOMPENDIUM_CATALOG_MAX_AGE: i64 = 24 * 3600;
 /// Formato del catálogo que entiende esta versión (`formato`). Uno mayor se lee igual, con aviso.
@@ -155,26 +156,103 @@ pub fn validate_catalog(body: &str) -> std::result::Result<(), String> {
     }
 }
 
-/// Convierte una entrada de catalogo.json en la sugerencia que guarda la cola de revisión.
+/// Id estable de una entrada («recomps/zelda-majoras-mask»); `entry` en el formato anterior.
+pub fn entry_id(e: &Value) -> Option<&str> {
+    text(e, &["id", "entry"])
+}
+
+/// Tipo de una entrada: recomp, port, decomp, mod o tool (por la carpeta del id si no lo trae).
+pub fn entry_type(e: &Value) -> Option<&str> {
+    text(e, &["tipo"]).or_else(|| match entry_id(e)?.split('/').next()? {
+        "recomps" => Some("recomp"),
+        "ports" => Some("port"),
+        "decomps" => Some("decomp"),
+        "mods" => Some("mod"),
+        "tools" => Some("tool"),
+        _ => None,
+    })
+}
+
+/// Juegos de la entrada, en orden: (id, nombre).
+fn entry_games(e: &Value) -> Vec<(String, String)> {
+    if let Some(list) = e.get("juegos").and_then(Value::as_array) {
+        return list
+            .iter()
+            .filter_map(|g| {
+                let id = text(g, &["id"])?;
+                Some((id.to_owned(), text(g, &["nombre"]).unwrap_or(id).to_owned()))
+            })
+            .collect();
+    }
+    match text(e, &["juego", "game"]) {
+        Some(g) => vec![(g.to_owned(), text(e, &["nombre", "game_name"]).unwrap_or(g).to_owned())],
+        None => Vec::new(),
+    }
+}
+
+/// Datos propios de Recompendium que se guardan con el proyecto: id, última edición de la
+/// ficha, sistemas en los que la instala Unricopie y la ficha en la web.
+fn recompendium_extra(e: &Value) -> Value {
+    let mut extra = serde_json::Map::new();
+    if let Some(id) = entry_id(e) {
+        extra.insert("id".into(), id.into());
+    }
+    if let Some(u) = text(e, &["actualizado", "updated_at"]) {
+        extra.insert("updatedAt".into(), u.into());
+    }
+    let systems: Vec<&str> = e
+        .get("sistemas")
+        .or_else(|| e.get("plataformas"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|s| matches!(*s, "windows" | "linux" | "macos"))
+        .collect();
+    if !systems.is_empty() {
+        extra.insert("systems".into(), json!(systems));
+    }
+    let page = |k: &str| recompendium_image(&e["url"][k]);
+    if let (Some(es), Some(en)) = (page("es").or_else(|| page("en")), page("en").or_else(|| page("es"))) {
+        extra.insert("url".into(), json!({ "es": es, "en": en }));
+    }
+    Value::Object(extra)
+}
+
+/// Convierte una entrada de catalogo.json (recomp, port o decomp) en la sugerencia que guarda la
+/// cola de revisión. Mods y herramientas no van a la cola: devuelven `None`.
 ///
-/// Campos de hoy (formato 1): entry, juego, nombre, proyecto, repo («owner/repo» de GitHub),
-/// consola, anio, estado, desc y requisitos ({es, en}), metodo, toolchain, autor, retirado,
-/// sin_enlace, version, fecha, estrellas y arte (portada, fondo, capturas). Si Recompendium
-/// añade un id estable, la URL completa del repositorio, la fecha de actualización, las
-/// plataformas, el patrón de assets o los archivos que aporta el usuario, se guardan también.
+/// Formato 1 (https://recompendium.com/es/datos/): id, tipo, nombre, juegos [{id, nombre}],
+/// consolas, repo («owner/repo»), forja («github» o vacía si está en otra dirección), autor,
+/// estado, retirado (aviso legal, DMCA), abandonado, sin_enlace, categoria, desc y requisitos
+/// ({es, en}), version, fecha_version, estrellas, actualizado, sistemas, url y portada. También
+/// se aceptan los nombres del formato anterior (entry, juego, consola, metodo, fecha, arte).
 pub fn suggestion_from_entry(e: &Value) -> Option<Value> {
-    let source_id = text(e, &["entry"])?.to_owned();
-    let folder = source_id.split('/').next().unwrap_or_default();
-    let repo = text(e, &["repo"]).filter(|r| r.split('/').count() == 2 && !r.contains(' '));
+    let source_id = entry_id(e)?.to_owned();
+    let kind = match entry_type(e)? {
+        "recomp" => "static_recomp",
+        "decomp" => "decompilation",
+        "port" => kind_for("ports", text(e, &["categoria", "metodo", "category"])),
+        _ => return None,
+    };
+    // Con `forja` vacía el repositorio está fuera de GitHub y el JSON no da su dirección.
+    let on_github = e.get("forja").is_none() || text(e, &["forja"]) == Some("github");
+    let repo = text(e, &["repo"]).filter(|r| on_github && r.split('/').count() == 2 && !r.contains(' '));
     let repo_url = match (text(e, &["repo_url", "repoUrl"]), repo) {
         (Some(u), _) if u.starts_with("https://") => u.trim_end_matches('/').trim_end_matches(".git").to_owned(),
         (_, Some(r)) => format!("https://github.com/{r}"),
         _ => return None,
     };
-    let game = text(e, &["juego", "game"])?.to_owned();
-    let title = text(e, &["nombre", "game_name"]).unwrap_or(&game).to_owned();
-    let platform = text(e, &["consola", "console"]).unwrap_or("other").to_owned();
-    let raw_name = text(e, &["proyecto", "project", "name"]).unwrap_or_default();
+    let games = entry_games(e);
+    let (game, title) = games.first()?.clone();
+    let platform = e
+        .get("consolas")
+        .and_then(Value::as_array)
+        .and_then(|c| c.iter().filter_map(Value::as_str).find(|s| !s.is_empty()))
+        .or_else(|| text(e, &["consola", "console"]))
+        .unwrap_or("other")
+        .to_owned();
+    let raw_name = if e.get("tipo").is_some() { text(e, &["nombre"]) } else { text(e, &["proyecto", "project", "name"]) }.unwrap_or_default();
     let base_title = title.trim_end_matches(|c: char| c == ')' || c.is_ascii_digit() || c == '(' || c == ' ');
     let repo_name = repo_url.rsplit('/').next().unwrap_or_default().to_owned();
     // Muchas fichas se llaman como el juego: para el selector de recompilador se usa el nombre
@@ -183,35 +261,24 @@ pub fn suggestion_from_entry(e: &Value) -> Option<Value> {
     let owner = repo_url.splitn(5, '/').nth(3).map(str::to_owned);
     let art = &e["arte"];
     let screenshots: Vec<String> = art["capturas"].as_array().into_iter().flatten().filter_map(recompendium_image).collect();
-    let mut extra = serde_json::Map::new();
-    for (k, keys) in [
-        ("id", &["id"][..]),
-        ("updatedAt", &["updated_at", "actualizado"][..]),
-        ("platforms", &["plataformas", "platforms"][..]),
-        ("assetPattern", &["patron_assets", "asset_pattern", "assets"][..]),
-        ("userFiles", &["archivos_usuario", "user_files"][..]),
-    ] {
-        if let Some(v) = keys.iter().filter_map(|k| e.get(*k)).find(|v| !v.is_null()) {
-            extra.insert(k.into(), v.clone());
-        }
-    }
+    let retirado = flag(e, &["retirado"]);
     Some(json!({
         "sourceId": source_id,
         "repoUrl": repo_url,
         "game": game,
         "gameTitle": title,
+        "games": games.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>(),
         "gameYear": e["anio"].as_i64().filter(|y| *y > 0),
         "platform": platform,
-        "kind": kind_for(folder, text(e, &["metodo", "category"])),
+        "kind": kind,
         "name": name,
         "developers": text(e, &["autor", "author"]).map(str::to_owned).or(owner),
         "devStatus": status_for(text(e, &["estado", "status"])),
         "abandoned": flag(e, &["abandonado", "abandoned"]),
-        // El JSON no dice si fue por una reclamación (DMCA): «retirado» va aparte de `takedown`.
-        "takedown": flag(e, &["takedown"]),
-        // «retirado»: Recompendium lo marca como retirado.
-        "withdrawn": flag(e, &["retirado"]),
-        // «sin_enlace»: Recompendium no enlaza el repositorio (ya no está o es privado).
+        // «retirado»: retirado por un aviso legal (DMCA). La ficha se queda; no se instala.
+        "takedown": retirado || flag(e, &["takedown"]),
+        "withdrawn": retirado,
+        // «sin_enlace»: Recompendium no enlaza el repositorio.
         "noLink": flag(e, &["sin_enlace"]),
         "forkOf": Value::Null,
         "toolchain": text(e, &["toolchain"]),
@@ -220,14 +287,14 @@ pub fn suggestion_from_entry(e: &Value) -> Option<Value> {
         "summaryEn": en(&e["desc"]),
         "requirementsText": es(&e["requisitos"]),
         "requirementsTextEn": en(&e["requisitos"]),
-        "tags": e.get("tags").filter(|t| t.is_array()).cloned().unwrap_or_else(|| json!([])),
+        "tags": e.get("etiquetas").or_else(|| e.get("tags")).filter(|t| t.is_array()).cloned().unwrap_or_else(|| json!([])),
         "stars": e["estrellas"].as_i64(),
         "latestVersion": text(e, &["version"]),
-        "latestVersionDate": text(e, &["fecha"]),
-        "coverUrl": recompendium_image(&art["portada"]),
+        "latestVersionDate": text(e, &["fecha_version", "fecha"]),
+        "coverUrl": recompendium_image(&e["portada"]).or_else(|| recompendium_image(&art["portada"])),
         "backgroundUrl": recompendium_image(&art["fondo"]),
         "screenshotUrls": screenshots,
-        "recompendium": extra,
+        "recompendium": recompendium_extra(e),
     }))
 }
 
@@ -297,9 +364,8 @@ pub fn sync_recompendium(conn: &Connection, f: &dyn Fetcher, max_new: usize) -> 
 
 /// Sincroniza con Recompendium: las fichas nuevas pasan a la cola de revisión.
 ///
-/// Recompilaciones y ports salen del catálogo público JSON; las decompilaciones, de las fichas
-/// YAML del repositorio de datos. Si el catálogo no se ha podido leer nunca, todo sale de las
-/// fichas YAML como antes. `max_new` limita cuántas fichas YAML se descargan en una pasada (el
+/// Recompilaciones, ports y decompilaciones salen del catálogo público JSON. Si el catálogo no
+/// se ha podido leer nunca, salen de las fichas YAML del repositorio de datos como antes. `max_new` limita cuántas fichas YAML se descargan en una pasada (el
 /// resto queda para la siguiente); `force` pide el catálogo aunque la copia sea de hoy (la
 /// petición sigue siendo condicional).
 pub fn sync_recompendium_with(conn: &Connection, f: &dyn Fetcher, max_new: usize, force: bool) -> SyncSummary {
@@ -330,7 +396,11 @@ pub fn sync_recompendium_with(conn: &Connection, f: &dyn Fetcher, max_new: usize
                 ));
             }
             for e in cat.get("entradas").or_else(|| cat.get("entries")).and_then(Value::as_array).into_iter().flatten() {
-                let Some(id) = e["entry"].as_str() else { continue };
+                // Mods y herramientas no son proyectos de la cola de revisión.
+                if !matches!(entry_type(e), Some("recomp" | "port" | "decomp")) {
+                    continue;
+                }
+                let Some(id) = entry_id(e) else { continue };
                 sum.entries += 1;
                 if known.contains(id) {
                     sum.already_known += 1;
@@ -351,8 +421,10 @@ pub fn sync_recompendium_with(conn: &Connection, f: &dyn Fetcher, max_new: usize
         }
     };
 
-    let folders: &[&str] = if json_ok { &["decomps"] } else { &["recomps", "ports", "decomps"] };
-    sync_yaml(conn, f, max_new, folders, &known, &mut sum);
+    // Con el catálogo leído (ya trae las decompilaciones) no hace falta el repositorio de datos.
+    if !json_ok {
+        sync_yaml(conn, f, max_new, &["recomps", "ports", "decomps"], &known, &mut sum);
+    }
 
     let _ = conn.execute(
         "INSERT INTO settings (key, value) VALUES ('last_recompendium_sync', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
