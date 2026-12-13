@@ -27,14 +27,18 @@ export function CoverArt({ cover, title, platform, label, mods, className }: {
 }
 
 /** Juego con portada: lo que se ve en la Biblioteca, Explorar y la búsqueda. */
-export function GameCard({ cover, title, platform, label, mods, meta, onOpen }: {
-  cover?: string | null; title: string; platform?: string | null; label?: string | null; mods?: number; meta?: ReactNode; onOpen: () => void
+export function GameCard({ cover, title, platform, label, mods, meta, action, onOpen }: {
+  cover?: string | null; title: string; platform?: string | null; label?: string | null; mods?: number; meta?: ReactNode
+  /** A button under the card, such as «Actualizar» in the Library. */
+  action?: ReactNode
+  onOpen: () => void
 }) {
-  return (
+  const card = (
     <button type="button" className="gcard" onClick={onOpen} title={title}>
       <CoverArt cover={cover} title={title} platform={platform} label={label} mods={mods} />
       <span className="gcard-t">{title}</span>
       {meta != null && <span className="gcard-m">{meta}</span>}
     </button>
   )
+  return action ? <div className="gcard-wrap">{card}{action}</div> : card
 }
