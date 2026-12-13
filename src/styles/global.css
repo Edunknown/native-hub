@@ -349,6 +349,16 @@ button.row:hover .game { color: var(--accent-ink); }
 .task-steps li.ok::before { border-color: var(--accent); background: var(--accent); }
 .task-steps li.bad { color: #E5484D; }
 .task-steps li.bad::before { border-color: #E5484D; }
+/* «¿Actualizar?»: asks once after a check finds a new version of an installed game. */
+.ask { width: min(460px, calc(100vw - 48px)); background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 24px 26px 20px; display: flex; flex-direction: column; gap: 10px; animation: nh-rise .18s ease both; opacity: 0; transform: translateY(4px); }
+.ask-title { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+.ask-tags { margin: 0; display: flex; gap: 8px; font-size: 13px; }
+.ask-body { margin: 4px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+.ask .actions { padding-top: 8px; }
+/* Library: the update stays one click away under the cover. */
+.gcard-wrap { display: flex; flex-direction: column; min-width: 0; }
+.gcard-act.link { align-self: flex-start; margin-top: 5px; font-size: 12.5px; font-weight: 500; color: var(--accent-ink); }
+.gcard-act.link:hover { color: var(--fg); }
 /* What's new after an update: the release notes, plain and readable, in a scrollable sheet. */
 .news { width: min(620px, calc(100vw - 48px)); max-height: min(80vh, 760px); background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 26px 28px 22px; display: flex; flex-direction: column; gap: 10px; }
 .news-title { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }

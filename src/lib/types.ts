@@ -207,7 +207,7 @@ export type View =
   | { name: 'updates' }
   | { name: 'downloads' }
   | { name: 'settings' }
-  | { name: 'game'; slug: string; project?: string }
+  | { name: 'game'; slug: string; project?: string; /** Open with the update panel. */ update?: boolean }
   | { name: 'search'; query: string }
   | { name: 'mods'; game?: string }
   | { name: 'mod'; slug: string }

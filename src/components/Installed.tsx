@@ -116,7 +116,7 @@ export function PlayActions({ inst, onUpdate, onError }: { inst: Installation; o
         ? <button type="button" className="btn-primary btn-big" onClick={launch}><IconPlay width={15} height={15} />{tr('Jugar', 'Play')}</button>
         : null}
       {inst.updateAvailable && (
-        <button type="button" className="btn-line btn-big" onClick={onUpdate}>{tr('Actualizar a', 'Update to')} {inst.latestTag}</button>
+        <button type="button" className="btn-line btn-big" onClick={onUpdate} title={`${inst.releaseTag ?? '?'} → ${inst.latestTag}`}>{tr('Actualizar', 'Update')} <span className="mono muted">{inst.latestTag}</span></button>
       )}
       {inst.versionUnknown && inst.latestTag && !inst.updateAvailable && (
         <button type="button" className="btn-line btn-big" title={tr('No se sabe qué versión tienes: se descarga la última y se conservan tus partidas y tu configuración.', 'The installed version is unknown: the latest is downloaded and your saves and settings are kept.')} onClick={onUpdate}>{tr('Pasar a', 'Move to')} {inst.latestTag}</button>
